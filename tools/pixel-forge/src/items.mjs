@@ -32,6 +32,7 @@ const VISUAL_HINTS = {
   enzotella_big: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
   enzotella_medium: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
   enzotella_small: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
+  earphone: { bg: '#243044', fg: '#8fd3ff', accent: '#d7f2ff', world: 'earphone', equipped: 'earphone', layer: 'head' },
 };
 
 function loadContract() {
@@ -145,10 +146,26 @@ function icon(bg, fg, accent = null, worldKind = null) {
   c.rect(0, 0, 32, 32, P.outline); c.rect(1, 1, 30, 30, bg); c.rect(2, 2, 28, 2, '#ffffff33');
   if (worldKind === 'enzotella_pot') {
     drawChocolatePot(c, 0, 0, 32, 32);
+  } else if (worldKind === 'earphone') {
+    // Headband
+    c.rect(10, 8, 12, 2, fg);
+    c.rect(9, 9, 2, 5, fg);
+    c.rect(21, 9, 2, 5, fg);
+    c.rect(10, 7, 12, 1, accent || '#ffffff66');
+    // Ear cups
+    c.rect(7, 14, 5, 7, P.outline);
+    c.rect(20, 14, 5, 7, P.outline);
+    c.rect(8, 15, 3, 5, fg);
+    c.rect(21, 15, 3, 5, fg);
+    c.rect(9, 16, 1, 3, accent || '#ffffff88');
+    c.rect(22, 16, 1, 3, accent || '#ffffff88');
+    // Small connector
+    c.rect(12, 20, 2, 2, fg);
+    c.rect(18, 20, 2, 2, fg);
   } else {
     c.rect(10, 8, 12, 16, fg); c.rect(12, 10, 8, 12, bg); c.rect(15, 6, 2, 20, '#ffffff55');
   }
-  if (accent) draw67Mark(c, 11, 22, fg, accent);
+  if (accent && worldKind !== 'earphone') draw67Mark(c, 11, 22, fg, accent);
   return c;
 }
 
@@ -174,6 +191,10 @@ function worldSprite(kind, fg, accent = null) {
     c.rect(5, 9, 10, 4, P.crate); c.rect(13, 8, 3, 3, P.crateDark); c.rect(7, 7, 3, 2, P.wood); c.rect(8, 10, 5, 2, '#ffffff33');
   } else if (kind === 'cap') {
     c.rect(4, 10, 12, 4, fg); c.rect(6, 7, 8, 4, fg); c.rect(13, 11, 4, 2, accent || '#ffffff88');
+  } else if (kind === 'earphone') {
+    c.rect(5, 7, 10, 2, fg); c.rect(4, 8, 2, 4, fg); c.rect(14, 8, 2, 4, fg);
+    c.rect(3, 12, 4, 5, fg); c.rect(13, 12, 4, 5, fg);
+    c.rect(4, 13, 2, 3, accent || '#ffffff88'); c.rect(14, 13, 2, 3, accent || '#ffffff88');
   } else if (kind === 'shirt') {
     c.rect(6, 5, 8, 10, fg); c.rect(4, 6, 2, 5, fg); c.rect(14, 6, 2, 5, fg); c.rect(8, 8, 4, 4, accent || '#ffffff33');
   } else if (kind === 'shoes') {
@@ -199,6 +220,16 @@ function drawEquippedAt(c, ox, frame, kind, fg, accent = null) {
   } else if (kind === 'cap') {
     c.rect(ox + 9, headY, 14, 4, fg); c.rect(ox + 7, headY + 3, 18, 3, fg);
     if (accent) c.rect(ox + 20, headY + 4, 5, 1, accent);
+  } else if (kind === 'earphone') {
+    // Headband over hair/head.
+    c.rect(ox + 11, headY - 1, 10, 2, fg);
+    c.rect(ox + 9, headY, 2, 4, fg);
+    c.rect(ox + 21, headY, 2, 4, fg);
+    // Ear cups.
+    c.rect(ox + 8, headY + 3, 3, 5, fg);
+    c.rect(ox + 21, headY + 3, 3, 5, fg);
+    c.rect(ox + 9, headY + 4, 1, 3, accent || '#ffffff88');
+    c.rect(ox + 22, headY + 4, 1, 3, accent || '#ffffff88');
   } else if (kind === 'shirt' || kind === 'plate') {
     c.rect(ox + 10, bodyY, 12, p.crouch ? 7 : 10, fg);
     c.rect(ox + 7, bodyY + 1, 3, p.crouch ? 4 : 7, fg);

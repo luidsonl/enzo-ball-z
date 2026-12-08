@@ -1531,6 +1531,11 @@ mod tests {
     #[test]
     fn interact_item_requires_action_key_and_equips_directly() {
         let mut world = World::new_sandbox(crate::levels::SANDBOX_LEVEL).unwrap();
+        // Remove default starting earphone so this test focuses on interact pickup.
+        let player = world.store_mut().player_mut(0).unwrap();
+        player.equipped[EquipSlot::Head.index()] = None;
+        player.equipment = crate::entities::Equipment::from_equipped(&player.equipped);
+
         let player_pos = world.store().player(0).unwrap().body.pos;
         // Cap67 has no strict attribute barrier for pickup in this setup and equips to head.
         let item_id = world

@@ -20,8 +20,9 @@ impl AttributeId {
     pub const EGO: Self = Self(4);
     pub const MELEE: Self = Self(5);
     pub const RANGED: Self = Self(6);
+    pub const SCREAMING: Self = Self(7);
 
-    pub const COUNT: usize = 7;
+    pub const COUNT: usize = 8;
     pub const ALL: [Self; Self::COUNT] = [
         Self::SPEED,
         Self::STRENGTH,
@@ -30,6 +31,7 @@ impl AttributeId {
         Self::EGO,
         Self::MELEE,
         Self::RANGED,
+        Self::SCREAMING,
     ];
 
     pub fn index(self) -> Option<usize> {

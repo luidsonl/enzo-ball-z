@@ -492,6 +492,10 @@ impl I18n {
                 Language::PtBr => "Tênis 67",
                 Language::English => "67 Sneakers",
             },
+            ItemKind::Earphone => match self.language() {
+                Language::PtBr => "Fone de Ouvido",
+                Language::English => "Earphone",
+            },
             ItemKind::EnzotellaBig => match self.language() {
                 Language::PtBr => "Enzotella Grande",
                 Language::English => "Big Enzotella",
