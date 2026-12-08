@@ -159,13 +159,6 @@ pub fn allocate_point(
     true
 }
 
-/// Fecha a tela de level-up. Pontos não gastos continuam disponíveis.
-pub fn confirm_level_up(entity: &mut Entity) {
-    if let Some(player) = entity.player_mut() {
-        player.pending_level_up = false;
-    }
-}
-
 /// Sandbox/debug: sets level and resets XP/attributes/points for a clean redistribute state.
 /// Keeps character identity, equipment, and loadout; recomputes stats/HP/aura.
 pub fn debug_set_level(entity: &mut Entity, level: u32) -> bool {

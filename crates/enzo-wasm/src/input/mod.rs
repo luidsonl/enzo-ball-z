@@ -31,7 +31,6 @@ pub struct InputState {
     six: bool,
     seven: bool,
     allocate: Option<Attribute>,
-    confirm: bool,
     restart: bool,
     menu: bool,
     open_skills: bool,
@@ -57,7 +56,6 @@ impl InputState {
             six: false,
             seven: false,
             allocate: None,
-            confirm: false,
             restart: false,
             menu: false,
             open_skills: false,
@@ -94,7 +92,6 @@ impl InputState {
 
         self.six |= self.action_active(InputAction::Six).0;
         self.seven |= self.action_active(InputAction::Seven).0;
-        self.confirm |= self.action_active(InputAction::Confirm).0;
         self.restart |= self.action_active(InputAction::Restart).0;
         // Esc must always be able to open the menu as a fallback.
         self.menu |= self.action_active(InputAction::OpenMenu).0 || is_key_pressed(KeyCode::Escape);
@@ -157,7 +154,6 @@ impl InputState {
                 None
             },
             allocate: self.allocate,
-            confirm: self.confirm,
             restart: self.restart,
             interact: self.interact,
         };
@@ -165,7 +161,6 @@ impl InputState {
         self.six = false;
         self.seven = false;
         self.allocate = None;
-        self.confirm = false;
         self.restart = false;
         self.interact = false;
         command
@@ -181,12 +176,6 @@ impl InputState {
         let menu = self.menu;
         self.menu = false;
         menu
-    }
-
-    pub fn take_confirm(&mut self) -> bool {
-        let confirm = self.confirm;
-        self.confirm = false;
-        confirm
     }
 
     pub fn take_restart(&mut self) -> bool {
@@ -215,7 +204,6 @@ impl InputState {
             || self.six
             || self.seven
             || self.allocate.is_some()
-            || self.confirm
             || self.restart
             || self.menu
             || self.open_skills
@@ -287,7 +275,6 @@ mod tests {
             slots_held: [true, false, true, true],
             six: true,
             allocate: Some(Attribute::Aura),
-            confirm: true,
             restart: true,
             ..InputState::default()
         };
@@ -298,7 +285,6 @@ mod tests {
         assert!(command.slots[ActionSlot::Slot1.index()].pressed);
         assert!(command.slots[ActionSlot::Slot1.index()].held);
         assert!(command.sixseven.is_some());
-        assert!(command.confirm);
         assert!(command.restart);
         assert_eq!(command.allocate, Some(Attribute::Aura));
 
@@ -308,7 +294,7 @@ mod tests {
         assert!(!again.slots[ActionSlot::Slot1.index()].pressed);
         assert!(again.slots[ActionSlot::Slot1.index()].held);
         assert!(again.sixseven.is_none());
-        assert!(!again.confirm);
+        assert!(!again.restart);
     }
 
     #[test]

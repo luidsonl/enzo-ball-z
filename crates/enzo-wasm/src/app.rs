@@ -430,7 +430,6 @@ impl App {
                             session.pending_allocate = Some(attr);
                         }
                     }
-                    UiAction::HudConfirmLevelUp => session.pending_confirm = true,
                     UiAction::HudRestart => session.pending_restart = true,
                     UiAction::HudOpenMenu => {
                         session.persist(Text::SaveReasonProgress);
@@ -495,7 +494,6 @@ impl App {
                             game.pending_allocate = Some(attr);
                         }
                     }
-                    UiAction::HudConfirmLevelUp => game.pending_confirm = true,
                     UiAction::HudRestart => {
                         game.pending_restart = true;
                         transition = Transition::Resume;
@@ -622,7 +620,6 @@ struct GameSession {
     time: f32,
     /// Ações de UI acumuladas para o próximo tick.
     pending_allocate: Option<Attribute>,
-    pending_confirm: bool,
     pending_restart: bool,
     paused: bool,
     is_sandbox: bool,
@@ -706,7 +703,6 @@ impl GameSession {
             save_toast: None,
             time: 0.0,
             pending_allocate: None,
-            pending_confirm: false,
             pending_restart: false,
             paused: false,
             is_sandbox,
@@ -920,7 +916,6 @@ impl GameSession {
         if let Some(action) = action {
             match action {
                 HudAction::Allocate(attribute) => self.pending_allocate = Some(attribute),
-                HudAction::ConfirmLevelUp => self.pending_confirm = true,
                 HudAction::Restart => self.pending_restart = true,
                 HudAction::OpenMenu => open_menu = true,
             }
@@ -960,10 +955,6 @@ impl GameSession {
                 let mut command = self.input.take_command();
                 if let Some(attribute) = self.pending_allocate.take() {
                     command.allocate = Some(attribute);
-                }
-                if self.pending_confirm {
-                    command.confirm = true;
-                    self.pending_confirm = false;
                 }
                 if self.pending_restart {
                     command.restart = true;

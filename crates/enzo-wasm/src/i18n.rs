@@ -412,10 +412,10 @@ impl I18n {
                 "A/D or ←/→ move   ·   SPACE jump   ·   SHIFT dash   ·   J attack   ·   K Mogging"
             }
             (Language::PtBr, Text::ControlsLine2) => {
-                "Clique nas bolinhas para abrir as janelas   ·   1-4 distribuir pontos   ·   ENTER confirmar   ·   R reiniciar"
+                "Clique nas bolinhas para abrir as janelas   ·   1-4 distribuir pontos   ·   R reiniciar"
             }
             (Language::English, Text::ControlsLine2) => {
-                "Click the dots to open windows   ·   1-4 spend points   ·   ENTER confirm   ·   R restart"
+                "Click the dots to open windows   ·   1-4 spend points   ·   R restart"
             }
             (Language::PtBr, Text::DeathTitle) => "Não sobrou nada pro beta",
             (Language::English, Text::DeathTitle) => "YOU FELL!",

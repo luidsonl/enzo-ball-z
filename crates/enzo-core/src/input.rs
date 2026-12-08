@@ -108,7 +108,6 @@ pub enum InputAction {
     AllocateHealth,
     AllocateAura,
 
-    Confirm,
     Restart,
     OpenMenu,
     OpenSkills,
@@ -119,7 +118,7 @@ pub enum InputAction {
 }
 
 impl InputAction {
-    pub const ALL: [InputAction; 20] = [
+    pub const ALL: [InputAction; 19] = [
         InputAction::MoveLeft,
         InputAction::MoveRight,
         InputAction::MoveUp,
@@ -134,7 +133,6 @@ impl InputAction {
         InputAction::AllocateStrength,
         InputAction::AllocateHealth,
         InputAction::AllocateAura,
-        InputAction::Confirm,
         InputAction::Restart,
         InputAction::OpenMenu,
         InputAction::OpenSkills,
@@ -205,7 +203,6 @@ impl InputAction {
             InputAction::AllocateStrength => 11,
             InputAction::AllocateHealth => 12,
             InputAction::AllocateAura => 13,
-            InputAction::Confirm => 14,
             InputAction::Restart => 15,
             InputAction::OpenMenu => 16,
             InputAction::OpenSkills => 17,
@@ -230,7 +227,6 @@ impl InputAction {
             11 => Some(InputAction::AllocateStrength),
             12 => Some(InputAction::AllocateHealth),
             13 => Some(InputAction::AllocateAura),
-            14 => Some(InputAction::Confirm),
             15 => Some(InputAction::Restart),
             16 => Some(InputAction::OpenMenu),
             17 => Some(InputAction::OpenSkills),
@@ -263,8 +259,8 @@ impl SlotInput {
 /// Intenção de um jogador em um único tick.
 ///
 /// `move_x`/`move_y` e o `held` dos slots são contínuos. `pressed`, `sixseven`,
-/// `allocate`, `confirm`, `restart` e `interact` são edge-triggered: o cliente
-/// envia `true` apenas no tick em que a tecla foi pressionada.
+/// `allocate`, `restart` e `interact` são edge-triggered: o cliente envia `true`
+/// apenas no tick em que a tecla foi pressionada.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct PlayerCommand {
@@ -273,7 +269,6 @@ pub struct PlayerCommand {
     pub slots: [SlotInput; ActionSlot::COUNT],
     pub sixseven: Option<SixSevenKey>,
     pub allocate: Option<Attribute>,
-    pub confirm: bool,
     pub restart: bool,
     /// Edge: take/interact with world items/objects (e.g. manual pickups).
     #[cfg_attr(feature = "serde", serde(default))]
@@ -291,7 +286,6 @@ impl PlayerCommand {
             }; ActionSlot::COUNT],
             sixseven: None,
             allocate: None,
-            confirm: false,
             restart: false,
             interact: false,
         }
@@ -305,7 +299,6 @@ impl PlayerCommand {
         }
         self.sixseven = None;
         self.allocate = None;
-        self.confirm = false;
         self.restart = false;
         self.interact = false;
         self
@@ -387,7 +380,6 @@ mod tests {
         };
         command.sixseven = Some(SixSevenKey::Six);
         command.allocate = Some(Attribute::Aura);
-        command.confirm = true;
         command.restart = true;
 
         let command = command.without_edges();
@@ -398,17 +390,19 @@ mod tests {
         assert!(!command.slot(ActionSlot::Slot2).pressed);
         assert!(command.sixseven.is_none());
         assert!(command.allocate.is_none());
-        assert!(!command.confirm);
         assert!(!command.restart);
     }
 
     #[test]
     fn input_action_codes_are_stable_and_roundtrip() {
-        for (index, action) in InputAction::ALL.into_iter().enumerate() {
-            assert_eq!(action.code() as usize, index);
+        let mut seen = [false; 32];
+        for action in InputAction::ALL {
+            let code = action.code() as usize;
+            assert!(!seen[code], "duplicate action code {code}");
+            seen[code] = true;
             assert_eq!(InputAction::from_code(action.code()), Some(action));
         }
-        assert_eq!(InputAction::from_code(InputAction::COUNT as u8), None);
+        assert_eq!(InputAction::from_code(14), None);
     }
 
     #[test]
@@ -426,7 +420,7 @@ mod tests {
             InputAction::AllocateHealth.attribute(),
             Some(Attribute::Health)
         );
-        assert_eq!(InputAction::Confirm.attribute(), None);
+        assert_eq!(InputAction::Restart.attribute(), None);
     }
 
     #[test]

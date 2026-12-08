@@ -29,8 +29,6 @@ pub use window::{WindowId, WindowState};
 pub enum HudAction {
     /// Gasta um ponto no atributo escolhido.
     Allocate(Attribute),
-    /// Fecha a tela de level-up e volta ao jogo.
-    ConfirmLevelUp,
     /// Reinicia a fase agora (morte/vitória).
     Restart,
     /// Salva e volta ao menu inicial.

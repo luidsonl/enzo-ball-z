@@ -959,8 +959,6 @@ fn action_label(action: InputAction, is_en: bool) -> &'static str {
         (InputAction::AllocateAura, false) => "Distribuir: Aura",
         (InputAction::AllocateEgo, true) => "Allocate: Ego",
         (InputAction::AllocateEgo, false) => "Distribuir: Ego",
-        (InputAction::Confirm, true) => "Confirm",
-        (InputAction::Confirm, false) => "Confirmar",
         (InputAction::Restart, true) => "Restart",
         (InputAction::Restart, false) => "Reiniciar",
         (InputAction::OpenMenu, true) => "Open menu / pause",

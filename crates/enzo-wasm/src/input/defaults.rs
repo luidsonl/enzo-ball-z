@@ -58,11 +58,6 @@ pub fn default_bindings() -> KeyBindings {
     bind(&mut bindings, InputAction::AllocateAura, &[]);
     bind(&mut bindings, InputAction::AllocateEgo, &[]);
 
-    bind(
-        &mut bindings,
-        InputAction::Confirm,
-        &[KeyCode::Enter, KeyCode::KpEnter],
-    );
     bind(&mut bindings, InputAction::Restart, &[KeyCode::R]);
     bind(&mut bindings, InputAction::OpenMenu, &[KeyCode::Escape]);
     // OpenSkills is intentionally left unbound by default until the UI flow

@@ -269,12 +269,6 @@ impl World {
             }
         }
 
-        if command.confirm {
-            if let Some(entity) = self.store.get_mut(entity_id) {
-                progression::confirm_level_up(entity);
-            }
-        }
-
         let Some(entity) = self.store.player_mut(player_id) else {
             return;
         };
@@ -302,13 +296,6 @@ impl World {
             if let Some(entity) = self.store.get_mut(entity_id) {
                 let _ = progression::allocate_point(entity, attribute, events);
             }
-        }
-
-        if command.confirm {
-            if let Some(entity) = self.store.get_mut(entity_id) {
-                progression::confirm_level_up(entity);
-            }
-            self.phase = GamePhase::Playing;
         }
     }
 
