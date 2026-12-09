@@ -34,13 +34,19 @@ function drawFallback(ctx, canvas) {
   ensureFallback();
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = "rgba(24, 30, 52, 1)";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  // ground
-  ctx.strokeStyle = "rgba(120, 170, 120, 0.7)";
+  const groundY = Math.floor(canvas.height * 0.8);
+  const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+  sky.addColorStop(0, "#5aaaff");
+  sky.addColorStop(1, "#b9e1ff");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, canvas.width, groundY);
+  ctx.fillStyle = "#5caa50";
+  ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+  // ground line
+  ctx.strokeStyle = "rgba(70, 120, 60, 0.9)";
   ctx.beginPath();
-  ctx.moveTo(10, Math.floor(canvas.height * 0.82) + 0.5);
-  ctx.lineTo(canvas.width - 10, Math.floor(canvas.height * 0.82) + 0.5);
+  ctx.moveTo(10, groundY + 0.5);
+  ctx.lineTo(canvas.width - 10, groundY + 0.5);
   ctx.stroke();
 
   if (!fallbackImage || !fallbackImage.complete || !fallbackImage.naturalWidth) {

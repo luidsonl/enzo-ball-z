@@ -1250,16 +1250,38 @@ fn update_character_preview_bridge(
     set_camera(&cam);
     clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
 
-    // Subtle backdrop and ground.
-    draw_rectangle(0.0, 0.0, w, h, Color::from_rgba(18, 24, 42, 255));
     let ground_y = h * 0.80;
+    // Sky gradient.
+    let bands = 24;
+    for i in 0..bands {
+        let t = i as f32 / (bands - 1) as f32;
+        let top = Color::from_rgba(90, 170, 255, 255);
+        let bottom = Color::from_rgba(185, 225, 255, 255);
+        let c = Color::new(
+            top.r + (bottom.r - top.r) * t,
+            top.g + (bottom.g - top.g) * t,
+            top.b + (bottom.b - top.b) * t,
+            1.0,
+        );
+        let y0 = ground_y * (i as f32 / bands as f32);
+        let y1 = ground_y * ((i + 1) as f32 / bands as f32);
+        draw_rectangle(0.0, y0, w, (y1 - y0) + 1.0, c);
+    }
+    // Ground.
+    draw_rectangle(
+        0.0,
+        ground_y,
+        w,
+        h - ground_y,
+        Color::from_rgba(92, 170, 80, 255),
+    );
     draw_line(
         10.0,
         ground_y,
         w - 10.0,
         ground_y,
         1.0,
-        Color::from_rgba(120, 170, 120, 150),
+        Color::from_rgba(70, 120, 60, 200),
     );
     let foot = vec2(w * 0.5, ground_y);
     match character {
