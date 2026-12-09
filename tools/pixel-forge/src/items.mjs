@@ -192,9 +192,16 @@ function worldSprite(kind, fg, accent = null) {
   } else if (kind === 'cap') {
     c.rect(4, 10, 12, 4, fg); c.rect(6, 7, 8, 4, fg); c.rect(13, 11, 4, 2, accent || '#ffffff88');
   } else if (kind === 'earphone') {
-    c.rect(5, 7, 10, 2, fg); c.rect(4, 8, 2, 4, fg); c.rect(14, 8, 2, 4, fg);
-    c.rect(3, 12, 4, 5, fg); c.rect(13, 12, 4, 5, fg);
-    c.rect(4, 13, 2, 3, accent || '#ffffff88'); c.rect(14, 13, 2, 3, accent || '#ffffff88');
+    // Headband
+    c.rect(6, 6, 8, 2, fg);
+    c.rect(5, 7, 2, 5, fg);
+    c.rect(13, 7, 2, 5, fg);
+    c.rect(6, 5, 8, 1, accent || '#ffffff55');
+    // Ear cups
+    c.rect(4, 11, 4, 6, fg);
+    c.rect(12, 11, 4, 6, fg);
+    c.rect(5, 12, 2, 4, accent || '#ffffff88');
+    c.rect(13, 12, 2, 4, accent || '#ffffff88');
   } else if (kind === 'shirt') {
     c.rect(6, 5, 8, 10, fg); c.rect(4, 6, 2, 5, fg); c.rect(14, 6, 2, 5, fg); c.rect(8, 8, 4, 4, accent || '#ffffff33');
   } else if (kind === 'shoes') {
