@@ -8,6 +8,7 @@ import Keycap from "../../atoms/Keycap.vue";
 import ColorSwatch from "../../atoms/ColorSwatch.vue";
 import SaveSlotCard from "../../molecules/SaveSlotCard.vue";
 import OptionRow from "../../molecules/OptionRow.vue";
+import CharacterPreviewCanvas from "../../molecules/CharacterPreviewCanvas.vue";
 
 const props = defineProps({
   state: { type: Object, default: null },
@@ -297,11 +298,21 @@ function isSelectedColor(fieldKey, value) {
         <template v-else-if="menu.screen === 'customize'">
           <AppTitle>{{ labels.character_editor || labels.customize || 'Character Editor' }}</AppTitle>
 
-          <div v-if="player" class="dom-customize-editor">
-            <OptionRow :label="labels.character || 'Character'">
-              <AppButton size="small" :selected="(player.character_code ?? 0) === 0" @click.prevent.stop="setPlayableCharacter(0)">Enzo</AppButton>
-              <AppButton size="small" :selected="(player.character_code ?? 0) === 1" @click.prevent.stop="setPlayableCharacter(1)">Valentina</AppButton>
-            </OptionRow>
+          <div v-if="player" class="dom-customize-layout">
+            <div class="dom-customize-preview">
+              <CharacterPreviewCanvas
+                :character-code="player.character_code ?? 0"
+                :width="96"
+                :height="128"
+                :pixel-scale="1.5"
+              />
+            </div>
+
+            <div class="dom-customize-editor">
+              <OptionRow :label="labels.character || 'Character'">
+                <AppButton size="small" :selected="(player.character_code ?? 0) === 0" @click.prevent.stop="setPlayableCharacter(0)">Enzo</AppButton>
+                <AppButton size="small" :selected="(player.character_code ?? 0) === 1" @click.prevent.stop="setPlayableCharacter(1)">Valentina</AppButton>
+              </OptionRow>
 
             <OptionRow :label="labels.skin_tone || (isEnglish ? 'Skin tone' : 'Tom de pele')" class="dom-swatch-option">
               <div class="dom-option-buttons dom-swatch-row">
@@ -342,6 +353,7 @@ function isSelectedColor(fieldKey, value) {
               <AppButton size="small" @click.prevent.stop="cycle('face', 3, 7, -1)">−</AppButton>
               <AppButton size="small" @click.prevent.stop="cycle('face', 3, 7, 1)">+</AppButton>
             </OptionRow>
+            </div>
           </div>
 
           <p v-else class="dom-subtitle">{{ labels.customize_no_player || (isEnglish ? 'Character editor unavailable.' : 'Editor de personagem indisponível.') }}</p>

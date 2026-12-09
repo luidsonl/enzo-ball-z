@@ -192,3 +192,26 @@ export function readUiStateJson() {
     return null;
   }
 }
+
+export function getCharacterPreviewImageData() {
+  try {
+    if (!exportsReady()) return null;
+    const ex = globalThis.wasm_exports;
+    if (typeof ex.enzo_preview_width !== "function" || typeof ex.enzo_preview_ptr !== "function") return null;
+    const width = ex.enzo_preview_width();
+    const height = ex.enzo_preview_height();
+    const ptr = ex.enzo_preview_ptr();
+    if (!width || !height || !ptr) return null;
+    const expected = width * height * 4;
+    const len = ex.enzo_preview_len ? ex.enzo_preview_len() : expected;
+    if (!len || len < expected) return null;
+    const mem = globalThis.wasm_memory;
+    if (!mem || !mem.buffer) return null;
+    if (ptr + expected > mem.buffer.byteLength) return null;
+    // Copy bytes because WASM memory can grow/replace the backing buffer.
+    const src = new Uint8ClampedArray(mem.buffer, ptr, expected);
+    return new ImageData(new Uint8ClampedArray(src), width, height);
+  } catch (_) {
+    return null;
+  }
+}

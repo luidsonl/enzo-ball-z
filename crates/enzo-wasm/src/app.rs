@@ -69,6 +69,7 @@ pub struct App {
     ui_publish_accum: f32,
     time: f32,
     bindings: crate::input::KeyBindings,
+    character_preview_target: Option<RenderTarget>,
 }
 
 impl App {
@@ -85,6 +86,7 @@ impl App {
             ui_publish_accum: 0.0,
             time: 0.0,
             bindings,
+            character_preview_target: None,
         };
 
         if save::load_interface_scale_auto() {
@@ -111,8 +113,15 @@ impl App {
 
             // Safety: prevent black flashes when assets load or draw paths miss.
             clear_background(Color::from_rgba(16, 16, 28, 255));
+            let mut preview_req: Option<(
+                enzo_core::entities::PlayableCharacter,
+                enzo_core::entities::VisualProfile,
+            )> = None;
             let transition = match &mut self.scene {
                 Scene::Menu(menu) => {
+                    if menu.current() == crate::menu::MenuScreen::Customize {
+                        preview_req = Some((menu.draft_character, menu.draft_visual_profile));
+                    }
                     // Keep canvas stable (no black flashing) while DOM menu is shown.
                     draw_menu_canvas_background(self.time);
                     // Secret unlock via keyboard in menu.
@@ -121,14 +130,6 @@ impl App {
                     }
                     if is_key_pressed(KeyCode::Key7) || is_key_pressed(KeyCode::Kp7) {
                         menu.handle_sandbox_unlock_digit(7);
-                    }
-                    if menu.current() == crate::menu::MenuScreen::Customize {
-                        draw_character_preview(
-                            &self.sprites,
-                            menu.draft_character,
-                            menu.draft_visual_profile,
-                            self.time,
-                        );
                     }
                     match menu.frame(self.pointer, &mut self.i18n, frame_dt) {
                         Some(MenuAction::Start { slot, save }) => Transition::Start { slot, save },
@@ -149,32 +150,15 @@ impl App {
                     game.i18n = self.i18n;
                     let offscreen = Pointer::at(Vec2::new(-10_000.0, -10_000.0));
                     let _ = game.frame(frame_dt, offscreen, &self.sprites);
-                    // Pause overlay on the main game canvas only; preview is drawn on top.
+                    // Pause overlay on the main game canvas only.
                     draw_pause_overlay();
-                    // Preview character in idle while customizing (rendered by WASM).
                     if menu.current() == crate::menu::MenuScreen::Customize {
-                        let player = game
-                            .current
-                            .player()
-                            .and_then(|e| e.player.as_ref())
-                            .or_else(|| {
-                                game.current.entities.iter().find_map(|e| e.player.as_ref())
-                            });
-                        if let Some(player) = player {
-                            draw_character_preview(
-                                &self.sprites,
-                                player.character,
-                                player.visual_profile,
-                                self.time,
-                            );
+                        let player = game.current.entities.iter().find_map(|e| e.player.clone());
+                        preview_req = Some(if let Some(player) = player {
+                            (player.character, player.visual_profile)
                         } else {
-                            draw_character_preview(
-                                &self.sprites,
-                                menu.draft_character,
-                                menu.draft_visual_profile,
-                                self.time,
-                            );
-                        }
+                            (menu.draft_character, menu.draft_visual_profile)
+                        });
                     }
                     match menu.frame(self.pointer, &mut self.i18n, frame_dt) {
                         Some(MenuAction::Start { slot, save }) => Transition::Start { slot, save },
@@ -184,6 +168,18 @@ impl App {
                     }
                 }
             };
+
+            if let Some((ch, profile)) = preview_req {
+                update_character_preview_bridge(
+                    &mut self.character_preview_target,
+                    &self.sprites,
+                    ch,
+                    profile,
+                    self.time,
+                );
+            } else {
+                ui_bridge::clear_character_preview();
+            }
 
             self.apply_transition(transition);
 
@@ -1224,6 +1220,74 @@ impl GameSession {
     }
 }
 
+fn ensure_preview_target(target: &mut Option<RenderTarget>, w: u32, h: u32) -> RenderTarget {
+    if let Some(rt) = target {
+        if rt.texture.width() as u32 == w && rt.texture.height() as u32 == h {
+            return rt.clone();
+        }
+    }
+    let rt = render_target(w, h);
+    rt.texture.set_filter(FilterMode::Nearest);
+    *target = Some(rt.clone());
+    rt
+}
+
+fn update_character_preview_bridge(
+    target: &mut Option<RenderTarget>,
+    sprites: &Sprites,
+    character: enzo_core::entities::PlayableCharacter,
+    profile: enzo_core::entities::VisualProfile,
+    time: f32,
+) {
+    const W: u32 = 96;
+    const H: u32 = 128;
+    let rt = ensure_preview_target(target, W, H);
+    let w = W as f32;
+    let h = H as f32;
+
+    let mut cam = Camera2D::from_display_rect(Rect::new(0.0, 0.0, w, h));
+    cam.render_target = Some(rt.clone());
+    set_camera(&cam);
+    clear_background(Color::new(0.0, 0.0, 0.0, 0.0));
+
+    // Subtle backdrop and ground.
+    draw_rectangle(0.0, 0.0, w, h, Color::from_rgba(18, 24, 42, 255));
+    let ground_y = h * 0.80;
+    draw_line(
+        10.0,
+        ground_y,
+        w - 10.0,
+        ground_y,
+        1.0,
+        Color::from_rgba(120, 170, 120, 150),
+    );
+    let foot = vec2(w * 0.5, ground_y);
+    match character {
+        enzo_core::entities::PlayableCharacter::Valentina => {
+            let _ = sprites
+                .draw_valentina_rig("idle", time, foot, false, WHITE, profile, false, 0.0, 0);
+        }
+        _ => {
+            let _ = sprites.draw_enzo_rig("idle", time, foot, false, WHITE, profile, false, 0.0, 0);
+        }
+    }
+
+    set_default_camera();
+
+    let data = rt.texture.get_texture_data();
+    let row_len = (data.width as usize) * 4;
+    let mut rgba = vec![0u8; data.bytes.len()];
+    for y in 0..(data.height as usize) {
+        let src_y = data.height as usize - 1 - y;
+        let src = src_y * row_len;
+        let dst = y * row_len;
+        if src + row_len <= data.bytes.len() && dst + row_len <= rgba.len() {
+            rgba[dst..dst + row_len].copy_from_slice(&data.bytes[src..src + row_len]);
+        }
+    }
+    ui_bridge::set_character_preview(data.width as u16, data.height as u16, rgba);
+}
+
 fn draw_pause_overlay() {
     set_default_camera();
     draw_rectangle(
@@ -1261,55 +1325,6 @@ fn draw_menu_canvas_background(time: f32) {
         h * 0.05 + pulse * 2.0,
         Color::from_rgba(255, 240, 190, 70),
     );
-}
-
-fn draw_character_preview(
-    sprites: &Sprites,
-    character: enzo_core::entities::PlayableCharacter,
-    profile: enzo_core::entities::VisualProfile,
-    time: f32,
-) {
-    set_default_camera();
-    let w = screen_width();
-    let h = screen_height();
-    // Preview panel area (left side) rendered by WASM behind DOM menu.
-    let panel = Rect::new(w * 0.05, h * 0.22, w * 0.22, h * 0.42);
-    draw_rectangle(
-        panel.x,
-        panel.y,
-        panel.w,
-        panel.h,
-        Color::from_rgba(10, 14, 30, 170),
-    );
-    draw_rectangle_lines(
-        panel.x,
-        panel.y,
-        panel.w,
-        panel.h,
-        2.0,
-        Color::from_rgba(94, 242, 255, 120),
-    );
-    // Ground line + idle character preview (all rig states share aligned frames).
-    let ground_y = panel.y + panel.h * 0.82;
-    draw_line(
-        panel.x + 12.0,
-        ground_y,
-        panel.right() - 12.0,
-        ground_y,
-        2.0,
-        Color::from_rgba(120, 170, 120, 140),
-    );
-    let foot = vec2(panel.x + panel.w * 0.5, ground_y);
-    let tint = WHITE;
-    match character {
-        enzo_core::entities::PlayableCharacter::Valentina => {
-            let _ =
-                sprites.draw_valentina_rig("idle", time, foot, false, tint, profile, false, 0.0, 0);
-        }
-        _ => {
-            let _ = sprites.draw_enzo_rig("idle", time, foot, false, tint, profile, false, 0.0, 0);
-        }
-    }
 }
 
 fn block_id_from_code(code: u8) -> Option<enzo_core::map::BlockId> {

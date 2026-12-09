@@ -185,6 +185,10 @@ pub struct BridgeState {
     pub pending_ui_actions: VecDeque<UiAction>,
     /// 0=off, 1=on, 2=auto (default).
     pub mobile_controls_mode: u8,
+    /// RGBA preview image for HTML canvas (e.g. character editor).
+    pub preview_width: u16,
+    pub preview_height: u16,
+    pub preview_rgba: Vec<u8>,
 }
 
 impl BridgeState {
@@ -373,6 +377,42 @@ pub extern "C" fn enzo_ui_state_len() -> u32 {
 #[no_mangle]
 pub extern "C" fn enzo_mobile_controls_mode() -> u8 {
     mobile_controls_mode()
+}
+
+pub fn set_character_preview(width: u16, height: u16, rgba: Vec<u8>) {
+    with_bridge_mut(|b| {
+        b.preview_width = width;
+        b.preview_height = height;
+        b.preview_rgba = rgba;
+    });
+}
+
+pub fn clear_character_preview() {
+    with_bridge_mut(|b| {
+        b.preview_width = 0;
+        b.preview_height = 0;
+        b.preview_rgba.clear();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn enzo_preview_width() -> u16 {
+    with_bridge(|b| b.preview_width)
+}
+
+#[no_mangle]
+pub extern "C" fn enzo_preview_height() -> u16 {
+    with_bridge(|b| b.preview_height)
+}
+
+#[no_mangle]
+pub extern "C" fn enzo_preview_ptr() -> *const u8 {
+    with_bridge(|b| b.preview_rgba.as_ptr())
+}
+
+#[no_mangle]
+pub extern "C" fn enzo_preview_len() -> usize {
+    with_bridge(|b| b.preview_rgba.len())
 }
 
 #[cfg(test)]

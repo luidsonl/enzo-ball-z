@@ -221,3 +221,40 @@
   padding: 4px 6px;
   font-size: 12px;
 }
+
+/* Character editor preview layout */
+.dom-customize-layout {
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+
+.dom-customize-preview {
+  display: block;
+  flex: 0 0 96px;
+  width: 96px;
+  min-width: 96px;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.dom-customize-preview-name {
+  margin: 0;
+  font-size: 12px;
+}
+
+.dom-customize-editor {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .dom-customize-layout {
+    flex-direction: column;
+  }
+}
