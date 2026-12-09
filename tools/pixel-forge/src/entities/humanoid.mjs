@@ -348,8 +348,8 @@ function drawHairAt(c, hx, headY, frame, charId, variant = 0, low = false) {
   const longBack = low ? 3 : 10;
   if (isVal) {
     if (hs === 0) { c.rect(hx + 10, headY - 1, 12, 4, hair); c.rect(hx + 9, headY + 2, 2, Math.min(10, longBack + 3), hair); c.rect(hx + 21, headY + 2, 2, Math.min(10, longBack + 3), hair); }
-    else if (hs === 1) { c.rect(hx + 11, headY, 10, 3, hair); c.rect(hx + 15, headY - 2, 2, 2, hair); c.rect(hx + 21, headY + 2, 2, Math.min(8, longBack + 2), hair); c.rect(hx + 22, headY + 8, 1, low ? 0 : 2, hair); }
-    else if (hs === 2) { c.rect(hx + 10, headY - 1, 12, 4, hair); c.rect(hx + 9, headY + 2, 2, Math.min(8, longBack + 2), hair); c.rect(hx + 21, headY + 2, 2, Math.min(8, longBack + 2), hair); }
+    else if (hs === 1) { c.rect(hx + 11, headY - 2, 10, 3, hair); c.rect(hx + 15, headY - 4, 2, 2, hair); c.rect(hx + 21, headY, 2, Math.min(8, longBack + 2), hair); c.rect(hx + 22, headY + 6, 1, low ? 0 : 2, hair); }
+    else if (hs === 2) { c.rect(hx + 10, headY - 3, 12, 4, hair); c.rect(hx + 9, headY, 2, Math.min(8, longBack + 2), hair); c.rect(hx + 21, headY, 2, Math.min(8, longBack + 2), hair); }
     else if (hs === 3) { c.rect(hx + 10, headY - 1, 12, 4, hair); c.rect(hx + 9, headY + 1, 3, Math.min(6, longBack + 1), hair); c.rect(hx + 20, headY + 1, 3, Math.min(6, longBack + 1), hair); c.rect(hx + 10, headY + 6, 2, low ? 0 : 2, hair); c.rect(hx + 20, headY + 6, 2, low ? 0 : 2, hair); }
     else if (hs === 4) { c.rect(hx + 10, headY - 1, 12, 4, hair); c.rect(hx + 9, headY + 2, 2, Math.min(5, longBack), hair); c.rect(hx + 21, headY + 2, 2, Math.min(5, longBack), hair); }
     else if (hs === 5) { c.rect(hx + 11, headY, 10, 3, hair); c.rect(hx + 9, headY + 2, 2, Math.min(7, longBack + 1), hair); c.rect(hx + 21, headY + 2, 2, Math.min(7, longBack + 1), hair); c.rect(hx + 9, headY + 8, 1, low ? 0 : 2, hair); c.rect(hx + 22, headY + 8, 1, low ? 0 : 2, hair); }
@@ -370,8 +370,8 @@ function drawHairAt(c, hx, headY, frame, charId, variant = 0, low = false) {
     }
   } else {
     if (hs === 0) { /* bald */ }
-    else if (hs === 1) { c.rect(hx + 11, headY + 1, 10, 2, hair); c.rect(hx + 10, headY + 2, 1, 1, hair); c.rect(hx + 21, headY + 2, 1, 1, hair); }
-    else if (hs === 2) { c.rect(hx + 11, headY + 1, 10, 1, hair); }
+    else if (hs === 1) { c.rect(hx + 11, headY - 1, 10, 2, hair); c.rect(hx + 10, headY, 1, 1, hair); c.rect(hx + 21, headY, 1, 1, hair); }
+    else if (hs === 2) { c.rect(hx + 11, headY - 1, 10, 1, hair); }
     else if (hs === 3) { c.rect(hx + 11, headY, 10, 3, hair); c.rect(hx + 12, headY - 1, 2, 1, hair); c.rect(hx + 15, headY - 2, 2, 2, hair); c.rect(hx + 18, headY - 1, 2, 1, hair); }
     else if (hs === 4) { c.rect(hx + 10, headY, 11, 3, hair); c.rect(hx + 9, headY + 1, 2, 2, hair); c.rect(hx + 20, headY, 2, 1, hair); }
     else if (hs === 5) { c.rect(hx + 11, headY, 10, 2, hair); c.rect(hx + 10, headY + 1, 1, 2, hair); c.rect(hx + 21, headY + 1, 1, 2, hair); c.rect(hx + 14, headY - 1, 4, 1, hair); }
