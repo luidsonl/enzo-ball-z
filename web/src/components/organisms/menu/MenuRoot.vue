@@ -165,8 +165,8 @@ function toggleScreenShake() {
 }
 
 const SKIN_COLORS = ["#f6d7b0", "#efc89a", "#ddb07a", "#c89262", "#a8744c", "#86583a", "#f0e0c8", "#f2b8a8"];
-const HAIR_COLORS = ["#5a3a22", "#1f1a1a", "#5c3d29", "#d1ad4d", "#9e3830", "#c7ccd9", "#4d85e0", "#b861d1"];
-const CLOTH_COLORS = ["#4f7cff", "#4f84ff", "#f274a8", "#4dc773", "#f2b847", "#e6594d", "#8c73d9", "#c7ccd9"];
+const HAIR_COLORS = ["#5a3a22", "#1f1a1a", "#8a4b2a", "#d1ad4d", "#9e3830", "#c7ccd9", "#4d85e0", "#b861d1"];
+const CLOTH_COLORS = ["#2b2b2c", "#f0f0f0", "#4f7cff", "#4dc773", "#f2b847", "#f28a4b", "#e6594d", "#8c73d9"];
 
 function profileValue(key) {
   return player.value?.visual_profile?.[key] ?? 0;

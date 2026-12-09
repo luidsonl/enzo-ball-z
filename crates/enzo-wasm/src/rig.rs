@@ -685,7 +685,7 @@ fn hair_tint(id: u8, base: Color) -> Color {
     match id % 8 {
         0 => Color::new(0.353, 0.227, 0.133, a), // #5a3a22 brown
         1 => Color::new(0.122, 0.102, 0.102, a), // #1f1a1a black
-        2 => Color::new(0.361, 0.239, 0.161, a), // #5c3d29 dark brown
+        2 => Color::new(0.541, 0.294, 0.165, a), // #8a4b2a auburn
         3 => Color::new(0.820, 0.678, 0.302, a), // #d1ad4d blonde
         4 => Color::new(0.620, 0.220, 0.188, a), // #9e3830 red
         5 => Color::new(0.780, 0.800, 0.851, a), // #c7ccd9 silver
@@ -699,13 +699,13 @@ pub(crate) fn clothing_tint(id: u8, base: Color) -> Color {
     // Keep in sync with customization swatches in the web UI.
     let a = base.a;
     match id % 8 {
-        0 => Color::new(0.310, 0.486, 1.000, a), // #4f7cff blue
-        1 => Color::new(0.310, 0.518, 1.000, a), // #4f84ff blue
-        2 => Color::new(0.949, 0.455, 0.659, a), // #f274a8 pink
+        0 => Color::new(0.169, 0.169, 0.173, a), // #2b2b2c black
+        1 => Color::new(0.941, 0.941, 0.941, a), // #f0f0f0 white
+        2 => Color::new(0.310, 0.486, 1.000, a), // #4f7cff blue
         3 => Color::new(0.302, 0.780, 0.451, a), // #4dc773 green
         4 => Color::new(0.949, 0.722, 0.278, a), // #f2b847 yellow
-        5 => Color::new(0.902, 0.349, 0.302, a), // #e6594d red
-        6 => Color::new(0.549, 0.451, 0.851, a), // #8c73d9 purple
-        _ => Color::new(0.780, 0.800, 0.851, a), // #c7ccd9 silver
+        5 => Color::new(0.949, 0.541, 0.294, a), // #f28a4b orange
+        6 => Color::new(0.902, 0.349, 0.302, a), // #e6594d red
+        _ => Color::new(0.549, 0.451, 0.851, a), // #8c73d9 purple
     }
 }
