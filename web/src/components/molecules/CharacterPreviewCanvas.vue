@@ -127,6 +127,7 @@ onBeforeUnmount(() => {
   width: 96px;
   height: 128px;
   max-width: 100%;
+  box-sizing: border-box;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   flex: 0 0 auto;
