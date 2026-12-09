@@ -12,6 +12,7 @@ pub const LANGUAGE_KEY: &str = "enzoballz.language";
 pub const INTERFACE_SCALE_KEY: &str = "enzoballz.interface_scale";
 pub const INTERFACE_SCALE_AUTO_KEY: &str = "enzoballz.interface_scale_auto";
 pub const MOBILE_CONTROLS_KEY: &str = "enzoballz.mobile_controls";
+pub const SCREEN_SHAKE_KEY: &str = "enzoballz.screen_shake";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum MobileControlsMode {
@@ -168,6 +169,21 @@ pub fn load_mobile_controls_mode() -> MobileControlsMode {
 
 pub fn store_mobile_controls_mode(mode: MobileControlsMode) -> Result<(), String> {
     write_key(MOBILE_CONTROLS_KEY, mode.code())
+}
+
+/// Screen shake intensity as percent (0..100). Defaults to 100 when unset.
+pub fn load_screen_shake_percent() -> u8 {
+    read_key(SCREEN_SHAKE_KEY)
+        .and_then(|raw| raw.parse::<u8>().ok())
+        .filter(|&v| v <= 100)
+        .unwrap_or(100)
+}
+
+pub fn store_screen_shake_percent(percent: u8) -> Result<(), String> {
+    if percent > 100 {
+        return Err(format!("screen shake percent {percent} inválido"));
+    }
+    write_key(SCREEN_SHAKE_KEY, &percent.to_string())
 }
 
 fn parse_save(raw: &str) -> Option<SaveData> {

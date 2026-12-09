@@ -486,6 +486,11 @@ impl App {
                             }
                         }
                     }
+                    UiAction::SetScreenShake { percent } => {
+                        let percent = percent.min(100);
+                        let _ = save::store_screen_shake_percent(percent);
+                        session.camera.set_shake_intensity(percent as f32 / 100.0);
+                    }
                     _ => {}
                 },
                 Scene::MenuOverGame { menu, game } => match action {
@@ -554,6 +559,11 @@ impl App {
                             }
                         }
                     }
+                    UiAction::SetScreenShake { percent } => {
+                        let percent = percent.min(100);
+                        let _ = save::store_screen_shake_percent(percent);
+                        game.camera.set_shake_intensity(percent as f32 / 100.0);
+                    }
                     _ => {
                         if let Some(menu_action) = menu.apply_ui_action(action, &mut self.i18n) {
                             match menu_action {
@@ -597,6 +607,50 @@ impl Default for SandboxToolState {
             selected_block: enzo_core::map::BlockId::Block as u8,
             selected_enemy: 0,
             selected_item: enzo_core::entities::ItemKind::Sword.code(),
+        }
+    }
+}
+
+/// Gameplay screen-shake reasons. Centralizes shake magnitudes so the
+/// configurable screen-shake intensity applies consistently to all sources.
+#[derive(Clone, Copy, Debug)]
+enum ScreenShakeEvent {
+    SkillHit { heavy: bool },
+    SkillActivated { skill: enzo_core::skills::SkillId },
+    ProjectileSpawned,
+    ProjectileBlocked,
+    PlayerDamaged,
+    EnemyKilled,
+    LevelChanged,
+    PlayerDied,
+    Victory,
+}
+
+impl ScreenShakeEvent {
+    /// Screen shake for a successful skill activation.
+    ///
+    /// `GameEvent::SkillActivated` is emitted by core only after aura/cooldown
+    /// checks pass, so this is only used for activations that actually happened.
+    fn for_successful_activation(skill: enzo_core::skills::SkillId) -> Option<Self> {
+        match skill {
+            enzo_core::skills::SkillId::Shout => Some(Self::SkillActivated { skill }),
+            _ => None,
+        }
+    }
+
+    fn amount(self) -> f32 {
+        match self {
+            Self::SkillHit { heavy: true } => 4.0,
+            Self::SkillHit { heavy: false } => 2.0,
+            Self::SkillActivated { skill } => match skill {
+                enzo_core::skills::SkillId::Shout => 2.5,
+                _ => 0.0,
+            },
+            Self::ProjectileSpawned | Self::ProjectileBlocked | Self::EnemyKilled => 1.5,
+            Self::PlayerDamaged => 5.0,
+            Self::LevelChanged => 2.0,
+            Self::PlayerDied => 9.0,
+            Self::Victory => 4.0,
         }
     }
 }
@@ -682,6 +736,7 @@ impl GameSession {
         let background = Background::from_metadata(&world.level().metadata.background);
         let current = world.snapshot();
         let mut camera = GameCamera::new();
+        camera.set_shake_intensity(crate::save::load_screen_shake_percent() as f32 / 100.0);
         camera.resize(vec2(screen_width(), screen_height()));
         camera.update(0.0, &current, &current, 0.0);
 
@@ -946,6 +1001,8 @@ impl GameSession {
     /// Consome o tempo acumulado em ticks fixos. O primeiro tick do frame pode
     /// usar edges; os extras só repetem estados contínuos.
     fn advance(&mut self, frame_dt: f32) {
+        self.camera
+            .set_shake_intensity(crate::save::load_screen_shake_percent() as f32 / 100.0);
         self.accumulator += frame_dt;
 
         let ticks = tick_budget(self.accumulator);
@@ -984,6 +1041,10 @@ impl GameSession {
         }
     }
 
+    fn trigger_screen_shake(&mut self, event: ScreenShakeEvent) {
+        self.camera.add_shake(event.amount());
+    }
+
     fn handle_events(&mut self, events: &[GameEvent]) {
         use enzo_core::events::SkillRejectReason;
         use enzo_core::skills::SkillId;
@@ -1004,10 +1065,8 @@ impl GameSession {
                         };
                         self.effects.sparks(pos, color, 6);
                     }
-                    self.camera.add_shake(if matches!(skill, SkillId::Mogging) {
-                        4.0
-                    } else {
-                        2.0
+                    self.trigger_screen_shake(ScreenShakeEvent::SkillHit {
+                        heavy: matches!(skill, SkillId::Mogging),
                     });
                 }
                 GameEvent::SkillProjectileSpawned { owner, skill, .. } => {
@@ -1016,13 +1075,13 @@ impl GameSession {
                         self.effects.sparks(pos, PURPLE, 10);
                         self.effects.text(pos, label, PURPLE, 12.0);
                     }
-                    self.camera.add_shake(1.5);
+                    self.trigger_screen_shake(ScreenShakeEvent::ProjectileSpawned);
                 }
                 GameEvent::SkillProjectileBlocked { owner, .. } => {
                     if let Some(pos) = entity_center(&self.current, owner) {
                         self.effects.sparks(pos, STEEL, 5);
                     }
-                    self.camera.add_shake(1.5);
+                    self.trigger_screen_shake(ScreenShakeEvent::ProjectileBlocked);
                 }
                 GameEvent::SkillRejected { player, reason, .. } => {
                     if let Some(pos) = entity_center(&self.current, player) {
@@ -1038,10 +1097,13 @@ impl GameSession {
                             SkillRejectReason::EmptySlot => {}
                         }
                     }
-                    self.camera.add_shake(1.0);
                 }
-                GameEvent::SkillActivated { .. }
-                | GameEvent::LoadoutChanged { .. }
+                GameEvent::SkillActivated { skill, .. } => {
+                    if let Some(shake) = ScreenShakeEvent::for_successful_activation(skill) {
+                        self.trigger_screen_shake(shake);
+                    }
+                }
+                GameEvent::LoadoutChanged { .. }
                 | GameEvent::BlockDamaged { .. }
                 | GameEvent::BlockDestroyed { .. } => {}
                 GameEvent::PlayerDamaged {
@@ -1052,13 +1114,13 @@ impl GameSession {
                     if let Some(pos) = entity_center(&self.current, player) {
                         self.effects.hurt(pos);
                     }
-                    self.camera.add_shake(5.0);
+                    self.trigger_screen_shake(ScreenShakeEvent::PlayerDamaged);
                 }
                 GameEvent::EnemyKilled { enemy, .. } => {
                     if let Some(pos) = entity_center(&self.current, enemy) {
                         self.effects.sparks(pos, GOLD, 14);
                     }
-                    self.camera.add_shake(1.5);
+                    self.trigger_screen_shake(ScreenShakeEvent::EnemyKilled);
                 }
                 GameEvent::LevelUp { player, level } => {
                     if let Some(pos) = entity_center(&self.current, player) {
@@ -1071,7 +1133,7 @@ impl GameSession {
                         self.effects.sparks(pos, GOLD, 18);
                     }
                     self.effects.aura_flash = 0.7;
-                    self.camera.add_shake(2.0);
+                    self.trigger_screen_shake(ScreenShakeEvent::LevelChanged);
                 }
                 GameEvent::LevelDown { player, level } => {
                     if let Some(pos) = entity_center(&self.current, player) {
@@ -1083,7 +1145,7 @@ impl GameSession {
                         );
                         self.effects.sparks(pos, RED, 10);
                     }
-                    self.camera.add_shake(2.0);
+                    self.trigger_screen_shake(ScreenShakeEvent::LevelChanged);
                     self.persist(Text::SaveReasonProgress);
                 }
                 GameEvent::PlayerDied { player } => {
@@ -1093,7 +1155,7 @@ impl GameSession {
                         self.effects.sparks(pos, RED, 16);
                     }
                     self.effects.hurt_flash = 0.7;
-                    self.camera.add_shake(9.0);
+                    self.trigger_screen_shake(ScreenShakeEvent::PlayerDied);
                     self.persist(Text::SaveReasonDeath);
                 }
                 GameEvent::Victory { player } => {
@@ -1101,7 +1163,7 @@ impl GameSession {
                         self.effects.sparks(pos, GOLD, 24);
                     }
                     self.effects.victory_flash = 1.2;
-                    self.camera.add_shake(4.0);
+                    self.trigger_screen_shake(ScreenShakeEvent::Victory);
                 }
                 GameEvent::AttributeAllocated { player, attribute } => {
                     if let Some(pos) = entity_center(&self.current, player) {

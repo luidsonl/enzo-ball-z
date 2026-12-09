@@ -31,6 +31,8 @@ pub struct GameCamera {
     pub view: Vec2,
     shake: f32,
     shake_clock: f32,
+    /// Multiplier applied to all screen shake (0..1). 0 disables shake.
+    shake_intensity: f32,
     initialized: bool,
 }
 
@@ -41,8 +43,21 @@ impl GameCamera {
             view: vec2(640.0, VIRTUAL_HEIGHT),
             shake: 0.0,
             shake_clock: 0.0,
+            shake_intensity: 1.0,
             initialized: false,
         }
+    }
+
+    /// Set shake intensity (0..1). Values outside range are clamped.
+    pub fn set_shake_intensity(&mut self, intensity: f32) {
+        self.shake_intensity = intensity.clamp(0.0, 1.0);
+        if self.shake_intensity <= 0.0 {
+            self.shake = 0.0;
+        }
+    }
+
+    pub fn shake_intensity(&self) -> f32 {
+        self.shake_intensity
     }
 
     /// Recalcula o campo de visão a partir do tamanho real da tela.
@@ -86,6 +101,10 @@ impl GameCamera {
     }
 
     pub fn add_shake(&mut self, amount: f32) {
+        let amount = amount * self.shake_intensity;
+        if amount <= 0.0 {
+            return;
+        }
         self.shake = (self.shake + amount).min(MAX_SHAKE);
     }
 

@@ -331,6 +331,8 @@ pub struct UiSettings {
     pub mobile_controls: String,
     pub interface_scale: f32,
     pub interface_scale_auto: bool,
+    /// Screen shake intensity percent (0..100).
+    pub screen_shake: u8,
 }
 
 impl UiSettings {
@@ -340,6 +342,7 @@ impl UiSettings {
             mobile_controls: save::load_mobile_controls_mode().code().to_owned(),
             interface_scale: crate::ui::interface_scale(),
             interface_scale_auto: save::load_interface_scale_auto(),
+            screen_shake: save::load_screen_shake_percent(),
         }
     }
 }
@@ -1058,7 +1061,8 @@ pub fn apply_menu_action(
         | UiAction::SetLanguage { .. }
         | UiAction::SetMobileControls { .. }
         | UiAction::SetInterfaceScale { .. }
-        | UiAction::SetInterfaceScaleAuto { .. } => menu.apply_ui_action(action, i18n),
+        | UiAction::SetInterfaceScaleAuto { .. }
+        | UiAction::SetScreenShake { .. } => menu.apply_ui_action(action, i18n),
         _ => None,
     }
 }

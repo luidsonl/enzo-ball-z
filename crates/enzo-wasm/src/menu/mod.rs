@@ -276,6 +276,10 @@ impl Menu {
                 }
                 None
             }
+            UiAction::SetScreenShake { percent } => {
+                let _ = save::store_screen_shake_percent(percent.min(100));
+                None
+            }
             UiAction::SetPlayableCharacter { character } => {
                 if let Some(c) = enzo_core::entities::PlayableCharacter::from_code(character) {
                     self.draft_character = c;

@@ -55,6 +55,10 @@ pub enum UiAction {
     SetInterfaceScaleAuto {
         enabled: bool,
     },
+    /// Screen shake intensity percent (0..100).
+    SetScreenShake {
+        percent: u8,
+    },
     HudAllocate {
         attribute: u8,
     },
@@ -144,6 +148,9 @@ impl UiAction {
                 percent: (a as u16) * 256 + b as u16,
             },
             28 => UiAction::SetInterfaceScaleAuto { enabled: a != 0 },
+            41 => UiAction::SetScreenShake {
+                percent: a.min(100),
+            },
             12 => UiAction::HudAllocate { attribute: a },
             14 => UiAction::HudRestart,
             15 => UiAction::HudOpenMenu,
@@ -171,24 +178,13 @@ impl UiAction {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct BridgeState {
     pub actions: [VirtualActionState; 32],
     pub ui_state_json: String,
     pub pending_ui_actions: VecDeque<UiAction>,
     /// 0=off, 1=on, 2=auto (default).
     pub mobile_controls_mode: u8,
-}
-
-impl Default for BridgeState {
-    fn default() -> Self {
-        Self {
-            actions: [VirtualActionState::default(); 32],
-            ui_state_json: String::new(),
-            pending_ui_actions: VecDeque::new(),
-            mobile_controls_mode: 0,
-        }
-    }
 }
 
 impl BridgeState {

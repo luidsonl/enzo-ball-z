@@ -158,6 +158,11 @@ function toggleInterfaceScaleAuto() {
   act(UiAction.SetInterfaceScaleAuto, enabled ? 1 : 0, 0);
 }
 
+function toggleScreenShake() {
+  const enabled = (settings.value?.screen_shake ?? 100) > 0;
+  act(UiAction.SetScreenShake, enabled ? 0 : 100);
+}
+
 const SKIN_COLORS = ["#f6d7b0", "#efc89a", "#ddb07a", "#c89262", "#a8744c", "#86583a", "#f0e0c8", "#f2b8a8"];
 const HAIR_COLORS = ["#5a3a22", "#1f1a1a", "#5c3d29", "#d1ad4d", "#9e3830", "#c7ccd9", "#4d85e0", "#b861d1"];
 const CLOTH_COLORS = ["#4f7cff", "#4f84ff", "#f274a8", "#4dc773", "#f2b847", "#e6594d", "#8c73d9", "#c7ccd9"];
@@ -258,6 +263,18 @@ function isSelectedColor(fieldKey, value) {
             </label>
             <AppButton size="small" :disabled="!!settings.interface_scale_auto" @click.prevent.stop="setScale(-0.25)">-</AppButton>
             <AppButton size="small" :disabled="!!settings.interface_scale_auto" @click.prevent.stop="setScale(0.25)">+</AppButton>
+          </OptionRow>
+
+          <OptionRow :label="isEnglish ? 'Screen shake' : 'Tremor de tela'">
+            <label class="dom-btn small" :class="{ selected: (settings.screen_shake ?? 100) > 0 }" style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+              <input
+                type="checkbox"
+                :checked="(settings.screen_shake ?? 100) > 0"
+                @change.prevent.stop="toggleScreenShake"
+                style="pointer-events:auto"
+              />
+              <span>{{ (settings.screen_shake ?? 100) > 0 ? (labels.on || 'On') : (labels.off || 'Off') }}</span>
+            </label>
           </OptionRow>
 
           <OptionRow :label="isEnglish ? 'Controls' : 'Controles'">
