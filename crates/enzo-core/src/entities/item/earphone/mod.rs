@@ -15,7 +15,8 @@ impl ItemData {
         equipment: Equipment {
             tags: EquipmentTags::NONE,
             modifiers: AttributeSet::ZERO.with(AttributeId::SCREAMING, 1),
-            skill_levels: crate::skills::NO_SKILL_LEVELS,
+            // Jump, Dash, Fly, Melee, Mogging, NutellaShot, Shout
+            skill_levels: [0, 0, 0, 0, 0, 0, 1],
         },
         requirements: ItemRequirements::new(&[EntityType::Playable], AttributeSet::ZERO),
         consumable_effect: ItemConsumableEffect::None,
@@ -39,6 +40,7 @@ pub mod visual {
 mod tests {
     use super::super::{ItemCategory, ItemKind};
     use crate::entities::{AttributeId, EquipSlot};
+    use crate::skills::{skill_level, SkillId};
 
     #[test]
     fn earphone_is_headgear_that_grants_screaming() {
@@ -47,5 +49,6 @@ mod tests {
         assert_eq!(item.category, ItemCategory::Headgear);
         assert_eq!(item.slot(), Some(EquipSlot::Head));
         assert_eq!(item.equipment.modifiers.get(AttributeId::SCREAMING), 1);
+        assert_eq!(skill_level(&item.equipment.skill_levels, SkillId::Shout), 1);
     }
 }

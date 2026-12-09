@@ -1,6 +1,6 @@
 //! Shout: area knockback utility (placeholder).
 
-use crate::entities::{AttributeSet, EntityId, EntityStore, EquipmentTags};
+use crate::entities::{AttributeId, AttributeSet, EntityId, EntityStore, EquipmentTags};
 use crate::events::GameEvent;
 use crate::math::Rect;
 
@@ -19,7 +19,7 @@ pub const ANIM_TIME: f32 = 0.25;
 pub const REQUIREMENTS: Requirements = Requirements::new(
     &[EntityType::Playable],
     1,
-    AttributeSet::ZERO,
+    AttributeSet::ZERO.with(AttributeId::SCREAMING, 1),
     EquipmentTags::NONE,
 );
 
@@ -29,7 +29,7 @@ pub static DEF: SkillDef = SkillDef {
     source: SkillSource::Innate,
     activation: Activation::Press,
     requirements: REQUIREMENTS,
-    base_skill_level: 1,
+    base_skill_level: 0,
     min_skill_level: 1,
     progression: &[1, 2, 3, 4, 5],
     aura_cost: COST,
@@ -128,4 +128,17 @@ pub fn activate(
         skill: SkillId::Shout,
     });
     SkillResult::Started
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::entities::AttributeId;
+
+    #[test]
+    fn shout_requires_one_screaming_point() {
+        assert_eq!(DEF.base_skill_level, 0);
+        assert_eq!(DEF.min_skill_level, 1);
+        assert_eq!(REQUIREMENTS.min_attributes.get(AttributeId::SCREAMING), 1);
+    }
 }
