@@ -157,13 +157,49 @@ fn draw_effects_world(effects: &Effects) {
             particle.color.b,
             particle.color.a * alpha,
         );
-        draw_rectangle(
-            particle.pos.x - particle.size * 0.5,
-            particle.pos.y - particle.size * 0.5,
-            particle.size,
-            particle.size,
-            color,
-        );
+        match particle.kind {
+            crate::effects::ParticleKind::Bubble => {
+                draw_circle_lines(
+                    particle.pos.x,
+                    particle.pos.y,
+                    particle.size * 0.7,
+                    1.0,
+                    color,
+                );
+                draw_rectangle(
+                    particle.pos.x - particle.size * 0.2,
+                    particle.pos.y - particle.size * 0.35,
+                    1.0,
+                    1.0,
+                    Color::new(1.0, 1.0, 1.0, 0.7 * alpha),
+                );
+            }
+            crate::effects::ParticleKind::Splash => {
+                draw_rectangle(
+                    particle.pos.x - particle.size * 0.25,
+                    particle.pos.y - particle.size * 0.8,
+                    (particle.size * 0.5).max(1.0),
+                    (particle.size * 1.6).max(2.0),
+                    color,
+                );
+                draw_rectangle(
+                    particle.pos.x - particle.size * 0.45,
+                    particle.pos.y - particle.size * 0.2,
+                    particle.size * 0.9,
+                    (particle.size * 0.5).max(1.0),
+                    Color::new(color.r, color.g, color.b, color.a * 0.75),
+                );
+            }
+            crate::effects::ParticleKind::Square => {
+                draw_rectangle(
+                    particle.pos.x - particle.size * 0.5,
+                    particle.pos.y - particle.size * 0.5,
+                    particle.size,
+                    particle.size,
+                    color,
+                );
+            }
+        }
     }
 
     // Floating/world texts are intentionally not drawn on canvas.

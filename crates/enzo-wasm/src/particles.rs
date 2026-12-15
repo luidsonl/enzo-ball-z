@@ -7,7 +7,7 @@
 use macroquad::prelude::{vec2, Color, Vec2};
 use std::f32::consts::TAU;
 
-use crate::effects::Particle;
+use crate::effects::{Particle, ParticleKind};
 
 /// Small deterministic RNG for visual variation (not simulation state).
 #[derive(Clone, Copy, Debug)]
@@ -33,6 +33,7 @@ pub struct ParticleSpawn {
     pub size: f32,
     pub color: Color,
     pub gravity: f32,
+    pub kind: ParticleKind,
 }
 
 impl ParticleSpawn {
@@ -45,6 +46,7 @@ impl ParticleSpawn {
             size: self.size,
             color: self.color,
             gravity: self.gravity,
+            kind: self.kind,
         }
     }
 }
@@ -68,6 +70,7 @@ pub struct BurstEmitter {
     pub upward_bias: f32,
     pub spread: f32, // radians, TAU = full circle
     pub base_angle: f32,
+    pub kind: ParticleKind,
 }
 
 impl ParticleEmitter for BurstEmitter {
@@ -85,6 +88,7 @@ impl ParticleEmitter for BurstEmitter {
                     size,
                     color: self.color,
                     gravity: self.gravity,
+                    kind: self.kind,
                 }
                 .into_particle(),
             );
@@ -105,6 +109,7 @@ pub struct WaveEmitter {
     pub spread: f32,
     pub base_angle: f32,
     pub start_radius: f32,
+    pub kind: ParticleKind,
 }
 
 impl ParticleEmitter for WaveEmitter {
@@ -129,6 +134,7 @@ impl ParticleEmitter for WaveEmitter {
                     size: self.size,
                     color: self.color,
                     gravity: self.gravity,
+                    kind: self.kind,
                 }
                 .into_particle(),
             );
@@ -153,6 +159,7 @@ pub mod emitters {
             upward_bias: 20.0,
             spread: TAU,
             base_angle: 0.0,
+            kind: ParticleKind::Square,
         }
     }
 
@@ -170,6 +177,7 @@ pub mod emitters {
             upward_bias: 10.0,
             spread: TAU,
             base_angle: 0.0,
+            kind: ParticleKind::Square,
         }
     }
 
@@ -190,6 +198,43 @@ pub mod emitters {
             spread: 1.6,
             base_angle: dir,
             start_radius: 10.0,
+            kind: ParticleKind::Square,
+        }
+    }
+
+    pub fn splash() -> BurstEmitter {
+        BurstEmitter {
+            count: 10,
+            color: Color::from_rgba(180, 235, 255, 220),
+            speed_min: 35.0,
+            speed_max: 140.0,
+            life_min: 0.18,
+            life_max: 0.45,
+            size_min: 2.0,
+            size_max: 4.0,
+            gravity: 520.0,
+            upward_bias: 110.0,
+            spread: std::f32::consts::PI,
+            base_angle: -std::f32::consts::FRAC_PI_2,
+            kind: ParticleKind::Splash,
+        }
+    }
+
+    pub fn bubbles() -> BurstEmitter {
+        BurstEmitter {
+            count: 2,
+            color: Color::from_rgba(200, 240, 255, 180),
+            speed_min: 4.0,
+            speed_max: 18.0,
+            life_min: 0.35,
+            life_max: 0.8,
+            size_min: 2.0,
+            size_max: 4.0,
+            gravity: -90.0,
+            upward_bias: 10.0,
+            spread: TAU * 0.35,
+            base_angle: -std::f32::consts::FRAC_PI_2,
+            kind: ParticleKind::Bubble,
         }
     }
 }

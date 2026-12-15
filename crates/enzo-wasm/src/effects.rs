@@ -18,6 +18,13 @@ pub struct FloatingText {
     pub size: f32,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ParticleKind {
+    Square,
+    Bubble,
+    Splash,
+}
+
 pub struct Particle {
     pub pos: Vec2,
     pub vel: Vec2,
@@ -26,6 +33,7 @@ pub struct Particle {
     pub size: f32,
     pub color: Color,
     pub gravity: f32,
+    pub kind: ParticleKind,
 }
 
 pub struct Effects {
@@ -111,6 +119,14 @@ impl Effects {
 
     pub fn dust(&mut self, pos: Vec2) {
         self.emit(&particles::emitters::dust(), pos);
+    }
+
+    pub fn splash(&mut self, pos: Vec2) {
+        self.emit(&particles::emitters::splash(), pos);
+    }
+
+    pub fn bubbles(&mut self, pos: Vec2) {
+        self.emit(&particles::emitters::bubbles(), pos);
     }
 
     pub fn hurt(&mut self, pos: Vec2) {

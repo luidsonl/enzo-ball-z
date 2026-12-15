@@ -1026,6 +1026,7 @@ impl GameSession {
             let output = self.world.step(TickInput::single(command));
             self.world.write_snapshot(&mut self.current);
             self.handle_events(&output.events);
+            self.emit_water_effects();
 
             self.accumulator -= DT;
         }
@@ -1039,6 +1040,52 @@ impl GameSession {
 
     fn trigger_screen_shake(&mut self, event: ScreenShakeEvent) {
         self.camera.add_shake(event.amount());
+    }
+
+    fn emit_water_effects(&mut self) {
+        let level = self.world.level();
+        for entity in &self.current.entities {
+            let center =
+                crate::convert::to_vec2(entity.pos) + crate::convert::to_vec2(entity.size) * 0.5;
+            let rect = enzo_core::math::Rect::new(
+                entity.pos.x,
+                entity.pos.y,
+                entity.size.x,
+                entity.size.y,
+            );
+            let in_water = level.rect_overlaps_fluid(rect);
+            let prev = self.previous.entities.iter().find(|e| e.id == entity.id);
+            let was_in_water = prev
+                .map(|p| {
+                    level.rect_overlaps_fluid(enzo_core::math::Rect::new(
+                        p.pos.x, p.pos.y, p.size.x, p.size.y,
+                    ))
+                })
+                .unwrap_or(false);
+
+            // Splash when entering water from above.
+            if in_water && !was_in_water {
+                let vel_y = prev.map(|p| p.vel.y).unwrap_or(entity.vel.y);
+                if vel_y > 20.0 || entity.vel.y > 20.0 {
+                    let surface_y =
+                        (center.y / enzo_core::map::TILE_SIZE).floor() * enzo_core::map::TILE_SIZE;
+                    let pos = macroquad::prelude::vec2(center.x, surface_y + 2.0);
+                    self.effects.splash(pos);
+                }
+            }
+
+            // Bubbles when moving across water.
+            if in_water {
+                let speed = (entity.vel.x * entity.vel.x + entity.vel.y * entity.vel.y).sqrt();
+                if speed > 18.0 && (self.current.tick + entity.id.0 as u64).is_multiple_of(10) {
+                    let pos = macroquad::prelude::vec2(
+                        center.x - entity.facing as f32 * 6.0,
+                        center.y + entity.size.y * 0.1,
+                    );
+                    self.effects.bubbles(pos);
+                }
+            }
+        }
     }
 
     fn handle_events(&mut self, events: &[GameEvent]) {
