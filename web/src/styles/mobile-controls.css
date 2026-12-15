@@ -17,14 +17,14 @@
   padding: 0;
   pointer-events: auto;
   touch-action: none;
-  border: 1px solid var(--ui-btn-border);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 16px;
-  background: linear-gradient(180deg, rgba(34, 38, 62, 0.82), var(--ui-btn));
+  background: transparent;
   color: var(--ui-text);
   font: inherit;
   font-weight: 700;
-  backdrop-filter: blur(4px);
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  backdrop-filter: none;
+  box-shadow: none;
 }
 
 .ui-btn.anchor-bottom-left {
@@ -54,8 +54,8 @@
 
 .ui-btn.active,
 .ui-btn:active {
-  background: var(--ui-btn-active);
-  border-color: rgba(255, 255, 255, 0.35);
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.6);
   transform: translateY(1px);
 }
 
@@ -99,7 +99,8 @@
 
 .ui-btn--slot.slot-active {
   border-color: #5ef2ff;
-  box-shadow: 0 0 0 1px rgba(94, 242, 255, 0.35) inset, 0 2px 10px rgba(0, 0, 0, 0.22);
+  box-shadow: none;
+  background: transparent;
 }
 .ui-btn--slot.slot-locked { opacity: 0.55; }
 .ui-btn--slot.slot-cooldown { filter: saturate(0.75); }
@@ -171,10 +172,10 @@
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.12), rgba(34, 38, 62, 0.32));
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18) inset;
-  backdrop-filter: blur(2px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 .ui-joystick-knob {
   position: absolute;
@@ -189,6 +190,6 @@
   will-change: transform, opacity;
 }
 .ui-joystick.active .ui-joystick-base {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.16), rgba(34, 38, 62, 0.4));
+  border-color: rgba(255, 255, 255, 0.5);
+  background: transparent;
 }
