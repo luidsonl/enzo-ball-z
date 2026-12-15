@@ -56,8 +56,14 @@ pub mod tile {
     pub const BREAKABLE_STONE: usize = 9;
     pub const BREAKABLE_STONE_DAMAGED_1: usize = 10;
     pub const BREAKABLE_STONE_DAMAGED_2: usize = 11;
-    pub const WATER_TOP: usize = 12;
-    pub const WATER_FILL: usize = 13;
+    pub const WATER_TOP_0: usize = 12;
+    pub const WATER_TOP_1: usize = 13;
+    pub const WATER_TOP_2: usize = 14;
+    pub const WATER_TOP_3: usize = 15;
+    pub const WATER_FILL_0: usize = 16;
+    pub const WATER_FILL_1: usize = 17;
+    pub const WATER_FILL_2: usize = 18;
+    pub const WATER_FILL_3: usize = 19;
 }
 
 type BoxFut<T> = Pin<Box<dyn Future<Output = T>>>;

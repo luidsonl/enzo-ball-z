@@ -76,7 +76,7 @@ impl TileRenderer {
     ///
     /// Chunks are rebuilt when drawn so destructible/dynamic block states remain
     /// visible. If the tilesheet isn't loaded yet, triggers lazy load and skips.
-    pub fn draw(&mut self, level: &Level, view: Rect, pass: TilePass) {
+    pub fn draw(&mut self, level: &Level, view: Rect, pass: TilePass, time: f32) {
         let Some(range) = visible_chunks(view, self.cols, self.rows) else {
             return;
         };
@@ -84,11 +84,12 @@ impl TileRenderer {
             return;
         };
         let atlas = texture.size();
+        let water_frame = ((time * 4.0) as usize) % 4;
 
         for cy in range.min_y..=range.max_y {
             for cx in range.min_x..=range.max_x {
                 let index = cy * self.cols + cx;
-                let mesh = build_chunk(level, cx, cy, &texture, atlas, pass);
+                let mesh = build_chunk(level, cx, cy, &texture, atlas, pass, water_frame);
                 self.built = self.built.max(index + 1);
                 self.chunks[index] = Some(mesh);
                 if let Some(mesh) = &self.chunks[index] {
@@ -116,6 +117,7 @@ fn build_chunk(
     texture: &Texture2D,
     atlas: Vec2,
     pass: TilePass,
+    water_frame: usize,
 ) -> Mesh {
     let start_x = cx as i32 * CHUNK_TILES;
     let start_y = cy as i32 * CHUNK_TILES;
@@ -173,10 +175,16 @@ fn build_chunk(
                     }
                 }
                 RenderKind::Water => {
-                    if level.tile_at(tx, ty - 1).is_fluid() {
-                        sprites::tile::WATER_FILL
-                    } else {
-                        sprites::tile::WATER_TOP
+                    let top = !level.tile_at(tx, ty - 1).is_fluid();
+                    match (top, water_frame % 4) {
+                        (true, 0) => sprites::tile::WATER_TOP_0,
+                        (true, 1) => sprites::tile::WATER_TOP_1,
+                        (true, 2) => sprites::tile::WATER_TOP_2,
+                        (true, _) => sprites::tile::WATER_TOP_3,
+                        (false, 0) => sprites::tile::WATER_FILL_0,
+                        (false, 1) => sprites::tile::WATER_FILL_1,
+                        (false, 2) => sprites::tile::WATER_FILL_2,
+                        (false, _) => sprites::tile::WATER_FILL_3,
                     }
                 }
                 // Placeholder until a dedicated ladder sprite exists.

@@ -17,12 +17,36 @@ pub const VISUAL: BlockVisual = BlockVisual {
     sheet: "assets/blocks/tiles.png",
     states: &[
         BlockVisualState {
-            name: "top",
+            name: "top_0",
             frame: Some(12),
         },
         BlockVisualState {
-            name: "fill",
+            name: "top_1",
             frame: Some(13),
+        },
+        BlockVisualState {
+            name: "top_2",
+            frame: Some(14),
+        },
+        BlockVisualState {
+            name: "top_3",
+            frame: Some(15),
+        },
+        BlockVisualState {
+            name: "fill_0",
+            frame: Some(16),
+        },
+        BlockVisualState {
+            name: "fill_1",
+            frame: Some(17),
+        },
+        BlockVisualState {
+            name: "fill_2",
+            frame: Some(18),
+        },
+        BlockVisualState {
+            name: "fill_3",
+            frame: Some(19),
         },
     ],
 };

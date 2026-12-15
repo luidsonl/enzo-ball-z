@@ -37,7 +37,7 @@ const RENDER_SPECS = {
   flag_bottom: { sheet: 'tiles', frames: [7], note: '2-tile goal flag marker (bottom/pole)' },
   flag_top: { sheet: 'tiles', frames: [8], note: '2-tile goal flag marker (top/banner)' },
   breakable_stone: { sheet: 'tiles', states: { intact: 9, damaged_1: 10, damaged_2: 11, broken: null }, note: 'destructible stone; state chosen from block damage' },
-  water: { sheet: 'tiles', frames: [12, 13], note: 'fluid swim volume (top/fill selected by renderer)' },
+  water: { sheet: 'tiles', frames: [12, 13, 14, 15, 16, 17, 18, 19], note: 'fluid swim volume (animated top/fill frames selected by renderer)' },
 };
 
 function fallbackContract() {
@@ -84,8 +84,14 @@ export const TILE_FRAMES = {
   BREAKABLE_STONE: 9,
   BREAKABLE_STONE_DAMAGED_1: 10,
   BREAKABLE_STONE_DAMAGED_2: 11,
-  WATER_TOP: 12,
-  WATER_FILL: 13,
+  WATER_TOP_0: 12,
+  WATER_TOP_1: 13,
+  WATER_TOP_2: 14,
+  WATER_TOP_3: 15,
+  WATER_FILL_0: 16,
+  WATER_FILL_1: 17,
+  WATER_FILL_2: 18,
+  WATER_FILL_3: 19,
 };
 
 function drawGroundTop(canvas, ox) {
@@ -207,7 +213,7 @@ function drawBreakableStone(canvas, ox, damage = 0) {
   if (damage >= 2) { canvas.rect(ox+5,6,2,2,P.stoneDark); canvas.set(ox+11,6,P.crack); }
 }
 
-function drawWater(canvas, ox, surface = true) {
+function drawWater(canvas, ox, surface = true, phase = 0) {
   // Semi-transparent water body with lighter surface ripples.
   for (let y = 0; y < 16; y += 1) {
     for (let x = 0; x < 16; x += 1) {
@@ -218,25 +224,32 @@ function drawWater(canvas, ox, surface = true) {
       canvas.set(ox + x, y, [0x3a, g, b, a]);
     }
   }
+  const shift = phase % 16;
   if (surface) {
     // surface highlight
     canvas.rect(ox, 1, 16, 1, [0xb8, 0xe8, 0xff, 0xdd]);
-    canvas.rect(ox + 1, 2, 4, 1, [0x8f, 0xd8, 0xff, 0xcc]);
-    canvas.rect(ox + 8, 2, 5, 1, [0x8f, 0xd8, 0xff, 0xcc]);
-    [0, 5, 10, 14].forEach((x) => canvas.set(ox + x, 3, [0xd8, 0xf6, 0xff, 0xdd]));
+    const r1 = (1 + shift) % 16;
+    const r2 = (8 + shift) % 16;
+    canvas.rect(ox + r1, 2, Math.min(4, 16 - r1), 1, [0x8f, 0xd8, 0xff, 0xcc]);
+    if (r1 > 12) canvas.rect(ox, 2, 4 - (16 - r1), 1, [0x8f, 0xd8, 0xff, 0xcc]);
+    canvas.rect(ox + r2, 2, Math.min(4, 16 - r2), 1, [0x8f, 0xd8, 0xff, 0xcc]);
+    if (r2 > 12) canvas.rect(ox, 2, 4 - (16 - r2), 1, [0x8f, 0xd8, 0xff, 0xcc]);
+    [0, 4, 8, 12].forEach((x) => canvas.set(ox + ((x + shift) % 16), 3, [0xd8, 0xf6, 0xff, 0xdd]));
+    [2, 10].forEach((x) => canvas.set(ox + ((x + shift) % 16), 0, [0xd8, 0xf6, 0xff, 0x88]));
   } else {
     // submerged fill: softer internal shimmer, no surface line
-    [2, 7, 12].forEach((x) => canvas.set(ox + x, 2, [0xc8, 0xf0, 0xff, 0x55]));
-    [4, 10, 14].forEach((x) => canvas.set(ox + x, 6, [0xc8, 0xf0, 0xff, 0x44]));
+    [2, 7, 12].forEach((x) => canvas.set(ox + ((x + shift) % 16), 2, [0xc8, 0xf0, 0xff, 0x55]));
+    [4, 9, 14].forEach((x) => canvas.set(ox + ((x + shift + 2) % 16), 6, [0xc8, 0xf0, 0xff, 0x44]));
   }
   // deeper shimmer
-  canvas.set(ox + 3, 8, [0xc8, 0xf0, 0xff, 0x88]);
-  canvas.set(ox + 10, 10, [0xc8, 0xf0, 0xff, 0x88]);
-  canvas.set(ox + 6, 13, [0xc8, 0xf0, 0xff, 0x77]);
+  canvas.set(ox + ((3 + shift) % 16), 8, [0xc8, 0xf0, 0xff, 0x88]);
+  canvas.set(ox + ((10 + shift) % 16), 10, [0xc8, 0xf0, 0xff, 0x88]);
+  canvas.set(ox + ((6 + shift) % 16), 13, [0xc8, 0xf0, 0xff, 0x77]);
+  canvas.set(ox + ((14 + shift) % 16), 5, [0xc8, 0xf0, 0xff, 0x55]);
 }
 
 export function buildTilesSheet() {
-  const canvas = new Canvas(TILE_CELL * 14, TILE_CELL);
+  const canvas = new Canvas(TILE_CELL * 20, TILE_CELL);
   drawGroundTop(canvas, TILE_FRAMES.GROUND_TOP * TILE_CELL);
   drawGroundFill(canvas, TILE_FRAMES.GROUND_FILL * TILE_CELL);
   drawBlock(canvas, TILE_FRAMES.BLOCK * TILE_CELL);
@@ -249,8 +262,14 @@ export function buildTilesSheet() {
   drawBreakableStone(canvas, TILE_FRAMES.BREAKABLE_STONE * TILE_CELL, 0);
   drawBreakableStone(canvas, TILE_FRAMES.BREAKABLE_STONE_DAMAGED_1 * TILE_CELL, 1);
   drawBreakableStone(canvas, TILE_FRAMES.BREAKABLE_STONE_DAMAGED_2 * TILE_CELL, 2);
-  drawWater(canvas, TILE_FRAMES.WATER_TOP * TILE_CELL, true);
-  drawWater(canvas, TILE_FRAMES.WATER_FILL * TILE_CELL, false);
+  drawWater(canvas, TILE_FRAMES.WATER_TOP_0 * TILE_CELL, true, 0);
+  drawWater(canvas, TILE_FRAMES.WATER_TOP_1 * TILE_CELL, true, 4);
+  drawWater(canvas, TILE_FRAMES.WATER_TOP_2 * TILE_CELL, true, 8);
+  drawWater(canvas, TILE_FRAMES.WATER_TOP_3 * TILE_CELL, true, 12);
+  drawWater(canvas, TILE_FRAMES.WATER_FILL_0 * TILE_CELL, false, 0);
+  drawWater(canvas, TILE_FRAMES.WATER_FILL_1 * TILE_CELL, false, 4);
+  drawWater(canvas, TILE_FRAMES.WATER_FILL_2 * TILE_CELL, false, 8);
+  drawWater(canvas, TILE_FRAMES.WATER_FILL_3 * TILE_CELL, false, 12);
   return canvas;
 }
 
@@ -284,7 +303,7 @@ const PER_BLOCK_DEFS = [
   { id: 'flag_bottom', files: [['default.png', (c) => drawFlagBottom(c, 0)]] },
   { id: 'flag_top', files: [['default.png', (c) => drawFlagTop(c, 0)]] },
   { id: 'breakable_stone', files: [['intact.png', (c) => drawBreakableStone(c, 0, 0)], ['damaged_1.png', (c) => drawBreakableStone(c, 0, 1)], ['damaged_2.png', (c) => drawBreakableStone(c, 0, 2)]] },
-  { id: 'water', files: [['top.png', (c) => drawWater(c, 0, true)], ['fill.png', (c) => drawWater(c, 0, false)]] },
+  { id: 'water', files: [['top.png', (c) => drawWater(c, 0, true, 0)], ['top_1.png', (c) => drawWater(c, 0, true, 4)], ['top_2.png', (c) => drawWater(c, 0, true, 8)], ['top_3.png', (c) => drawWater(c, 0, true, 12)], ['fill.png', (c) => drawWater(c, 0, false, 0)], ['fill_1.png', (c) => drawWater(c, 0, false, 4)], ['fill_2.png', (c) => drawWater(c, 0, false, 8)], ['fill_3.png', (c) => drawWater(c, 0, false, 12)]] },
 ];
 
 function perBlockOutputs() {
