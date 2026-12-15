@@ -569,6 +569,22 @@ impl World {
                 });
                 continue;
             }
+            if !def.can_use_underwater
+                && self
+                    .store
+                    .get(entity_id)
+                    .is_some_and(|e| e.locomotion.swimming)
+            {
+                events.push(GameEvent::SkillRejected {
+                    player: entity_id,
+                    slot,
+                    skill,
+                    reason: SkillRejectReason::Unavailable(
+                        crate::skills::SkillLock::BlockedByState,
+                    ),
+                });
+                continue;
+            }
 
             let act = SkillActivation {
                 entity_id,

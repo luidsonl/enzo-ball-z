@@ -74,6 +74,8 @@ pub enum SkillLock {
         required: EquipmentTags,
         current: EquipmentTags,
     },
+    /// Blocked by current runtime state/environment (e.g. underwater).
+    BlockedByState,
 }
 
 /// Regras declaradas por uma skill.

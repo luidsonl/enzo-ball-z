@@ -480,6 +480,7 @@ pub struct SkillDef {
     pub aura_cost: f32,
     pub cooldown: f32,
     pub timing: SkillTiming,
+    pub can_use_underwater: bool,
     pub assets: SkillAssets,
 }
 
@@ -619,6 +620,7 @@ impl Skills {
         // SixSeven tick já acontece em Locomotion::tick.
 
         if self.has(SkillId::Dash)
+            && (SkillId::Dash.def().can_use_underwater || !in_water)
             && self.cooldown(SkillId::Dash) <= 0.0
             && self.dash.try_start(body, locomotion.walk.intent_x)
         {

@@ -292,7 +292,10 @@ impl PlayerSnapshot {
             let (available, lock, cooldown_max, aura_cost, active, cooldown) =
                 if let Some(skill) = skill {
                     let def = skill.def();
-                    let lock = skill.availability(context).err();
+                    let mut lock = skill.availability(context).err();
+                    if lock.is_none() && !def.can_use_underwater && entity.locomotion.swimming {
+                        lock = Some(crate::skills::SkillLock::BlockedByState);
+                    }
                     (
                         lock.is_none(),
                         lock,
@@ -318,7 +321,10 @@ impl PlayerSnapshot {
             .iter()
             .copied()
             .map(|skill| {
-                let lock = skill.availability(context).err();
+                let mut lock = skill.availability(context).err();
+                if lock.is_none() && !skill.def().can_use_underwater && entity.locomotion.swimming {
+                    lock = Some(crate::skills::SkillLock::BlockedByState);
+                }
                 let effective_level = skill.effective_level(context);
                 let active_tier = skill.active_tier(context);
                 let damage_preview = crate::skills::damage_preview(

@@ -30,6 +30,7 @@ pub static DEF: SkillDef = SkillDef {
     aura_cost: 0.0,
     cooldown: DASH_COOLDOWN,
     timing: SkillTiming::PrePhysics,
+    can_use_underwater: false,
     assets: SkillAssets {
         icon: "assets/skills/dash/icon.png",
         entity: None,

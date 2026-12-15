@@ -31,6 +31,7 @@ pub static DEF: SkillDef = SkillDef {
     aura_cost: 0.0,
     cooldown: 0.0,
     timing: SkillTiming::PrePhysics,
+    can_use_underwater: true,
     assets: SkillAssets {
         icon: "assets/skills/fly/icon.png",
         entity: None,

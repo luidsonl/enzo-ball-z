@@ -36,6 +36,7 @@ pub static DEF: SkillDef = SkillDef {
     aura_cost: 0.0,
     cooldown: PUNCH_COOLDOWN,
     timing: SkillTiming::PostPhysics,
+    can_use_underwater: true,
     assets: SkillAssets {
         icon: "assets/skills/melee/icon.png",
         entity: None,

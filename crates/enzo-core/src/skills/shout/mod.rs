@@ -35,6 +35,7 @@ pub static DEF: SkillDef = SkillDef {
     aura_cost: COST,
     cooldown: COOLDOWN,
     timing: SkillTiming::PostPhysics,
+    can_use_underwater: false,
     assets: SkillAssets {
         icon: "assets/skills/shout/icon.png",
         entity: None,

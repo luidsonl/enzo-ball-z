@@ -76,6 +76,7 @@ pub static DEF: SkillDef = SkillDef {
     aura_cost: MOGGING_COST,
     cooldown: MOGGING_COOLDOWN,
     timing: SkillTiming::PostPhysics,
+    can_use_underwater: true,
     assets: SkillAssets {
         icon: "assets/skills/mogging/icon.png",
         entity: Some("assets/skills/mogging/projectile.png"),
