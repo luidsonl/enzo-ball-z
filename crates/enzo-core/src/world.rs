@@ -336,7 +336,8 @@ impl World {
             }
             entity.skills.apply_intent(command, &entity.body);
             let mut speed_factor = entity.locomotion.speed_factor();
-            if entity.locomotion.crouching && entity.body.on_ground {
+            if entity.locomotion.crouching && (entity.body.on_ground || entity.locomotion.swimming)
+            {
                 speed_factor *= 0.5;
             }
             let mut locomotion = entity.locomotion;
@@ -1257,7 +1258,8 @@ fn apply_crouch_posture(
     stand: Vec2,
     crouch: Vec2,
 ) {
-    let wants_crouch = entity.locomotion.crouch_intent && entity.body.on_ground;
+    let wants_crouch =
+        entity.locomotion.crouch_intent && (entity.body.on_ground || entity.locomotion.swimming);
     if wants_crouch {
         set_body_height_keep_feet(&mut entity.body, crouch);
         entity.locomotion.crouching = true;
