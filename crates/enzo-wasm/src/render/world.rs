@@ -37,7 +37,8 @@ pub fn draw_world(ctx: &mut RenderContext) {
 
     set_camera(&camera.camera());
     let view = camera.view_rect();
-    ctx.tiles.draw(ctx.level, view);
+    ctx.tiles
+        .draw(ctx.level, view, crate::tiles::TilePass::Solid);
 
     draw_flag(sprites, current, time);
     draw_items(sprites, previous, current, alpha, time);
@@ -45,6 +46,8 @@ pub fn draw_world(ctx: &mut RenderContext) {
     draw_projectiles(sprites, previous, current, alpha, time);
     draw_players(sprites, previous, current, alpha, time);
     draw_effects_world(ctx.effects);
+    ctx.tiles
+        .draw(ctx.level, view, crate::tiles::TilePass::Water);
 
     set_default_camera();
 }

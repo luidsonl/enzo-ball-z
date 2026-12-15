@@ -44,6 +44,12 @@ pub fn visible_chunks(view: Rect, cols: usize, rows: usize) -> Option<ChunkRange
     })
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TilePass {
+    Solid,
+    Water,
+}
+
 pub struct TileRenderer {
     chunks: Vec<Option<Mesh>>,
     cols: usize,
@@ -70,7 +76,7 @@ impl TileRenderer {
     ///
     /// Chunks are rebuilt when drawn so destructible/dynamic block states remain
     /// visible. If the tilesheet isn't loaded yet, triggers lazy load and skips.
-    pub fn draw(&mut self, level: &Level, view: Rect) {
+    pub fn draw(&mut self, level: &Level, view: Rect, pass: TilePass) {
         let Some(range) = visible_chunks(view, self.cols, self.rows) else {
             return;
         };
@@ -82,7 +88,7 @@ impl TileRenderer {
         for cy in range.min_y..=range.max_y {
             for cx in range.min_x..=range.max_x {
                 let index = cy * self.cols + cx;
-                let mesh = build_chunk(level, cx, cy, &texture, atlas);
+                let mesh = build_chunk(level, cx, cy, &texture, atlas, pass);
                 self.built = self.built.max(index + 1);
                 self.chunks[index] = Some(mesh);
                 if let Some(mesh) = &self.chunks[index] {
@@ -103,7 +109,14 @@ impl TileRenderer {
     }
 }
 
-fn build_chunk(level: &Level, cx: usize, cy: usize, texture: &Texture2D, atlas: Vec2) -> Mesh {
+fn build_chunk(
+    level: &Level,
+    cx: usize,
+    cy: usize,
+    texture: &Texture2D,
+    atlas: Vec2,
+    pass: TilePass,
+) -> Mesh {
     let start_x = cx as i32 * CHUNK_TILES;
     let start_y = cy as i32 * CHUNK_TILES;
     let end_x = (start_x + CHUNK_TILES).min(level.width() as i32);
@@ -115,7 +128,14 @@ fn build_chunk(level: &Level, cx: usize, cy: usize, texture: &Texture2D, atlas: 
     for ty in start_y..end_y {
         for tx in start_x..end_x {
             let tile = level.tile_at(tx, ty);
-            let frame = match tile.render_kind() {
+            let render_kind = tile.render_kind();
+            let is_water = matches!(render_kind, RenderKind::Water);
+            match pass {
+                TilePass::Solid if is_water => continue,
+                TilePass::Water if !is_water => continue,
+                _ => {}
+            }
+            let frame = match render_kind {
                 RenderKind::Empty => continue,
                 RenderKind::Ground => {
                     if level.tile_at(tx, ty - 1).is_solid() {
