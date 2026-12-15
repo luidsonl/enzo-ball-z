@@ -619,6 +619,9 @@ impl Skills {
 
         // SixSeven tick já acontece em Locomotion::tick.
 
+        if in_water && !SkillId::Dash.def().can_use_underwater {
+            self.dash.pending = false;
+        }
         if self.has(SkillId::Dash)
             && (SkillId::Dash.def().can_use_underwater || !in_water)
             && self.cooldown(SkillId::Dash) <= 0.0
