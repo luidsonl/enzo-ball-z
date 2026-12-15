@@ -24,7 +24,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
 
 export const HUMANOID_STATE_ORDER = [
   'idle', 'walk', 'run', 'crouch', 'crawl', 'jump', 'jump_rise', 'jump_fall',
-  'fly', 'swim', 'swim_idle', 'climb', 'dash', 'sixseven_a', 'sixseven_b',
+  'fly', 'swim', 'swim_idle', 'swim_sixseven_a', 'swim_sixseven_b',
+  'swim_attack_1', 'swim_attack_2', 'swim_attack_3', 'swim_kick', 'swim_cast', 'swim_shout',
+  'climb', 'dash', 'sixseven_a', 'sixseven_b', 'crouch_sixseven_a', 'crouch_sixseven_b',
   'attack_1', 'attack_2', 'attack_3', 'kick', 'cast', 'shout', 'dying', 'dead',
 ];
 
@@ -40,6 +42,16 @@ export const HUMANOID_CLIPS = {
   fly: { frames: ['fly_0', 'fly_1'], frameDuration: 1 / 6, fps: 6, loop: true },
   swim: { frames: ['swim_0', 'swim_1'], frameDuration: 0.2, fps: 5, loop: true },
   swim_idle: { frames: ['swim_idle_0', 'swim_idle_1'], frameDuration: 0.35, fps: 2.86, loop: true },
+  swim_sixseven_a: { frames: ['swim_sixseven_a_0'], frameDuration: 0.1, fps: 10, loop: true },
+  swim_sixseven_b: { frames: ['swim_sixseven_b_0'], frameDuration: 0.1, fps: 10, loop: true },
+  swim_attack_1: { frames: ['swim_attack_1_0'], frameDuration: 0.08, fps: 12.5, loop: false },
+  swim_attack_2: { frames: ['swim_attack_2_0'], frameDuration: 0.08, fps: 12.5, loop: false },
+  swim_attack_3: { frames: ['swim_attack_3_0'], frameDuration: 0.1, fps: 10, loop: false },
+  swim_kick: { frames: ['swim_kick_0'], frameDuration: 0.09, fps: 11.11, loop: false },
+  swim_cast: { frames: ['swim_cast_0'], frameDuration: 0.1, fps: 10, loop: false },
+  swim_shout: { frames: ['swim_shout_0'], frameDuration: 0.12, fps: 8.33, loop: false },
+  crouch_sixseven_a: { frames: ['crouch_sixseven_a_0'], frameDuration: 0.1, fps: 10, loop: true },
+  crouch_sixseven_b: { frames: ['crouch_sixseven_b_0'], frameDuration: 0.1, fps: 10, loop: true },
   climb: { frames: ['climb_0', 'climb_1'], frameDuration: 0.2, fps: 5, loop: true },
   dash: { frames: ['dash_0'], frameDuration: 1.0, fps: 1, loop: true },
   sixseven_a: { frames: ['sixseven_a_0'], frameDuration: 1.0, fps: 1, loop: true },
@@ -61,6 +73,16 @@ export const HUMANOID_FALLBACKS = {
   fly: ['jump_rise', 'jump_fall', 'jump', 'idle'],
   swim: ['fly', 'walk', 'idle'],
   swim_idle: ['swim', 'idle'],
+  swim_sixseven_a: ['sixseven_a', 'swim_idle', 'swim'],
+  swim_sixseven_b: ['sixseven_b', 'swim_idle', 'swim'],
+  swim_attack_1: ['attack_1', 'swim_idle', 'swim'],
+  swim_attack_2: ['attack_2', 'swim_idle', 'swim'],
+  swim_attack_3: ['attack_3', 'swim_idle', 'swim'],
+  swim_kick: ['kick', 'swim_idle', 'swim'],
+  swim_cast: ['cast', 'swim_idle', 'swim'],
+  swim_shout: ['shout', 'swim_idle', 'swim'],
+  crouch_sixseven_a: ['sixseven_a', 'crouch', 'idle'],
+  crouch_sixseven_b: ['sixseven_b', 'crouch', 'idle'],
   climb: ['jump_rise', 'idle'],
   dash: ['run', 'walk', 'idle'],
   jump: ['jump_rise', 'jump_fall', 'idle'],
@@ -162,6 +184,16 @@ function poseFromFrame(frame) {
   if (f === 'swim_1') return { ...base, swim: true, air: -1, bob: 1, lean: 1, armL: 3, armUpR: true, legL: 1, legR: -1 };
   if (f === 'swim_idle_0') return { ...base, swim: true, air: -1, bob: 1, lean: 0, armL: 0, armR: 0, legL: 0, legR: 0 };
   if (f === 'swim_idle_1') return { ...base, swim: true, air: 0, bob: 0, lean: 0, armL: 0, armR: 0, legL: 0, legR: 0 };
+  if (f === 'swim_attack_1_0') return { ...base, swim: true, air: -1, bob: 1, lean: 1, armR: -4, armL: 2 };
+  if (f === 'swim_attack_2_0') return { ...base, swim: true, air: -1, bob: 1, lean: 1, armL: -4, armR: 2 };
+  if (f === 'swim_attack_3_0') return { ...base, swim: true, air: -1, bob: 1, lean: 2, armR: -5, armL: -2, legR: 2 };
+  if (f === 'swim_kick_0') return { ...base, swim: true, air: -1, bob: 1, lean: 1, armL: 2, armR: -2, legR: -3 };
+  if (f === 'swim_cast_0') return { ...base, swim: true, air: -1, bob: 1, lean: 1, armR: -4, armL: 1 };
+  if (f === 'swim_shout_0') return { ...base, swim: true, air: -1, bob: 1, lean: 0, armUpL: true, armUpR: true, legL: 1, legR: -1 };
+  if (f === 'swim_sixseven_a_0') return { ...base, swim: true, air: -1, bob: 1, lean: 0, armUpL: true, armR: 2 };
+  if (f === 'swim_sixseven_b_0') return { ...base, swim: true, air: -1, bob: 1, lean: 0, armL: 2, armUpR: true };
+  if (f === 'crouch_sixseven_a_0') return { ...base, crouch: true, bob: 0, armUpL: true, armR: 2 };
+  if (f === 'crouch_sixseven_b_0') return { ...base, crouch: true, bob: 0, armL: 2, armUpR: true };
   if (f === 'climb_0') return { ...base, climb: true, bob: 0, armUpL: true, armR: 2, legL: -1, legR: 1 };
   if (f === 'climb_1') return { ...base, climb: true, bob: -1, armL: 2, armUpR: true, legL: 1, legR: -1 };
   if (f === 'dash_0') return { ...base, run: true, step: 1, air: -1, lean: 2, bob: 0, armL: -1, armR: 4, legL: -2, legR: 2 };
@@ -899,16 +931,18 @@ function drawHumanoidLayer(c, ox, frame, charId, layer, variant = 0, expression 
     if (frame === 'kick_0') c.rect(ox + 22, fy - 4, 2, 3, pants);
   });
   if (layer === 'full' || layer === 'action_overlay') {
-    if (frame === 'sixseven_a_0') { c.rect(ox + 9, bodyY - 5, 3, 3, skin); c.rect(ox + 20, bodyY + 8, 3, 3, skin); }
-    if (frame === 'sixseven_b_0') { c.rect(ox + 9, bodyY + 8, 3, 3, skin); c.rect(ox + 20, bodyY - 5, 3, 3, skin); }
-    if (frame === 'attack_1_0') c.rect(ox + 24, bodyY + 2, 6, 3, skin);
-    if (frame === 'attack_2_0') c.rect(ox + 24, bodyY + 3, 7, 3, skin);
-    if (frame === 'attack_3_0') { c.rect(ox + 23, bodyY + 1, 8, 4, skin); c.rect(ox + 26, bodyY, 3, 2, '#ffffff55'); }
-    if (frame === 'kick_0') c.rect(ox + 23, 25, 7, 2, shoe);
-    if (frame === 'cast_0') { c.rect(ox + 24, bodyY + 1, 5, 3, skin); c.rect(ox + 27, bodyY, 3, 5, '#5ef2ff88'); }
-    if (frame === 'shout_0') { c.rect(ox + 4, bodyY - 2, 4, 3, '#f6c44566'); c.rect(ox + 24, bodyY - 2, 4, 3, '#f6c44566'); c.rect(ox + 13, headY - 2, 6, 2, '#f6c44544'); }
+    const isSixA = frame === 'sixseven_a_0' || frame === 'swim_sixseven_a_0' || frame === 'crouch_sixseven_a_0';
+    const isSixB = frame === 'sixseven_b_0' || frame === 'swim_sixseven_b_0' || frame === 'crouch_sixseven_b_0';
+    if (isSixA) { c.rect(ox + 9, bodyY - 5, 3, 3, skin); c.rect(ox + 20, bodyY + 8, 3, 3, skin); }
+    if (isSixB) { c.rect(ox + 9, bodyY + 8, 3, 3, skin); c.rect(ox + 20, bodyY - 5, 3, 3, skin); }
+    if (frame === 'attack_1_0' || frame === 'swim_attack_1_0') c.rect(ox + 24, bodyY + 2, 6, 3, skin);
+    if (frame === 'attack_2_0' || frame === 'swim_attack_2_0') c.rect(ox + 24, bodyY + 3, 7, 3, skin);
+    if (frame === 'attack_3_0' || frame === 'swim_attack_3_0') { c.rect(ox + 23, bodyY + 1, 8, 4, skin); c.rect(ox + 26, bodyY, 3, 2, '#ffffff55'); }
+    if (frame === 'kick_0' || frame === 'swim_kick_0') c.rect(ox + 23, 25, 7, 2, shoe);
+    if (frame === 'cast_0' || frame === 'swim_cast_0') { c.rect(ox + 24, bodyY + 1, 5, 3, skin); c.rect(ox + 27, bodyY, 3, 5, '#5ef2ff88'); }
+    if (frame === 'shout_0' || frame === 'swim_shout_0') { c.rect(ox + 4, bodyY - 2, 4, 3, '#f6c44566'); c.rect(ox + 24, bodyY - 2, 4, 3, '#f6c44566'); c.rect(ox + 13, headY - 2, 6, 2, '#f6c44544'); }
     if (frame === 'fly_0' || frame === 'fly_1') c.rect(ox + 10, 28, 12, 2, frame === 'fly_1' ? '#5ef2ff77' : '#5ef2ff44');
-    if (frame === 'swim_0' || frame === 'swim_1' || frame === 'swim_idle_0' || frame === 'swim_idle_1') c.rect(ox + 5, 27, 22, 2, '#4f7cff55');
+    if (frame.startsWith('swim_')) c.rect(ox + 5, 27, 22, 2, '#4f7cff55');
   }
 }
 

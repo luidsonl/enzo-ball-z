@@ -62,12 +62,27 @@ pub fn draw(sprites: &Sprites, entity: &EntitySnapshot, pos: Vec2, time: f32) {
 }
 
 fn clip_name(entity: &EntitySnapshot) -> &'static str {
+    use enzo_core::entities::{ActionPose, LocomotionPose, SixSevenHand};
     let anim = entity.animation;
-    if anim.pose == enzo_core::entities::LocomotionPose::Swim
-        && entity.vel.x.abs() < 8.0
-        && entity.vel.y.abs() < 8.0
-    {
-        return "swim_idle";
+    let swimming = anim.pose == LocomotionPose::Swim;
+    let moving = entity.vel.x.abs() > 8.0 || entity.vel.y.abs() > 8.0;
+
+    if swimming {
+        // Use normal action sprites underwater; only movement uses swim clips.
+        if anim.action != ActionPose::None {
+            return anim.clip_name();
+        }
+        return if moving { "swim" } else { "swim_idle" };
     }
+
+    if matches!(anim.pose, LocomotionPose::Crouch | LocomotionPose::Crawl) {
+        if let ActionPose::SixSeven(hand) = anim.action {
+            return match hand {
+                SixSevenHand::A => "crouch_sixseven_a",
+                SixSevenHand::B => "crouch_sixseven_b",
+            };
+        }
+    }
+
     anim.clip_name()
 }

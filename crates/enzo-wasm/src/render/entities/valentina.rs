@@ -42,13 +42,31 @@ pub fn draw(
     };
 
     let flip = entity.facing < 0;
-    let clip = if anim.pose == enzo_core::entities::LocomotionPose::Swim
-        && entity.vel.x.abs() < 8.0
-        && entity.vel.y.abs() < 8.0
-    {
-        "swim_idle"
-    } else {
-        anim.clip_name()
+    let clip = {
+        use enzo_core::entities::{ActionPose, LocomotionPose, SixSevenHand};
+        let swimming = anim.pose == LocomotionPose::Swim;
+        let moving = entity.vel.x.abs() > 8.0 || entity.vel.y.abs() > 8.0;
+        if swimming {
+            // Use normal action sprites underwater; only movement uses swim clips.
+            if anim.action != ActionPose::None {
+                anim.clip_name()
+            } else if moving {
+                "swim"
+            } else {
+                "swim_idle"
+            }
+        } else if matches!(anim.pose, LocomotionPose::Crouch | LocomotionPose::Crawl) {
+            if let ActionPose::SixSeven(hand) = anim.action {
+                match hand {
+                    SixSevenHand::A => "crouch_sixseven_a",
+                    SixSevenHand::B => "crouch_sixseven_b",
+                }
+            } else {
+                anim.clip_name()
+            }
+        } else {
+            anim.clip_name()
+        }
     };
     let frame = sprites.draw_valentina_rig(
         clip,

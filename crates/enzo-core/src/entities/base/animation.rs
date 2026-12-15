@@ -180,7 +180,15 @@ impl AnimationState {
         } else if climbing {
             LocomotionPose::Climb
         } else if swimming {
-            LocomotionPose::Swim
+            if crouching {
+                if vel_x.abs() > 8.0 {
+                    LocomotionPose::Crawl
+                } else {
+                    LocomotionPose::Crouch
+                }
+            } else {
+                LocomotionPose::Swim
+            }
         } else if dashing {
             LocomotionPose::Dash
         } else if flying {
