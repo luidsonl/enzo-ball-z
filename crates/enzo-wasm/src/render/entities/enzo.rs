@@ -43,7 +43,7 @@ pub fn draw(
     };
 
     let flip = entity.facing < 0;
-    let clip = clip_name(anim);
+    let clip = clip_name(entity, anim);
     let frame = sprites.draw_enzo_rig(
         clip,
         time,
@@ -64,7 +64,13 @@ pub fn draw(
     skills::draw_player_overlays(sprites, entity, player, center);
 }
 
-fn clip_name(anim: AnimationState) -> &'static str {
+fn clip_name(entity: &EntitySnapshot, anim: AnimationState) -> &'static str {
+    if anim.pose == enzo_core::entities::LocomotionPose::Swim
+        && entity.vel.x.abs() < 8.0
+        && entity.vel.y.abs() < 8.0
+    {
+        return "swim_idle";
+    }
     // Prefer core mapping; keep small renderer-side fallbacks for compatibility.
     anim.clip_name()
 }

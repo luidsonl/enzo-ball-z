@@ -17,6 +17,8 @@ pub enum BlockId {
     BreakableStone = 7,
     /// Invisible, impassable boundary block that prevents leaving the level.
     InvisibleBlock = 8,
+    /// Passable water block (swim volume).
+    Water = 9,
 }
 
 /// How a block participates in movement/collision.

@@ -42,7 +42,14 @@ pub fn draw(
     };
 
     let flip = entity.facing < 0;
-    let clip = anim.clip_name();
+    let clip = if anim.pose == enzo_core::entities::LocomotionPose::Swim
+        && entity.vel.x.abs() < 8.0
+        && entity.vel.y.abs() < 8.0
+    {
+        "swim_idle"
+    } else {
+        anim.clip_name()
+    };
     let frame = sprites.draw_valentina_rig(
         clip,
         time,

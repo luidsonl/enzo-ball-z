@@ -299,6 +299,10 @@ impl Level {
         for_each_tile_in_rect(rect, |tx, ty| self.tile_at(tx, ty).is_platform())
     }
 
+    pub fn rect_overlaps_fluid(&self, rect: Rect) -> bool {
+        for_each_tile_in_rect(rect, |tx, ty| self.tile_at(tx, ty).is_fluid())
+    }
+
     /// Damages destructible blocks overlapping `rect`. Returns true if any solid
     /// collision remains relevant for blocking the source.
     pub fn damage_solid_blocks_in_rect(
@@ -786,5 +790,15 @@ F = marker:flag
         assert!(level.remove_block(1, 1));
         assert_eq!(level.tile(1, 1), Tile::EMPTY);
         assert!(!level.set_block(9, 9, crate::map::BlockId::Block));
+    }
+
+    #[test]
+    fn parses_water_block_and_detects_fluid_overlap() {
+        let level = Level::parse("P~\n##\n").unwrap();
+        assert!(level.tile_at(1, 0).is_fluid());
+        let in_water = Rect::new(40.0, 8.0, 10.0, 10.0);
+        let on_ground = Rect::new(8.0, 8.0, 10.0, 10.0);
+        assert!(level.rect_overlaps_fluid(in_water));
+        assert!(!level.rect_overlaps_fluid(on_ground));
     }
 }

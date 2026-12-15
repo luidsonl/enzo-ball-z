@@ -207,6 +207,7 @@ impl EntitySnapshot {
         // `cast_active` is reserved for future cast skills/poses; no cast skill currently.
         let cast_active = false;
         let crouching = entity.locomotion.crouching;
+        let swimming = entity.locomotion.swimming;
         let anim_time = tick as f32 / 60.0;
         let animation = AnimationState::resolve_with_pose(
             alive,
@@ -217,7 +218,7 @@ impl EntitySnapshot {
             entity.locomotion.walk.running,
             dashing,
             flying,
-            false,
+            swimming,
             false,
             crouching,
             entity.health.iframes > 0.0 && alive,

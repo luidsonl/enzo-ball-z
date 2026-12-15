@@ -25,6 +25,7 @@ pub struct Locomotion {
     /// Crouch intent/state (posture). Collision height is managed by the world.
     pub crouching: bool,
     pub crouch_intent: bool,
+    pub swimming: bool,
     pub walk_enabled: bool,
     pub sixseven_enabled: bool,
 }
@@ -42,6 +43,7 @@ impl Locomotion {
             sixseven: SixSeven::new(),
             crouching: false,
             crouch_intent: false,
+            swimming: false,
             walk_enabled: false,
             sixseven_enabled: false,
         }
@@ -53,6 +55,7 @@ impl Locomotion {
             sixseven: SixSeven::new(),
             crouching: false,
             crouch_intent: false,
+            swimming: false,
             walk_enabled: true,
             sixseven_enabled: true,
         }
@@ -65,6 +68,7 @@ impl Locomotion {
             sixseven: SixSeven::new(),
             crouching: false,
             crouch_intent: false,
+            swimming: false,
             walk_enabled: true,
             sixseven_enabled: false,
         }

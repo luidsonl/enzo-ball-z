@@ -814,6 +814,7 @@ fn sandbox_block_icon(id: enzo_core::map::BlockId) -> Option<String> {
         BlockId::BreakableStone => "assets/blocks/breakable_stone/intact.png",
         BlockId::FlagBottom => "assets/blocks/flag_bottom/default.png",
         BlockId::FlagTop => "assets/blocks/flag_top/default.png",
+        BlockId::Water => "assets/blocks/water/top.png",
         // Invisible block has no visible texture; render as labeled slot in UI.
         BlockId::InvisibleBlock => return None,
         BlockId::Empty => return None,
@@ -829,6 +830,7 @@ fn sandbox_block_options() -> Vec<UiSandboxBlockOption> {
         BlockId::Platform,
         BlockId::Crate,
         BlockId::BreakableStone,
+        BlockId::Water,
         BlockId::InvisibleBlock,
         BlockId::FlagBottom,
         BlockId::FlagTop,

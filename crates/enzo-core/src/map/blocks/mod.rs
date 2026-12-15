@@ -12,6 +12,7 @@ pub mod flag_top;
 pub mod ground;
 pub mod invisible_block;
 pub mod platform;
+pub mod water;
 
 use super::block::{BlockDef, BlockId};
 
@@ -24,9 +25,10 @@ pub use flag_top::DEF as BLOCK_FLAG_TOP;
 pub use ground::DEF as BLOCK_GROUND;
 pub use invisible_block::DEF as BLOCK_INVISIBLE;
 pub use platform::DEF as BLOCK_PLATFORM;
+pub use water::DEF as BLOCK_WATER;
 
 /// All registered block definitions, indexed by [`BlockId`] discriminant order.
-pub const BLOCK_DEFS: [BlockDef; 9] = [
+pub const BLOCK_DEFS: [BlockDef; 10] = [
     BLOCK_EMPTY,
     BLOCK_GROUND,
     BLOCK_BRICK,
@@ -36,6 +38,7 @@ pub const BLOCK_DEFS: [BlockDef; 9] = [
     BLOCK_FLAG_TOP,
     BLOCK_BREAKABLE_STONE,
     BLOCK_INVISIBLE,
+    BLOCK_WATER,
 ];
 
 pub fn block_def(id: BlockId) -> &'static BlockDef {

@@ -27,7 +27,7 @@ pub fn draw(sprites: &Sprites, entity: &EntitySnapshot, pos: Vec2, time: f32) {
     };
 
     let flip = entity.facing < 0;
-    let clip = clip_name(anim);
+    let clip = clip_name(entity);
     let profile = entity.visual_profile;
     let dead = anim.is_dead();
     let seed = entity.id.0;
@@ -61,6 +61,13 @@ pub fn draw(sprites: &Sprites, entity: &EntitySnapshot, pos: Vec2, time: f32) {
     }
 }
 
-fn clip_name(anim: enzo_core::entities::AnimationState) -> &'static str {
+fn clip_name(entity: &EntitySnapshot) -> &'static str {
+    let anim = entity.animation;
+    if anim.pose == enzo_core::entities::LocomotionPose::Swim
+        && entity.vel.x.abs() < 8.0
+        && entity.vel.y.abs() < 8.0
+    {
+        return "swim_idle";
+    }
     anim.clip_name()
 }

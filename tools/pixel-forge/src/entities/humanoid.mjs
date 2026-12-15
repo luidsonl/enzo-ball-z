@@ -24,7 +24,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
 
 export const HUMANOID_STATE_ORDER = [
   'idle', 'walk', 'run', 'crouch', 'crawl', 'jump', 'jump_rise', 'jump_fall',
-  'fly', 'swim', 'climb', 'dash', 'sixseven_a', 'sixseven_b',
+  'fly', 'swim', 'swim_idle', 'climb', 'dash', 'sixseven_a', 'sixseven_b',
   'attack_1', 'attack_2', 'attack_3', 'kick', 'cast', 'shout', 'dying', 'dead',
 ];
 
@@ -39,6 +39,7 @@ export const HUMANOID_CLIPS = {
   jump_fall: { frames: ['jump_fall_0'], frameDuration: 1.0, fps: 1, loop: true },
   fly: { frames: ['fly_0', 'fly_1'], frameDuration: 1 / 6, fps: 6, loop: true },
   swim: { frames: ['swim_0', 'swim_1'], frameDuration: 0.2, fps: 5, loop: true },
+  swim_idle: { frames: ['swim_idle_0', 'swim_idle_1'], frameDuration: 0.35, fps: 2.86, loop: true },
   climb: { frames: ['climb_0', 'climb_1'], frameDuration: 0.2, fps: 5, loop: true },
   dash: { frames: ['dash_0'], frameDuration: 1.0, fps: 1, loop: true },
   sixseven_a: { frames: ['sixseven_a_0'], frameDuration: 1.0, fps: 1, loop: true },
@@ -59,6 +60,7 @@ export const HUMANOID_FALLBACKS = {
   crawl: ['crouch', 'walk', 'idle'],
   fly: ['jump_rise', 'jump_fall', 'jump', 'idle'],
   swim: ['fly', 'walk', 'idle'],
+  swim_idle: ['swim', 'idle'],
   climb: ['jump_rise', 'idle'],
   dash: ['run', 'walk', 'idle'],
   jump: ['jump_rise', 'jump_fall', 'idle'],
@@ -158,6 +160,8 @@ function poseFromFrame(frame) {
   if (f === 'fly_1') return { ...base, fly: true, air: -2, bob: 0, armOutL: true, armOutR: true, legL: 1, legR: -1 };
   if (f === 'swim_0') return { ...base, swim: true, air: -1, bob: 1, lean: 1, armUpL: true, armR: 3, legL: -1, legR: 1 };
   if (f === 'swim_1') return { ...base, swim: true, air: -1, bob: 1, lean: 1, armL: 3, armUpR: true, legL: 1, legR: -1 };
+  if (f === 'swim_idle_0') return { ...base, swim: true, air: -1, bob: 1, lean: 0, armL: 0, armR: 0, legL: 0, legR: 0 };
+  if (f === 'swim_idle_1') return { ...base, swim: true, air: 0, bob: 0, lean: 0, armL: 0, armR: 0, legL: 0, legR: 0 };
   if (f === 'climb_0') return { ...base, climb: true, bob: 0, armUpL: true, armR: 2, legL: -1, legR: 1 };
   if (f === 'climb_1') return { ...base, climb: true, bob: -1, armL: 2, armUpR: true, legL: 1, legR: -1 };
   if (f === 'dash_0') return { ...base, run: true, step: 1, air: -1, lean: 2, bob: 0, armL: -1, armR: 4, legL: -2, legR: 2 };
@@ -904,7 +908,7 @@ function drawHumanoidLayer(c, ox, frame, charId, layer, variant = 0, expression 
     if (frame === 'cast_0') { c.rect(ox + 24, bodyY + 1, 5, 3, skin); c.rect(ox + 27, bodyY, 3, 5, '#5ef2ff88'); }
     if (frame === 'shout_0') { c.rect(ox + 4, bodyY - 2, 4, 3, '#f6c44566'); c.rect(ox + 24, bodyY - 2, 4, 3, '#f6c44566'); c.rect(ox + 13, headY - 2, 6, 2, '#f6c44544'); }
     if (frame === 'fly_0' || frame === 'fly_1') c.rect(ox + 10, 28, 12, 2, frame === 'fly_1' ? '#5ef2ff77' : '#5ef2ff44');
-    if (frame === 'swim_0' || frame === 'swim_1') c.rect(ox + 5, 27, 22, 2, '#4f7cff55');
+    if (frame === 'swim_0' || frame === 'swim_1' || frame === 'swim_idle_0' || frame === 'swim_idle_1') c.rect(ox + 5, 27, 22, 2, '#4f7cff55');
   }
 }
 

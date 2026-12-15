@@ -609,6 +609,9 @@ impl Skills {
         dt: f32,
         locomotion: &mut crate::mechanics::Locomotion,
     ) {
+        let in_water = level.rect_overlaps_fluid(body.rect());
+        locomotion.swimming = in_water;
+
         // walk tick já acontece em Locomotion::tick no world; aqui só usa estado.
         self.jump.tick(body, dt);
         self.dash.tick(dt);
@@ -622,10 +625,19 @@ impl Skills {
             self.set_cooldown(SkillId::Dash, dash::DASH_COOLDOWN);
         }
         // Jump is always available via MoveUp intent.
-        self.jump.update(body, stats);
+        if in_water {
+            self.apply_swim_jump(body, stats);
+        } else {
+            self.jump.update(body, stats);
+        }
 
-        self.update_horizontal(body, stats, locomotion_speed_factor, dt, locomotion);
-        self.update_vertical(body, dt);
+        let speed_factor = if in_water {
+            locomotion_speed_factor * 0.65
+        } else {
+            locomotion_speed_factor
+        };
+        self.update_horizontal(body, stats, speed_factor, dt, locomotion);
+        self.update_vertical(body, dt, in_water);
         physics::integrate(body, level, dt);
 
         if body.on_ground {
@@ -651,7 +663,7 @@ impl Skills {
         }
     }
 
-    fn update_vertical(&mut self, body: &mut Body, dt: f32) {
+    fn update_vertical(&mut self, body: &mut Body, dt: f32, in_water: bool) {
         if self.is_active(SkillId::Dash) {
             body.vel.y = body.vel.y.min(0.0);
             return;
@@ -660,7 +672,33 @@ impl Skills {
             self.fly.update(body, dt);
             return;
         }
+        if in_water {
+            // Reduced gravity and capped sink speed while submerged.
+            body.vel.y = (body.vel.y + physics::GRAVITY * 0.35 * dt).min(220.0);
+            body.on_ground = false;
+            return;
+        }
         physics::apply_gravity(body, dt);
+    }
+
+    fn apply_swim_jump(&mut self, body: &mut Body, stats: &Stats) {
+        let swim_up = stats.jump_speed * 0.55;
+        if self.jump.buffer > 0.0 {
+            body.vel.y = -swim_up;
+            self.jump.buffer = 0.0;
+            self.jump.coyote = 0.0;
+            self.jump.cut_pending = true;
+        } else if self.jump.held {
+            // Keep swimming upward while jump/up is held.
+            body.vel.y = body.vel.y.min(-swim_up * 0.55);
+        }
+        if self.jump.cut_pending && !self.jump.held && body.vel.y < 0.0 {
+            body.vel.y *= 0.7;
+            self.jump.cut_pending = false;
+        }
+        if body.vel.y >= 0.0 {
+            self.jump.cut_pending = false;
+        }
     }
 
     /// Ativa skills pós-física para uma entidade. Retorna `(result, spend_aura)`.

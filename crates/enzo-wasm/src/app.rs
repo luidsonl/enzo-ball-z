@@ -1361,6 +1361,7 @@ fn block_id_from_code(code: u8) -> Option<enzo_core::map::BlockId> {
         x if x == BlockId::FlagTop as u8 => BlockId::FlagTop,
         x if x == BlockId::BreakableStone as u8 => BlockId::BreakableStone,
         x if x == BlockId::InvisibleBlock as u8 => BlockId::InvisibleBlock,
+        x if x == BlockId::Water as u8 => BlockId::Water,
         _ => return None,
     })
 }

@@ -152,8 +152,14 @@ fn build_chunk(level: &Level, cx: usize, cy: usize, texture: &Texture2D, atlas: 
                         _ => sprites::tile::BREAKABLE_STONE_DAMAGED_2,
                     }
                 }
-                // Placeholders until dedicated sprites are generated via pixel-forge.
-                RenderKind::Water => sprites::tile::PLATFORM,
+                RenderKind::Water => {
+                    if level.tile_at(tx, ty - 1).is_fluid() {
+                        sprites::tile::WATER_FILL
+                    } else {
+                        sprites::tile::WATER_TOP
+                    }
+                }
+                // Placeholder until a dedicated ladder sprite exists.
                 RenderKind::Ladder => sprites::tile::BLOCK,
             };
             push_tile(&mut vertices, &mut indices, tx, ty, frame, atlas);
