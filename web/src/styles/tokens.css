@@ -4,4 +4,12 @@
   --ui-btn-border: rgba(255, 255, 255, 0.18);
   --ui-text: #e8e8ff;
   --dom-ui-scale: 1;
+
+  --ui-font-family: "Silkscreen", system-ui, sans-serif;
+  --ui-font-size: 10px;
+  --ui-line-height: 1.4;
+  --ui-font-weight: 400;
+  --ui-title-size: 42px;
+  --ui-title-weight: 700;
+  --ui-title-accent-size: 26px;
 }

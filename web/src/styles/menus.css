@@ -96,7 +96,7 @@
   border: 1px solid rgba(94, 242, 255, 0.28);
   background: rgba(20, 22, 42, 0.55);
   color: rgba(232, 236, 255, 0.75);
-  font: 600 14px/1 system-ui, sans-serif;
+  font: 500 13px/1 var(--ui-font-family);
   cursor: pointer;
   z-index: 2;
   padding: 0;
@@ -269,3 +269,23 @@
     width: 100%;
   }
 }
+
+/* Main menu title */
+.main-title {
+  text-align: center;
+  font-size: var(--ui-title-size);
+  font-weight: var(--ui-title-weight);
+  color: #f6c445;
+  margin: 6px 0 18px;
+  letter-spacing: 1px;
+  line-height: 1.1;
+}
+.main-title-67 {
+  font-size: var(--ui-title-accent-size);
+  font-weight: 400;
+  vertical-align: super;
+  margin-left: 4px;
+  opacity: 0.95;
+}
+.main-title-67 .six { color: #4f84ff; }
+.main-title-67 .seven { color: #f274d6; }

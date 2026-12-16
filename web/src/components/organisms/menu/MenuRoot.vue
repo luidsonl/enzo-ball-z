@@ -204,6 +204,7 @@ function isSelectedColor(fieldKey, value) {
 
       <div class="dom-panel">
         <template v-if="menu.screen === 'main' || !['saves', 'options', 'customize', 'controls'].includes(menu.screen)">
+          <div class="main-title">Enzo Ball Z <span class="main-title-67"><span class="six">6</span><span class="seven">7</span></span></div>
           <AppButton v-if="menu.has_background_game" variant="primary" @click.prevent.stop="act(UiAction.MenuResume)">
             {{ labels.resume }}
           </AppButton>

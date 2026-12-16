@@ -1,13 +1,21 @@
+html, body, #dom-ui, button, input, select, textarea, .dom-btn, .ui-btn, .ui-menu-btn {
+  font-family: var(--ui-font-family);
+}
+
 #dom-ui {
   position: fixed;
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  font: 14px/1.2 system-ui, sans-serif;
+  font: var(--ui-font-weight) var(--ui-font-size) / var(--ui-line-height) var(--ui-font-family);
   color: var(--ui-text);
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+#dom-ui *, #dom-ui button, #dom-ui input, #dom-ui select, #dom-ui textarea {
+  font-family: inherit;
 }
 
 .dom-hud-root,
