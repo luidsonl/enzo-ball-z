@@ -18,6 +18,7 @@ impl Tile {
     pub const BREAKABLE_STONE: Self = Self(BlockId::BreakableStone);
     pub const INVISIBLE_BLOCK: Self = Self(BlockId::InvisibleBlock);
     pub const WATER: Self = Self(BlockId::Water);
+    pub const LADDER: Self = Self(BlockId::Ladder);
 
     pub const fn new(id: BlockId) -> Self {
         Self(id)

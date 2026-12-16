@@ -19,6 +19,8 @@ pub enum BlockId {
     InvisibleBlock = 8,
     /// Passable water block (swim volume).
     Water = 9,
+    /// Climbable ladder block.
+    Ladder = 10,
 }
 
 /// How a block participates in movement/collision.

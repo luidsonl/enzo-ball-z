@@ -64,6 +64,7 @@ pub mod tile {
     pub const WATER_FILL_1: usize = 17;
     pub const WATER_FILL_2: usize = 18;
     pub const WATER_FILL_3: usize = 19;
+    pub const LADDER: usize = 20;
 }
 
 type BoxFut<T> = Pin<Box<dyn Future<Output = T>>>;

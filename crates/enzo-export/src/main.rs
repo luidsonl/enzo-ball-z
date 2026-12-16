@@ -42,6 +42,8 @@ fn blocks() -> Vec<BlockOut> {
         BlockId::FlagTop,
         BlockId::BreakableStone,
         BlockId::InvisibleBlock,
+        BlockId::Water,
+        BlockId::Ladder,
     ];
     ids.into_iter()
         .map(|id| {

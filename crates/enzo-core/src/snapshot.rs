@@ -208,6 +208,7 @@ impl EntitySnapshot {
         let cast_active = false;
         let crouching = entity.locomotion.crouching;
         let swimming = entity.locomotion.swimming;
+        let climbing = entity.locomotion.climbing;
         let anim_time = tick as f32 / 60.0;
         let animation = AnimationState::resolve_with_pose(
             alive,
@@ -219,7 +220,7 @@ impl EntitySnapshot {
             dashing,
             flying,
             swimming,
-            false,
+            climbing,
             crouching,
             entity.health.iframes > 0.0 && alive,
             melee_step,

@@ -611,7 +611,10 @@ impl Skills {
         locomotion: &mut crate::mechanics::Locomotion,
     ) {
         let in_water = level.rect_overlaps_fluid(body.rect());
+        let on_ladder = level.rect_overlaps_climbable(body.rect());
         locomotion.swimming = in_water;
+        let wants_climb = locomotion.vertical_intent != 0;
+        locomotion.climbing = on_ladder && (wants_climb || locomotion.climbing);
 
         // walk tick já acontece em Locomotion::tick no world; aqui só usa estado.
         self.jump.tick(body, dt);
@@ -630,7 +633,16 @@ impl Skills {
             self.set_cooldown(SkillId::Dash, dash::DASH_COOLDOWN);
         }
         // Jump is always available via MoveUp intent.
-        if in_water {
+        if locomotion.climbing {
+            // Consume jump buffer while climbing so MoveUp climbs instead of jumping.
+            // Jump slot presses still work (they also set buffer) but we prefer climb hold.
+            if self.jump.buffer > 0.0 && !self.jump.held {
+                // no-op: keep buffer? better clear to avoid surprise jump on detach
+            }
+            self.jump.buffer = 0.0;
+            self.jump.coyote = 0.0;
+            body.on_ground = false;
+        } else if in_water {
             self.apply_swim_jump(body, stats);
         } else {
             self.jump.update(body, stats);
@@ -638,15 +650,27 @@ impl Skills {
 
         let speed_factor = if in_water {
             locomotion_speed_factor * 0.65
+        } else if locomotion.climbing {
+            locomotion_speed_factor * 0.45
         } else {
             locomotion_speed_factor
         };
         self.update_horizontal(body, stats, speed_factor, dt, locomotion);
-        self.update_vertical(body, dt, in_water);
+        self.update_vertical(
+            body,
+            dt,
+            in_water,
+            locomotion.climbing,
+            locomotion.vertical_intent,
+        );
         physics::integrate(body, level, dt);
 
         if body.on_ground {
             self.jump.coyote = jump::COYOTE_TIME;
+            locomotion.climbing = locomotion.climbing && on_ladder && wants_climb;
+        }
+        if !level.rect_overlaps_climbable(body.rect()) {
+            locomotion.climbing = false;
         }
         self.fly.active = self.has(SkillId::Fly) && self.fly.vertical_intent != 0;
     }
@@ -664,13 +688,33 @@ impl Skills {
             return;
         }
         if locomotion.has_walk() {
+            let was_ground = body.on_ground;
+            // Use ground-like control while climbing to avoid slippery/non-stop horizontal drift.
+            body.on_ground = body.on_ground || locomotion.climbing;
             locomotion.walk.update(body, stats, speed_factor, dt);
+            body.on_ground = was_ground;
+        }
+        if locomotion.climbing && locomotion.walk.intent_x == 0 {
+            body.vel.x *= 0.7;
         }
     }
 
-    fn update_vertical(&mut self, body: &mut Body, dt: f32, in_water: bool) {
+    fn update_vertical(
+        &mut self,
+        body: &mut Body,
+        dt: f32,
+        in_water: bool,
+        climbing: bool,
+        vertical_intent: i8,
+    ) {
         if self.is_active(SkillId::Dash) {
             body.vel.y = body.vel.y.min(0.0);
+            return;
+        }
+        if climbing {
+            const CLIMB_SPEED: f32 = 120.0;
+            body.vel.y = vertical_intent as f32 * CLIMB_SPEED;
+            body.on_ground = false;
             return;
         }
         if self.has(SkillId::Fly) {

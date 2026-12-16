@@ -252,3 +252,42 @@ The first implementation slice is **blocks**:
 
 Character rigs/layer composition and full skill visual pipelines come after the
 block foundation and framework CLI are stable.
+
+## 10. New block checklist (practical)
+
+When adding a new block (example: `Ladder`), update every layer below. Missing
+one of these caused real bugs (debug menu not selectable / invisible sprite).
+
+### Core (authoritative)
+- `crates/enzo-core/src/map/block.rs`: add `BlockId` variant (keep stable `repr(u8)` order).
+- `crates/enzo-core/src/map/blocks/<id>/mod.rs`: add block `DEF` (`name`, `symbol`, `collision`, `resistance`, `special`, `render`).
+- `crates/enzo-core/src/map/blocks/mod.rs`: register module, export `BLOCK_*`, add to `BLOCK_DEFS` in the same discriminant order.
+- `crates/enzo-core/src/map/tile.rs`: add `Tile::<NAME>` convenience const (optional but consistent).
+- `crates/enzo-core/src/map/mod.rs`: re-export `BLOCK_*`.
+- `crates/enzo-core/src/map/level.rs`: add/adjust overlap/query helpers if needed (e.g. `rect_overlaps_climbable`).
+
+### Export / contracts
+- `crates/enzo-export/src/main.rs`: include the new `BlockId` in the exported block list.
+- Regenerate: `cargo run -p enzo-export` (updates `assets/definitions/generated/blocks.json`).
+
+### Pixel-forge / assets
+- `tools/pixel-forge/src/blocks.mjs`: add `RENDER_SPECS`, `TILE_FRAMES`, draw function, `buildTilesSheet()` draw call + sheet width, and `PER_BLOCK_DEFS`.
+- Regenerate: `node tools/pixel-forge/cli.mjs build blocks --force`.
+- **Color format gotcha:** `Canvas.set/rect` expects `[r, g, b, a]` (0-255). Do **not** use `[0xrrggbb, 0xff]`.
+
+### WASM client / UI
+- `crates/enzo-wasm/src/sprites.rs`: add tile frame constant (must match tilesheet frame index).
+- `crates/enzo-wasm/src/tiles.rs`: map `RenderKind::<Name>` to the frame.
+- `crates/enzo-wasm/src/ui_controller.rs`: add sandbox/debug icon mapping and add block to `sandbox_block_options()`.
+- `crates/enzo-wasm/src/app.rs`: add block to `block_id_from_code()` (required for sandbox placement/selection).
+
+### Build / verify
+- `cargo test --workspace`
+- `cargo clippy --workspace --all-targets -- -D warnings`
+- `node tools/pixel-forge/cli.mjs validate blocks` (if applicable)
+- `npm run build:wasm` and hard-refresh served `dist`
+
+Common symptoms:
+- **Not selectable in debug menu:** missing `block_id_from_code()` or stale WASM/dist.
+- **No icon in debug menu:** missing `sandbox_block_icon()` / `sandbox_block_options()` entry or stale WASM/dist.
+- **Sprite invisible in game:** wrong tile frame mapping, missing tilesheet regen, or draw function produced transparent pixels (check color format).

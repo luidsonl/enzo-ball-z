@@ -303,6 +303,10 @@ impl Level {
         for_each_tile_in_rect(rect, |tx, ty| self.tile_at(tx, ty).is_fluid())
     }
 
+    pub fn rect_overlaps_climbable(&self, rect: Rect) -> bool {
+        for_each_tile_in_rect(rect, |tx, ty| self.tile_at(tx, ty).is_climbable())
+    }
+
     /// Damages destructible blocks overlapping `rect`. Returns true if any solid
     /// collision remains relevant for blocking the source.
     pub fn damage_solid_blocks_in_rect(

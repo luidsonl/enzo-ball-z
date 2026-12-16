@@ -44,9 +44,14 @@ pub fn draw(
 
     let flip = entity.facing < 0;
     let clip = clip_name(entity, anim);
+    let climb_still = anim.pose == enzo_core::entities::LocomotionPose::Climb
+        && entity.vel.x.abs() <= 4.0
+        && entity.vel.y.abs() <= 4.0
+        && anim.action == enzo_core::entities::ActionPose::None;
+    let anim_time = if climb_still { 0.0 } else { time };
     let frame = sprites.draw_enzo_rig(
         clip,
-        time,
+        anim_time,
         foot,
         flip,
         tint,

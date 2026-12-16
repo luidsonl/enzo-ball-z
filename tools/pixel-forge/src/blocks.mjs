@@ -38,6 +38,7 @@ const RENDER_SPECS = {
   flag_top: { sheet: 'tiles', frames: [8], note: '2-tile goal flag marker (top/banner)' },
   breakable_stone: { sheet: 'tiles', states: { intact: 9, damaged_1: 10, damaged_2: 11, broken: null }, note: 'destructible stone; state chosen from block damage' },
   water: { sheet: 'tiles', frames: [12, 13, 14, 15, 16, 17, 18, 19], note: 'fluid swim volume (animated top/fill frames selected by renderer)' },
+  ladder: { sheet: 'tiles', frames: [20], note: 'climbable ladder block' },
 };
 
 function fallbackContract() {
@@ -92,6 +93,7 @@ export const TILE_FRAMES = {
   WATER_FILL_1: 17,
   WATER_FILL_2: 18,
   WATER_FILL_3: 19,
+  LADDER: 20,
 };
 
 function drawGroundTop(canvas, ox) {
@@ -248,8 +250,36 @@ function drawWater(canvas, ox, surface = true, phase = 0) {
   canvas.set(ox + ((14 + shift) % 16), 5, [0xc8, 0xf0, 0xff, 0x55]);
 }
 
+function drawLadder(canvas, ox) {
+  // Transparent/passable block with wooden ladder rails and rungs.
+  const rail = [0xa8, 0x6a, 0x3a, 0xff];
+  const railLight = [0xd8, 0x9a, 0x62, 0xff];
+  const railDark = [0x6f, 0x3f, 0x1f, 0xff];
+  const rung = [0xc9, 0x88, 0x52, 0xff];
+  const rungLight = [0xea, 0xb0, 0x7a, 0xff];
+  // left rail
+  canvas.rect(ox + 3, 0, 2, 16, rail);
+  canvas.rect(ox + 3, 0, 1, 16, railLight);
+  canvas.set(ox + 4, 0, railDark); canvas.set(ox + 4, 15, railDark);
+  // right rail
+  canvas.rect(ox + 11, 0, 2, 16, rail);
+  canvas.rect(ox + 11, 0, 1, 16, railLight);
+  canvas.set(ox + 12, 0, railDark); canvas.set(ox + 12, 15, railDark);
+  // rungs
+  for (const y of [2, 6, 10, 14]) {
+    canvas.rect(ox + 5, y, 6, 1, rung);
+    canvas.rect(ox + 5, y, 5, 1, rungLight);
+    canvas.set(ox + 10, y, railDark);
+  }
+  // little bolts
+  for (const y of [2, 6, 10, 14]) {
+    canvas.set(ox + 4, y, [0x5a, 0x33, 0x18, 0xff]);
+    canvas.set(ox + 11, y, [0x5a, 0x33, 0x18, 0xff]);
+  }
+}
+
 export function buildTilesSheet() {
-  const canvas = new Canvas(TILE_CELL * 20, TILE_CELL);
+  const canvas = new Canvas(TILE_CELL * 21, TILE_CELL);
   drawGroundTop(canvas, TILE_FRAMES.GROUND_TOP * TILE_CELL);
   drawGroundFill(canvas, TILE_FRAMES.GROUND_FILL * TILE_CELL);
   drawBlock(canvas, TILE_FRAMES.BLOCK * TILE_CELL);
@@ -270,6 +300,7 @@ export function buildTilesSheet() {
   drawWater(canvas, TILE_FRAMES.WATER_FILL_1 * TILE_CELL, false, 4);
   drawWater(canvas, TILE_FRAMES.WATER_FILL_2 * TILE_CELL, false, 8);
   drawWater(canvas, TILE_FRAMES.WATER_FILL_3 * TILE_CELL, false, 12);
+  drawLadder(canvas, TILE_FRAMES.LADDER * TILE_CELL);
   return canvas;
 }
 
@@ -304,6 +335,7 @@ const PER_BLOCK_DEFS = [
   { id: 'flag_top', files: [['default.png', (c) => drawFlagTop(c, 0)]] },
   { id: 'breakable_stone', files: [['intact.png', (c) => drawBreakableStone(c, 0, 0)], ['damaged_1.png', (c) => drawBreakableStone(c, 0, 1)], ['damaged_2.png', (c) => drawBreakableStone(c, 0, 2)]] },
   { id: 'water', files: [['top.png', (c) => drawWater(c, 0, true, 0)], ['top_1.png', (c) => drawWater(c, 0, true, 4)], ['top_2.png', (c) => drawWater(c, 0, true, 8)], ['top_3.png', (c) => drawWater(c, 0, true, 12)], ['fill.png', (c) => drawWater(c, 0, false, 0)], ['fill_1.png', (c) => drawWater(c, 0, false, 4)], ['fill_2.png', (c) => drawWater(c, 0, false, 8)], ['fill_3.png', (c) => drawWater(c, 0, false, 12)]] },
+  { id: 'ladder', files: [['default.png', (c) => drawLadder(c, 0)]] },
 ];
 
 function perBlockOutputs() {

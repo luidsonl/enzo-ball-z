@@ -188,7 +188,7 @@ fn build_chunk(
                     }
                 }
                 // Placeholder until a dedicated ladder sprite exists.
-                RenderKind::Ladder => sprites::tile::BLOCK,
+                RenderKind::Ladder => sprites::tile::LADDER,
             };
             push_tile(&mut vertices, &mut indices, tx, ty, frame, atlas);
         }

@@ -26,6 +26,9 @@ pub struct Locomotion {
     pub crouching: bool,
     pub crouch_intent: bool,
     pub swimming: bool,
+    pub climbing: bool,
+    /// Vertical movement intent (-1 up, 0 none, 1 down).
+    pub vertical_intent: i8,
     pub walk_enabled: bool,
     pub sixseven_enabled: bool,
 }
@@ -44,6 +47,8 @@ impl Locomotion {
             crouching: false,
             crouch_intent: false,
             swimming: false,
+            climbing: false,
+            vertical_intent: 0,
             walk_enabled: false,
             sixseven_enabled: false,
         }
@@ -56,6 +61,8 @@ impl Locomotion {
             crouching: false,
             crouch_intent: false,
             swimming: false,
+            climbing: false,
+            vertical_intent: 0,
             walk_enabled: true,
             sixseven_enabled: true,
         }
@@ -69,6 +76,8 @@ impl Locomotion {
             crouching: false,
             crouch_intent: false,
             swimming: false,
+            climbing: false,
+            vertical_intent: 0,
             walk_enabled: true,
             sixseven_enabled: false,
         }
@@ -84,6 +93,7 @@ impl Locomotion {
 
     /// Registra a intenção contínua e edges das mecânicas fora dos slots.
     pub fn apply_command(&mut self, command: PlayerCommand) {
+        self.vertical_intent = command.move_y.clamp(-1, 1);
         self.crouch_intent = command.move_y > 0;
         if self.walk_enabled {
             self.walk.apply(command.move_x);
