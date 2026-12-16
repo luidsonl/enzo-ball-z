@@ -182,7 +182,9 @@ impl UiAction {
 pub struct BridgeState {
     pub actions: [VirtualActionState; 32],
     pub ui_state_json: String,
+    pub overlay_state_json: String,
     pub pending_ui_actions: VecDeque<UiAction>,
+    pub pending_message_dismiss: VecDeque<u32>,
     /// 0=off, 1=on, 2=auto (default).
     pub mobile_controls_mode: u8,
     /// RGBA preview image for HTML canvas (e.g. character editor).
@@ -261,6 +263,22 @@ pub fn set_ui_state_json(json: String) {
 
 pub fn ui_state_json() -> String {
     with_bridge(|b| b.ui_state_json.clone())
+}
+
+pub fn set_overlay_state_json(json: String) {
+    with_bridge_mut(|b| b.overlay_state_json = json);
+}
+
+pub fn overlay_state_json() -> String {
+    with_bridge(|b| b.overlay_state_json.clone())
+}
+
+pub fn enqueue_message_dismiss(id: u32) {
+    with_bridge_mut(|b| b.pending_message_dismiss.push_back(id));
+}
+
+pub fn drain_message_dismiss() -> Vec<u32> {
+    with_bridge_mut(|b| b.pending_message_dismiss.drain(..).collect())
 }
 
 pub fn set_mobile_controls_mode(mode: u8) {
@@ -372,6 +390,35 @@ pub extern "C" fn enzo_ui_state_ptr() -> *const u8 {
 #[no_mangle]
 pub extern "C" fn enzo_ui_state_len() -> u32 {
     UI_STATE_BUF.with(|buf| buf.borrow().len() as u32)
+}
+
+thread_local! {
+    static OVERLAY_STATE_BUF: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
+
+fn refresh_overlay_state_buf() -> usize {
+    OVERLAY_STATE_BUF.with(|buf| {
+        let mut buf = buf.borrow_mut();
+        buf.clear();
+        buf.extend_from_slice(overlay_state_json().as_bytes());
+        buf.len()
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn enzo_overlay_state_ptr() -> *const u8 {
+    refresh_overlay_state_buf();
+    OVERLAY_STATE_BUF.with(|buf| buf.borrow().as_ptr())
+}
+
+#[no_mangle]
+pub extern "C" fn enzo_overlay_state_len() -> u32 {
+    OVERLAY_STATE_BUF.with(|buf| buf.borrow().len() as u32)
+}
+
+#[no_mangle]
+pub extern "C" fn enzo_message_dismiss(id: u32) {
+    enqueue_message_dismiss(id);
 }
 
 #[no_mangle]

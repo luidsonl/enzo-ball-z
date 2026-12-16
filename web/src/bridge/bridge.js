@@ -193,6 +193,28 @@ export function readUiStateJson() {
   }
 }
 
+export function readOverlayStateJson() {
+  try {
+    if (!exportsReady() || typeof globalThis.wasm_exports.enzo_overlay_state_ptr !== "function") return null;
+    const ptr = globalThis.wasm_exports.enzo_overlay_state_ptr();
+    const len = globalThis.wasm_exports.enzo_overlay_state_len();
+    if (!ptr || !len || typeof globalThis.wasm_memory === "undefined" || !globalThis.wasm_memory) return null;
+    const bytes = new Uint8Array(globalThis.wasm_memory.buffer, ptr, len);
+    const json = textDecoder.decode(bytes);
+    return json || null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export function dismissMessage(id) {
+  try {
+    if (exportsReady() && typeof globalThis.wasm_exports.enzo_message_dismiss === "function") {
+      globalThis.wasm_exports.enzo_message_dismiss(id >>> 0);
+    }
+  } catch (_) {}
+}
+
 export function getCharacterPreviewImageData() {
   try {
     if (!exportsReady()) return null;

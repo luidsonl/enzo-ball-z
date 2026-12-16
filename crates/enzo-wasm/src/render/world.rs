@@ -79,7 +79,12 @@ fn draw_items(
         if entity.kind != SnapshotKind::Item {
             continue;
         }
-        entities::items::draw(sprites, entity, interpolate(previous, entity, alpha), time);
+        entities::items::draw(
+            sprites,
+            entity,
+            interpolate_pos(previous, entity, alpha),
+            time,
+        );
     }
 }
 
@@ -98,11 +103,16 @@ fn draw_enemies(
             entities::humanoid_enemy::draw(
                 sprites,
                 entity,
-                interpolate(previous, entity, alpha),
+                interpolate_pos(previous, entity, alpha),
                 time,
             );
         } else {
-            entities::slime::draw(sprites, entity, interpolate(previous, entity, alpha), time);
+            entities::slime::draw(
+                sprites,
+                entity,
+                interpolate_pos(previous, entity, alpha),
+                time,
+            );
         }
     }
 }
@@ -118,7 +128,12 @@ fn draw_projectiles(
         if entity.kind != SnapshotKind::Projectile {
             continue;
         }
-        skills::draw_projectile(sprites, entity, interpolate(previous, entity, alpha), time);
+        skills::draw_projectile(
+            sprites,
+            entity,
+            interpolate_pos(previous, entity, alpha),
+            time,
+        );
     }
 }
 
@@ -136,7 +151,7 @@ fn draw_players(
         let Some(player) = entity.player.as_ref() else {
             continue;
         };
-        let pos = interpolate(previous, entity, alpha);
+        let pos = interpolate_pos(previous, entity, alpha);
         match player.character {
             enzo_core::entities::PlayableCharacter::Valentina => {
                 entities::valentina::draw(sprites, entity, player, pos, time);
@@ -206,7 +221,11 @@ fn draw_effects_world(effects: &Effects) {
     let _ = effects;
 }
 
-fn interpolate(previous: &WorldSnapshot, entity: &EntitySnapshot, alpha: f32) -> Vec2 {
+pub(crate) fn interpolate_pos(
+    previous: &WorldSnapshot,
+    entity: &EntitySnapshot,
+    alpha: f32,
+) -> Vec2 {
     let Some(before) = previous.entities.iter().find(|item| item.id == entity.id) else {
         return to_vec2(entity.pos);
     };

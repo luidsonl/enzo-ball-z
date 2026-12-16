@@ -10,6 +10,7 @@ pub mod skills;
 mod world;
 
 pub use background::{draw_background, Background};
+pub(crate) use world::interpolate_pos;
 pub use world::{draw_world, RenderContext};
 
 // Compat: reexports usados por testes/código legado.

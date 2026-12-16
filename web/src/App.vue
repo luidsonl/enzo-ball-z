@@ -10,6 +10,8 @@ import {
 import MenuRoot from "./components/organisms/menu/MenuRoot.vue";
 import HudRoot from "./components/organisms/hud/HudRoot.vue";
 import MobileControls from "./components/organisms/controls/MobileControls.vue";
+import WorldMessagesOverlay from "./components/organisms/messages/WorldMessagesOverlay.vue";
+import FlashMessages from "./components/organisms/messages/FlashMessages.vue";
 
 const state = computed(() => uiState.value);
 
@@ -22,7 +24,9 @@ watchEffect(() => {
 </script>
 
 <template>
+  <WorldMessagesOverlay />
   <MenuRoot :state="state" />
   <HudRoot :state="state" />
+  <FlashMessages />
   <MobileControls :state="state" />
 </template>
