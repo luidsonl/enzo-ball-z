@@ -1285,9 +1285,14 @@ impl GameSession {
         let Some(data) = self.world.save_data() else {
             return;
         };
+        let show_toast = !matches!(reason, Text::SaveReasonProgress);
         let reason = self.i18n.t(reason).to_owned();
         match save::store_slot(self.slot, &data) {
-            Ok(()) => self.save_toast = Some((reason, SAVE_TOAST_TIME)),
+            Ok(()) => {
+                if show_toast {
+                    self.save_toast = Some((reason, SAVE_TOAST_TIME));
+                }
+            }
             Err(err) => {
                 warn!("save: {err}");
                 self.save_toast = Some((
