@@ -43,6 +43,33 @@
 .dom-hud-track.hp .dom-hud-fill { background: #ff8a80; }
 .dom-hud-track.aura .dom-hud-fill { background: #5ef2ff; }
 .dom-hud-track.xp .dom-hud-fill { background: #f6c445; }
+
+.dom-hud-stats {
+  display: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: rgba(10, 12, 20, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+.dom-hud-stat {
+  font-size: var(--ui-font-size-hud-label);
+  font-weight: var(--ui-font-weight-hud);
+  color: #e8ecff;
+  white-space: nowrap;
+}
+.dom-hud-stat.hp { color: #ff8a80; }
+.dom-hud-stat.aura { color: #5ef2ff; }
+.dom-hud-stat.xp { color: #f6c445; }
+.dom-hud-stat.sigma { color: #ffd966; font-weight: var(--ui-font-weight-hud-title); }
+
+@media (max-height: 320px) {
+  .dom-hud-bars { display: none; }
+  .dom-hud-stats { display: flex; }
+}
 .dom-hud-actions {
   display: flex;
   gap: 8px;
@@ -515,8 +542,20 @@
   padding-left: 8px;
   padding-right: 8px;
 }
+.dom-hud-tabs.is-collapsed,
+.dom-hud-fullscreen-btn.is-collapsed {
+  display: none !important;
+}
 @media (pointer: fine) and (min-width: 900px) {
-  .dom-hud-toggle-btn {
-    display: none;
+  .dom-hud-toggle-btn,
+  .dom-hud-toggle-wrap {
+    display: none !important;
+  }
+  .dom-hud-tabs.is-collapsed,
+  .dom-hud-fullscreen-btn.is-collapsed {
+    display: inline-flex !important;
+  }
+  .dom-hud-tabs.is-collapsed {
+    display: flex !important;
   }
 }

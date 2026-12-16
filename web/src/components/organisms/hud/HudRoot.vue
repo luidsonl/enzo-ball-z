@@ -19,11 +19,16 @@ const props = defineProps({
 const openPanel = ref(null); // status | equipment | skills | customize | debug | null
 const selectedSkillSlot = ref(0);
 const fullscreen = ref(false);
-const hudButtonsCollapsed = ref(
-  typeof window !== "undefined" && window.matchMedia
+function isMobileHud() {
+  return typeof window !== "undefined" && window.matchMedia
     ? window.matchMedia("(pointer: coarse), (max-width: 899px)").matches
-    : false
-);
+    : false;
+}
+const hudButtonsCollapsed = ref(isMobileHud());
+
+function syncHudCollapse() {
+  if (!isMobileHud()) hudButtonsCollapsed.value = false;
+}
 
 const state = computed(() => props.state);
 const showHud = computed(() => state.value?.scene === "game");

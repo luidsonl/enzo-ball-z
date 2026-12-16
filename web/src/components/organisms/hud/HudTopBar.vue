@@ -30,7 +30,7 @@ defineEmits(["toggle-panel", "toggle-fullscreen", "open-menu", "toggle-collapse"
       >{{ collapsed ? '▾' : '▴' }}</button>
     </div>
 
-    <div v-if="!collapsed" class="dom-hud-tabs">
+    <div class="dom-hud-tabs" :class="{ 'is-collapsed': collapsed }">
       <button
         v-for="[id, label, blink] in tabs"
         :key="id"
@@ -43,9 +43,9 @@ defineEmits(["toggle-panel", "toggle-fullscreen", "open-menu", "toggle-collapse"
 
     <div class="dom-hud-actions" style="pointer-events: auto">
       <button
-        v-if="!collapsed"
         type="button"
         class="dom-hud-btn dom-hud-fullscreen-btn"
+        :class="{ 'is-collapsed': collapsed }"
         :data-lang="settings?.language || 'en'"
         :title="fullscreenLabel"
         :aria-pressed="fullscreen ? 'true' : 'false'"
