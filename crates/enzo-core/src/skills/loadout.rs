@@ -118,6 +118,22 @@ impl Loadout {
         }
         changed
     }
+
+    /// Clears skills that are no longer available for the given context.
+    /// Returns removed (slot, skill) pairs.
+    pub fn clear_unavailable(&mut self, ctx: super::SkillContext) -> Vec<(ActionSlot, SkillId)> {
+        let mut removed = Vec::new();
+        for slot in ActionSlot::ALL {
+            let Some(skill) = self.slots[slot.index()] else {
+                continue;
+            };
+            if skill.availability(ctx).is_err() {
+                self.slots[slot.index()] = None;
+                removed.push((slot, skill));
+            }
+        }
+        removed
+    }
 }
 
 /// Resultado de uma operação de loadout, usado para evento e toast.

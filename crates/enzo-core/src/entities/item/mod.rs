@@ -128,6 +128,25 @@ impl ItemKind {
         Self::ALL.into_iter().find(|k| k.code() == code)
     }
 
+    pub const fn display_name(self) -> &'static str {
+        match self {
+            Self::Sword => "Sword",
+            Self::Bow => "Bow",
+            Self::Armor => "Armor",
+            Self::Amulet => "Amulet",
+            Self::Potion => "Potion",
+            Self::NutellaGun => "Nutella Gun",
+            Self::Sword67 => "67 Sword",
+            Self::Cap67 => "67 Cap",
+            Self::Shirt67 => "67 Shirt",
+            Self::Sneakers67 => "67 Sneakers",
+            Self::EnzotellaBig => "Big Enzotella",
+            Self::EnzotellaMedium => "Medium Enzotella",
+            Self::EnzotellaSmall => "Small Enzotella",
+            Self::Earphone => "Earphone",
+        }
+    }
+
     pub const fn id(self) -> &'static str {
         match self {
             Self::Sword => "sword",

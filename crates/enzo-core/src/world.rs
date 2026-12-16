@@ -127,16 +127,30 @@ impl World {
 
     /// Unequips a slot and drops the item into the world (inventory removed).
     pub fn unequip_slot(&mut self, player_id: PlayerId, slot: EquipSlot) -> bool {
-        let (old, pos) = {
+        let (entity_id, old, pos, locked_skills) = {
             let Some(entity) = self.store.player_mut(player_id) else {
                 return false;
             };
+            let entity_id = entity.id;
             let Some(old) = entity.unequip(slot) else {
                 return false;
             };
-            (old, entity.body.pos)
+            let ctx = entity.skill_context();
+            let locked: Vec<crate::skills::SkillId> = entity
+                .skills
+                .loadout
+                .clear_unavailable(ctx)
+                .into_iter()
+                .map(|(_, skill)| skill)
+                .collect();
+            (entity_id, old, entity.body.pos, locked)
         };
         self.store.spawn(EntitySpec::item(old.kind.data(), pos));
+        self.pending_events.push(GameEvent::ItemDropped {
+            player: entity_id,
+            item: old.kind,
+            locked_skills,
+        });
         self.pending_events.push(GameEvent::SaveRequested);
         true
     }
@@ -841,10 +855,17 @@ impl World {
             }
         }
 
-        let drop_old = {
+        let (drop_old, unlocked_skills, locked_skills) = {
             let Some(player) = self.store.get_mut(player_eid) else {
                 return;
             };
+            let before_ctx = player.skill_context();
+            let before_available: Vec<crate::skills::SkillId> = crate::skills::SkillId::ALL
+                .iter()
+                .copied()
+                .filter(|skill| skill.availability(before_ctx).is_ok())
+                .collect();
+
             let old = player.unequip(slot);
             if player.try_equip(&item_data).is_err() {
                 // Restore previous item if equip unexpectedly fails.
@@ -853,7 +874,35 @@ impl World {
                 }
                 return;
             }
-            old
+
+            let after_ctx = player.skill_context();
+            let unlocked: Vec<crate::skills::SkillId> = crate::skills::SkillId::ALL
+                .iter()
+                .copied()
+                .filter(|skill| {
+                    skill.availability(after_ctx).is_ok() && !before_available.contains(skill)
+                })
+                .collect();
+            let locked: Vec<crate::skills::SkillId> = player
+                .skills
+                .loadout
+                .clear_unavailable(after_ctx)
+                .into_iter()
+                .map(|(_, skill)| skill)
+                .collect();
+            for skill in &unlocked {
+                if player.skills.loadout.contains(*skill) {
+                    continue;
+                }
+                if let Some(slot) = crate::input::ActionSlot::ALL
+                    .iter()
+                    .copied()
+                    .find(|slot| player.skills.loadout.get(*slot).is_none())
+                {
+                    player.skills.loadout.assign(slot, *skill);
+                }
+            }
+            (old, unlocked, locked)
         };
 
         self.store.despawn(item_eid);
@@ -865,7 +914,17 @@ impl World {
                 .unwrap_or(drop_pos);
             self.store
                 .spawn(EntitySpec::item(old_item.kind.data(), drop_at));
+            self.pending_events.push(GameEvent::ItemDropped {
+                player: player_eid,
+                item: old_item.kind,
+                locked_skills: locked_skills.clone(),
+            });
         }
+        self.pending_events.push(GameEvent::ItemPicked {
+            player: player_eid,
+            item: item_data.kind,
+            unlocked_skills,
+        });
         self.pending_events.push(GameEvent::SaveRequested);
     }
 
@@ -1383,6 +1442,25 @@ mod tests {
     }
 
     #[test]
+    fn unequip_clears_unavailable_skill_from_loadout() {
+        let mut world = World::new(LEVEL_1).unwrap();
+        world.equip(0, &ItemKind::NutellaGun.data()).unwrap();
+        let player = world.store_mut().player_mut(0).unwrap();
+        player
+            .skills
+            .loadout
+            .assign(ActionSlot::Slot2, SkillId::NutellaShot);
+        assert_eq!(
+            player.skills.loadout.get(ActionSlot::Slot2),
+            Some(SkillId::NutellaShot)
+        );
+
+        assert!(world.unequip_slot(0, EquipSlot::Weapon));
+        let player = world.store().player(0).unwrap();
+        assert_eq!(player.skills.loadout.get(ActionSlot::Slot2), None);
+    }
+
+    #[test]
     fn set_visual_profile_updates_player_customization() {
         let mut world = World::new(LEVEL_1).unwrap();
         let profile = VisualProfile {
@@ -1563,6 +1641,45 @@ mod tests {
         assert!(world.store().get(item_id).is_none());
         let equipped = world.store().player(0).unwrap().equipped[EquipSlot::Head.index()];
         assert_eq!(equipped.map(|e| e.kind), Some(ItemKind::Cap67));
+    }
+
+    #[test]
+    fn pickup_auto_assigns_unlocked_skill_to_empty_slot() {
+        let mut world = World::new_sandbox(crate::levels::SANDBOX_LEVEL).unwrap();
+        // Remove default headgear and ensure Mogging is not in loadout.
+        let player = world.store_mut().player_mut(0).unwrap();
+        player.equipped[EquipSlot::Head.index()] = None;
+        player.equipment = crate::entities::Equipment::from_equipped(&player.equipped);
+        for slot in ActionSlot::ALL {
+            if player.skills.loadout.get(slot) == Some(SkillId::Mogging) {
+                player.skills.loadout.clear(slot);
+            }
+        }
+        assert!(!world
+            .store()
+            .player(0)
+            .unwrap()
+            .skills
+            .loadout
+            .contains(SkillId::Mogging));
+
+        let player_pos = world.store().player(0).unwrap().body.pos;
+        let item_id = world
+            .sandbox_spawn_item(ItemKind::Cap67, player_pos)
+            .expect("cap item");
+        let cmd = crate::input::PlayerCommand {
+            interact: true,
+            ..crate::input::PlayerCommand::none()
+        };
+        world.step(crate::input::TickInput::single(cmd));
+
+        assert!(world.store().get(item_id).is_none());
+        let player = world.store().player(0).unwrap();
+        assert_eq!(
+            player.equipped[EquipSlot::Head.index()].map(|e| e.kind),
+            Some(ItemKind::Cap67)
+        );
+        assert!(player.skills.loadout.contains(SkillId::Mogging));
     }
 
     #[test]

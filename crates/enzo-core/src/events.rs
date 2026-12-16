@@ -58,6 +58,16 @@ pub enum GameEvent {
         player: EntityId,
         change: LoadoutChange,
     },
+    ItemPicked {
+        player: EntityId,
+        item: crate::entities::item::ItemKind,
+        unlocked_skills: Vec<SkillId>,
+    },
+    ItemDropped {
+        player: EntityId,
+        item: crate::entities::item::ItemKind,
+        locked_skills: Vec<SkillId>,
+    },
     PlayerDamaged {
         player: EntityId,
         source: EntityId,
