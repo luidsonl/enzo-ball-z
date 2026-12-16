@@ -675,6 +675,8 @@ struct GameSession {
     paused: bool,
     is_sandbox: bool,
     sandbox_tool: SandboxToolState,
+    pickup_prompt_id: Option<u32>,
+    pickup_prompt_text: Option<String>,
     assets: crate::assets::AssetStore,
 }
 
@@ -760,6 +762,8 @@ impl GameSession {
             paused: false,
             is_sandbox,
             sandbox_tool: SandboxToolState::default(),
+            pickup_prompt_id: None,
+            pickup_prompt_text: None,
             assets,
         })
     }
@@ -937,7 +941,12 @@ impl GameSession {
             .update(frame_dt, &self.previous, &self.current, alpha);
         for id in crate::ui_bridge::drain_message_dismiss() {
             self.messages.dismiss_flash(id);
+            if self.pickup_prompt_id == Some(id) {
+                self.pickup_prompt_id = None;
+                self.pickup_prompt_text = None;
+            }
         }
+        self.update_pickup_prompt();
         self.messages.update(frame_dt);
         self.publish_overlay(alpha);
 
@@ -1100,179 +1109,212 @@ impl GameSession {
         use enzo_core::events::SkillRejectReason;
         use enzo_core::skills::SkillId;
         for event in events {
-            match *event {
-                GameEvent::SkillHit {
-                    target,
-                    damage,
-                    skill,
-                    combo: _combo,
-                    ..
+            match event {
+                GameEvent::ItemPicked {
+                    player,
+                    item,
+                    unlocked_skills,
                 } => {
-                    if let Some(pos) = entity_center(&self.current, target) {
-                        let color = match skill {
-                            SkillId::Melee => AURA,
-                            SkillId::Mogging | SkillId::NutellaShot => PURPLE,
-                            _ => STEEL,
-                        };
-                        self.effects.sparks(pos, color, 6);
-                        self.messages.spawn_floating(
-                            format!("-{damage:.0}"),
-                            FloatingKind::Damage,
-                            Some(target),
-                            pos,
-                            0.9,
-                        );
+                    let name = item.display_name();
+                    let mut text = format!("Picked up {name}.");
+                    if !unlocked_skills.is_empty() {
+                        let names: Vec<String> = unlocked_skills
+                            .iter()
+                            .map(|s| self.i18n.skill(*s).to_owned())
+                            .collect();
+                        text.push_str(" Unlocked skill: ");
+                        text.push_str(&names.join(", "));
+                        text.push('.');
                     }
-                    self.trigger_screen_shake(ScreenShakeEvent::SkillHit {
-                        heavy: matches!(skill, SkillId::Mogging),
-                    });
-                }
-                GameEvent::SkillProjectileSpawned { owner, skill, .. } => {
-                    if let Some(pos) = entity_center(&self.current, owner) {
-                        let label = self.i18n.skill(skill);
-                        self.effects.sparks(pos, PURPLE, 10);
+                    self.messages
+                        .spawn_flash("Item", text, Vec::new(), true, 3.5);
+                    if let Some(pos) = entity_center(&self.current, *player) {
                         self.messages.spawn_floating(
-                            label.to_owned(),
+                            name.to_owned(),
                             FloatingKind::Event,
-                            Some(owner),
+                            Some(*player),
                             pos,
-                            0.9,
+                            1.0,
                         );
                     }
-                    self.trigger_screen_shake(ScreenShakeEvent::ProjectileSpawned);
                 }
-                GameEvent::SkillProjectileBlocked { owner, .. } => {
-                    if let Some(pos) = entity_center(&self.current, owner) {
-                        self.effects.sparks(pos, STEEL, 5);
+                GameEvent::ItemDropped { .. } => {}
+                other => match *other {
+                    GameEvent::SkillHit {
+                        target,
+                        damage,
+                        skill,
+                        combo: _combo,
+                        ..
+                    } => {
+                        if let Some(pos) = entity_center(&self.current, target) {
+                            let color = match skill {
+                                SkillId::Melee => AURA,
+                                SkillId::Mogging | SkillId::NutellaShot => PURPLE,
+                                _ => STEEL,
+                            };
+                            self.effects.sparks(pos, color, 6);
+                            self.messages.spawn_floating(
+                                format!("-{damage:.0}"),
+                                FloatingKind::Damage,
+                                Some(target),
+                                pos,
+                                0.9,
+                            );
+                        }
+                        self.trigger_screen_shake(ScreenShakeEvent::SkillHit {
+                            heavy: matches!(skill, SkillId::Mogging),
+                        });
                     }
-                    self.trigger_screen_shake(ScreenShakeEvent::ProjectileBlocked);
-                }
-                GameEvent::SkillRejected { player, reason, .. } => {
-                    if let Some(pos) = entity_center(&self.current, player) {
-                        match reason {
-                            SkillRejectReason::NoAura => {
-                                self.effects.aura_flash = 0.45;
-                                self.messages.spawn_floating(
-                                    self.i18n.t(Text::EffectNoAura).to_owned(),
-                                    FloatingKind::Warning,
-                                    Some(player),
-                                    pos,
-                                    0.9,
-                                );
+                    GameEvent::SkillProjectileSpawned { owner, skill, .. } => {
+                        if let Some(pos) = entity_center(&self.current, owner) {
+                            let label = self.i18n.skill(skill);
+                            self.effects.sparks(pos, PURPLE, 10);
+                            self.messages.spawn_floating(
+                                label.to_owned(),
+                                FloatingKind::Event,
+                                Some(owner),
+                                pos,
+                                0.9,
+                            );
+                        }
+                        self.trigger_screen_shake(ScreenShakeEvent::ProjectileSpawned);
+                    }
+                    GameEvent::SkillProjectileBlocked { owner, .. } => {
+                        if let Some(pos) = entity_center(&self.current, owner) {
+                            self.effects.sparks(pos, STEEL, 5);
+                        }
+                        self.trigger_screen_shake(ScreenShakeEvent::ProjectileBlocked);
+                    }
+                    GameEvent::SkillRejected { player, reason, .. } => {
+                        if let Some(pos) = entity_center(&self.current, player) {
+                            match reason {
+                                SkillRejectReason::NoAura => {
+                                    self.effects.aura_flash = 0.45;
+                                    self.messages.spawn_floating(
+                                        self.i18n.t(Text::EffectNoAura).to_owned(),
+                                        FloatingKind::Warning,
+                                        Some(player),
+                                        pos,
+                                        0.9,
+                                    );
+                                }
+                                SkillRejectReason::Cooldown => {}
+                                SkillRejectReason::Unavailable(_) => {
+                                    self.messages.spawn_floating(
+                                        self.i18n.t(Text::SkillLocked).to_owned(),
+                                        FloatingKind::Warning,
+                                        Some(player),
+                                        pos,
+                                        0.9,
+                                    );
+                                }
+                                SkillRejectReason::EmptySlot => {}
                             }
-                            SkillRejectReason::Cooldown => {}
-                            SkillRejectReason::Unavailable(_) => {
-                                self.messages.spawn_floating(
-                                    self.i18n.t(Text::SkillLocked).to_owned(),
-                                    FloatingKind::Warning,
-                                    Some(player),
-                                    pos,
-                                    0.9,
-                                );
-                            }
-                            SkillRejectReason::EmptySlot => {}
                         }
                     }
-                }
-                GameEvent::SkillActivated { skill, .. } => {
-                    if let Some(shake) = ScreenShakeEvent::for_successful_activation(skill) {
-                        self.trigger_screen_shake(shake);
+                    GameEvent::SkillActivated { skill, .. } => {
+                        if let Some(shake) = ScreenShakeEvent::for_successful_activation(skill) {
+                            self.trigger_screen_shake(shake);
+                        }
                     }
-                }
-                GameEvent::LoadoutChanged { .. }
-                | GameEvent::BlockDamaged { .. }
-                | GameEvent::BlockDestroyed { .. } => {}
-                GameEvent::PlayerDamaged { player, damage, .. } => {
-                    if let Some(pos) = entity_center(&self.current, player) {
-                        self.effects.hurt(pos);
-                        self.messages.spawn_floating(
-                            format!("-{damage:.0}"),
-                            FloatingKind::Damage,
-                            Some(player),
-                            pos,
-                            0.9,
-                        );
+                    GameEvent::LoadoutChanged { .. }
+                    | GameEvent::BlockDamaged { .. }
+                    | GameEvent::BlockDestroyed { .. } => {}
+                    GameEvent::PlayerDamaged { player, damage, .. } => {
+                        if let Some(pos) = entity_center(&self.current, player) {
+                            self.effects.hurt(pos);
+                            self.messages.spawn_floating(
+                                format!("-{damage:.0}"),
+                                FloatingKind::Damage,
+                                Some(player),
+                                pos,
+                                0.9,
+                            );
+                        }
+                        self.trigger_screen_shake(ScreenShakeEvent::PlayerDamaged);
                     }
-                    self.trigger_screen_shake(ScreenShakeEvent::PlayerDamaged);
-                }
-                GameEvent::EnemyKilled { enemy, xp } => {
-                    if let Some(pos) = entity_center(&self.current, enemy) {
-                        self.effects.sparks(pos, GOLD, 14);
+                    GameEvent::EnemyKilled { enemy, xp } => {
+                        if let Some(pos) = entity_center(&self.current, enemy) {
+                            self.effects.sparks(pos, GOLD, 14);
+                        }
+                        let player_pos =
+                            self.current.player().map(|p| to_vec2(p.pos + p.size * 0.5));
+                        let player_id = self.current.player().map(|p| p.id);
+                        if let Some(pos) = player_pos {
+                            self.messages.spawn_floating(
+                                format!("+{xp:.0} XP"),
+                                FloatingKind::Xp,
+                                player_id,
+                                pos,
+                                1.1,
+                            );
+                        }
+                        self.trigger_screen_shake(ScreenShakeEvent::EnemyKilled);
                     }
-                    let player_pos = self.current.player().map(|p| to_vec2(p.pos + p.size * 0.5));
-                    let player_id = self.current.player().map(|p| p.id);
-                    if let Some(pos) = player_pos {
-                        self.messages.spawn_floating(
-                            format!("+{xp:.0} XP"),
-                            FloatingKind::Xp,
-                            player_id,
-                            pos,
-                            1.1,
-                        );
+                    GameEvent::LevelUp { player, level } => {
+                        if let Some(pos) = entity_center(&self.current, player) {
+                            self.messages.spawn_floating(
+                                format!("{} {level}!", self.i18n.t(Text::EffectLevel)),
+                                FloatingKind::LevelUp,
+                                Some(player),
+                                pos,
+                                1.4,
+                            );
+                            self.effects.sparks(pos, GOLD, 18);
+                        }
+                        self.effects.aura_flash = 0.7;
+                        self.trigger_screen_shake(ScreenShakeEvent::LevelChanged);
                     }
-                    self.trigger_screen_shake(ScreenShakeEvent::EnemyKilled);
-                }
-                GameEvent::LevelUp { player, level } => {
-                    if let Some(pos) = entity_center(&self.current, player) {
-                        self.messages.spawn_floating(
-                            format!("{} {level}!", self.i18n.t(Text::EffectLevel)),
-                            FloatingKind::LevelUp,
-                            Some(player),
-                            pos,
-                            1.4,
-                        );
-                        self.effects.sparks(pos, GOLD, 18);
+                    GameEvent::LevelDown { player, level } => {
+                        if let Some(pos) = entity_center(&self.current, player) {
+                            self.messages.spawn_floating(
+                                format!("-{} {level}", self.i18n.t(Text::EffectLevel)),
+                                FloatingKind::Warning,
+                                Some(player),
+                                pos,
+                                1.2,
+                            );
+                            self.effects.sparks(pos, RED, 10);
+                        }
+                        self.trigger_screen_shake(ScreenShakeEvent::LevelChanged);
+                        self.persist(Text::SaveReasonProgress);
                     }
-                    self.effects.aura_flash = 0.7;
-                    self.trigger_screen_shake(ScreenShakeEvent::LevelChanged);
-                }
-                GameEvent::LevelDown { player, level } => {
-                    if let Some(pos) = entity_center(&self.current, player) {
-                        self.messages.spawn_floating(
-                            format!("-{} {level}", self.i18n.t(Text::EffectLevel)),
-                            FloatingKind::Warning,
-                            Some(player),
-                            pos,
-                            1.2,
-                        );
-                        self.effects.sparks(pos, RED, 10);
+                    GameEvent::PlayerDied { player } => {
+                        if let Some(pos) = entity_center(&self.current, player) {
+                            self.effects.sparks(pos, RED, 16);
+                        }
+                        self.effects.hurt_flash = 0.7;
+                        self.trigger_screen_shake(ScreenShakeEvent::PlayerDied);
+                        self.persist(Text::SaveReasonDeath);
                     }
-                    self.trigger_screen_shake(ScreenShakeEvent::LevelChanged);
-                    self.persist(Text::SaveReasonProgress);
-                }
-                GameEvent::PlayerDied { player } => {
-                    if let Some(pos) = entity_center(&self.current, player) {
-                        self.effects.sparks(pos, RED, 16);
+                    GameEvent::Victory { player } => {
+                        if let Some(pos) = entity_center(&self.current, player) {
+                            self.effects.sparks(pos, GOLD, 24);
+                        }
+                        self.effects.victory_flash = 1.2;
+                        self.trigger_screen_shake(ScreenShakeEvent::Victory);
                     }
-                    self.effects.hurt_flash = 0.7;
-                    self.trigger_screen_shake(ScreenShakeEvent::PlayerDied);
-                    self.persist(Text::SaveReasonDeath);
-                }
-                GameEvent::Victory { player } => {
-                    if let Some(pos) = entity_center(&self.current, player) {
-                        self.effects.sparks(pos, GOLD, 24);
+                    GameEvent::AttributeAllocated { player, attribute } => {
+                        if let Some(pos) = entity_center(&self.current, player) {
+                            self.messages.spawn_floating(
+                                format!("+{}", self.i18n.attribute(attribute)),
+                                FloatingKind::Event,
+                                Some(player),
+                                pos,
+                                0.9,
+                            );
+                        }
+                        self.persist(Text::SaveReasonAttribute);
                     }
-                    self.effects.victory_flash = 1.2;
-                    self.trigger_screen_shake(ScreenShakeEvent::Victory);
-                }
-                GameEvent::AttributeAllocated { player, attribute } => {
-                    if let Some(pos) = entity_center(&self.current, player) {
-                        self.messages.spawn_floating(
-                            format!("+{}", self.i18n.attribute(attribute)),
-                            FloatingKind::Event,
-                            Some(player),
-                            pos,
-                            0.9,
-                        );
+                    GameEvent::PhaseRestarted { .. } => {
+                        self.camera.reset();
+                        self.effects.clear();
+                        self.messages.clear();
                     }
-                    self.persist(Text::SaveReasonAttribute);
-                }
-                GameEvent::PhaseRestarted { .. } => {
-                    self.camera.reset();
-                    self.effects.clear();
-                    self.messages.clear();
-                }
-                GameEvent::SaveRequested => self.persist(Text::SaveReasonProgress),
+                    GameEvent::SaveRequested => self.persist(Text::SaveReasonProgress),
+                    GameEvent::ItemPicked { .. } | GameEvent::ItemDropped { .. } => {}
+                },
             }
         }
     }
@@ -1299,6 +1341,69 @@ impl GameSession {
                     format!("{}: {err}", self.i18n.t(Text::SaveFailed)),
                     SAVE_TOAST_TIME,
                 ));
+            }
+        }
+    }
+
+    fn interactable_pickup_prompt(&self) -> Option<String> {
+        let player = self.world.store().player(0)?;
+        if !player.health.is_alive() {
+            return None;
+        }
+        let p = player.rect();
+        let mut best: Option<(i64, &str)> = None;
+        for e in self.world.store().iter() {
+            let Some(item) = e.item().copied() else {
+                continue;
+            };
+            if !matches!(
+                item.pickup().mode,
+                enzo_core::entities::item::ItemPickupMode::Interact
+            ) {
+                continue;
+            }
+            let rect = e.rect();
+            if !p.overlaps(rect) {
+                continue;
+            }
+            let dx = (rect.center().x - p.center().x) as i64;
+            let dy = (rect.center().y - p.center().y) as i64;
+            let d2 = dx * dx + dy * dy;
+            if best.map(|(bd, _)| d2 < bd).unwrap_or(true) {
+                best = Some((d2, item.kind.display_name()));
+            }
+        }
+        let (_, name) = best?;
+        let key = self
+            .input
+            .bindings
+            .primary_key_label(enzo_core::input::InputAction::Interact);
+        Some(format!("Press {key} to pick up {name}"))
+    }
+
+    fn update_pickup_prompt(&mut self) {
+        let prompt = if self.paused {
+            None
+        } else {
+            self.interactable_pickup_prompt()
+        };
+        match prompt {
+            Some(text) if self.pickup_prompt_text.as_deref() == Some(text.as_str()) => {}
+            Some(text) => {
+                if let Some(id) = self.pickup_prompt_id.take() {
+                    self.messages.dismiss_flash(id);
+                }
+                let id = self
+                    .messages
+                    .spawn_flash("Pickup", text.clone(), Vec::new(), false, 0.0);
+                self.pickup_prompt_id = Some(id);
+                self.pickup_prompt_text = Some(text);
+            }
+            None => {
+                if let Some(id) = self.pickup_prompt_id.take() {
+                    self.messages.dismiss_flash(id);
+                }
+                self.pickup_prompt_text = None;
             }
         }
     }
