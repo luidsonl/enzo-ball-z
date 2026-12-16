@@ -47,6 +47,8 @@
   display: flex;
   gap: 8px;
   align-items: flex-start;
+  justify-content: flex-end;
+  margin-left: auto;
 }
 .dom-hud-btn,
 .dom-hud-menu-btn {
@@ -505,4 +507,16 @@
   word-break: break-word;
   font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color: #e8ecff;
+}
+
+/* Mobile HUD menu collapse toggle */
+.dom-hud-toggle-btn {
+  min-width: 34px;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+@media (pointer: fine) and (min-width: 900px) {
+  .dom-hud-toggle-btn {
+    display: none;
+  }
 }

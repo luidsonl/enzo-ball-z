@@ -10,15 +10,27 @@ defineProps({
   fullscreenLabel: { type: String, default: "Fullscreen" },
   menuLabel: { type: String, default: "Menu" },
   settings: { type: Object, default: () => ({}) },
+  collapsed: { type: Boolean, default: false },
 });
-defineEmits(["toggle-panel", "toggle-fullscreen", "open-menu"]);
+defineEmits(["toggle-panel", "toggle-fullscreen", "open-menu", "toggle-collapse"]);
 </script>
 
 <template>
   <div class="dom-hud-top">
     <HudTopBars :player="player" :labels="labels" />
 
-    <div class="dom-hud-tabs">
+    <div class="dom-hud-toggle-wrap" style="pointer-events: auto">
+      <button
+        type="button"
+        class="dom-hud-btn dom-hud-toggle-btn"
+        :title="collapsed ? 'Show HUD buttons' : 'Hide HUD buttons'"
+        :aria-label="collapsed ? 'Show HUD buttons' : 'Hide HUD buttons'"
+        :aria-pressed="collapsed ? 'true' : 'false'"
+        @click.prevent.stop="$emit('toggle-collapse')"
+      >{{ collapsed ? '▾' : '▴' }}</button>
+    </div>
+
+    <div v-if="!collapsed" class="dom-hud-tabs">
       <button
         v-for="[id, label, blink] in tabs"
         :key="id"
@@ -31,6 +43,7 @@ defineEmits(["toggle-panel", "toggle-fullscreen", "open-menu"]);
 
     <div class="dom-hud-actions" style="pointer-events: auto">
       <button
+        v-if="!collapsed"
         type="button"
         class="dom-hud-btn dom-hud-fullscreen-btn"
         :data-lang="settings?.language || 'en'"

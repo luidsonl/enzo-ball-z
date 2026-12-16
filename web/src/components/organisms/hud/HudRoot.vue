@@ -19,6 +19,11 @@ const props = defineProps({
 const openPanel = ref(null); // status | equipment | skills | customize | debug | null
 const selectedSkillSlot = ref(0);
 const fullscreen = ref(false);
+const hudButtonsCollapsed = ref(
+  typeof window !== "undefined" && window.matchMedia
+    ? window.matchMedia("(pointer: coarse), (max-width: 899px)").matches
+    : false
+);
 
 const state = computed(() => props.state);
 const showHud = computed(() => state.value?.scene === "game");
@@ -174,9 +179,11 @@ function sandboxSelectBlock(blockCode, mode) {
         :fullscreen-label="fullscreenLabel()"
         :menu-label="labels.menu || 'Menu'"
         :settings="state.settings || {}"
+        :collapsed="hudButtonsCollapsed"
         @toggle-panel="togglePanel"
         @toggle-fullscreen="toggleFullscreen"
         @open-menu="act(UiAction.HudOpenMenu)"
+        @toggle-collapse="hudButtonsCollapsed = !hudButtonsCollapsed"
       />
 
       <HudActionBar
