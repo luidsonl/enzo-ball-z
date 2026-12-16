@@ -5,11 +5,39 @@
   --ui-text: #e8e8ff;
   --dom-ui-scale: 1;
 
+  /* Font family */
   --ui-font-family: "Silkscreen", system-ui, sans-serif;
-  --ui-font-size: 10px;
-  --ui-line-height: 1.4;
-  --ui-font-weight: 400;
-  --ui-title-size: 42px;
-  --ui-title-weight: 700;
-  --ui-title-accent-size: 26px;
+
+  /* Base */
+  --ui-font-size-base: 10px;
+  --ui-font-weight-base: 400;
+  --ui-line-height-base: 1.4;
+
+  /* Main menu title */
+  --ui-font-size-title: 28px;
+  --ui-font-weight-title: 700;
+  --ui-font-size-title-accent: 10px;
+  --ui-font-weight-title-accent: 400;
+
+  /* Menus (main/options/saves/character editor) */
+  --ui-font-size-menu: 11px;
+  --ui-font-weight-menu: 200;
+  --ui-font-size-menu-title: 14px;
+  --ui-font-weight-menu-title: 700;
+  --ui-font-size-menu-subtitle: 10px;
+  --ui-font-weight-menu-subtitle: 400;
+
+  /* Buttons */
+  --ui-font-size-button: 11px;
+  --ui-font-weight-button: 400;
+  --ui-font-size-button-small: 10px;
+  --ui-font-weight-button-small: 500;
+
+  /* HUD / in-game menus */
+  --ui-font-size-hud: 11px;
+  --ui-font-weight-hud: 200;
+  --ui-font-size-hud-title: 12px;
+  --ui-font-weight-hud-title: 600;
+  --ui-font-size-hud-label: 10px;
+  --ui-font-weight-hud-label: 400;
 }

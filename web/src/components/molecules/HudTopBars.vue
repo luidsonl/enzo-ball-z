@@ -12,7 +12,7 @@ defineProps({
     <ProgressBar variant="hp" :value="player.health" :max="player.max_health">
       <template #label>
         HP {{ Math.ceil(player.health) }}/{{ Math.ceil(player.max_health) }}
-        <span v-if="player.sigma_mode" style="margin-left:8px; color:#ffd966; font-weight:700">{{ labels.sigma_mode || 'Sigma' }}</span>
+        <span v-if="player.sigma_mode" style="margin-left:8px; color:#ffd966; font-weight: var(--ui-font-weight-hud-title)">{{ labels.sigma_mode || 'Sigma' }}</span>
       </template>
     </ProgressBar>
     <ProgressBar variant="aura" :value="player.aura" :max="player.max_aura">

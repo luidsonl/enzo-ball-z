@@ -96,7 +96,9 @@
   border: 1px solid rgba(94, 242, 255, 0.28);
   background: rgba(20, 22, 42, 0.55);
   color: rgba(232, 236, 255, 0.75);
-  font: 500 13px/1 var(--ui-font-family);
+  font-size: var(--ui-font-size-button);
+  font-weight: var(--ui-font-weight-button);
+  line-height: 1;
   cursor: pointer;
   z-index: 2;
   padding: 0;
@@ -137,13 +139,13 @@
 .dom-help-section h4 {
   margin: 0 0 6px;
   color: #5ef2ff;
-  font-size: 14px;
+  font-size: var(--ui-font-size-menu);
 }
 .dom-help-list {
   margin: 0;
   padding-left: 18px;
   color: #dfe6ff;
-  font-size: 13px;
+  font-size: var(--ui-font-size-menu);
 }
 .dom-help-list li { margin: 4px 0; }
 .dom-controls-grid {
@@ -161,7 +163,7 @@
   border-radius: 8px;
   background: rgba(20, 22, 42, 0.55);
 }
-.dom-control-label { font-size: 13px; color: #e8ecff; }
+.dom-control-label { font-size: var(--ui-font-size-menu); color: #e8ecff; }
 .dom-control-keys { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
 .dom-keycap {
   display: inline-block;
@@ -219,7 +221,7 @@
   border: 1px solid rgba(255,255,255,0.18);
   border-radius: 6px;
   padding: 4px 6px;
-  font-size: 12px;
+  font-size: var(--ui-font-size-menu-subtitle);
 }
 
 /* Character editor preview layout */
@@ -249,7 +251,7 @@
 
 .dom-customize-preview-name {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--ui-font-size-menu-subtitle);
 }
 
 .dom-customize-editor {
@@ -273,16 +275,16 @@
 /* Main menu title */
 .main-title {
   text-align: center;
-  font-size: var(--ui-title-size);
-  font-weight: var(--ui-title-weight);
+  font-size: var(--ui-font-size-title);
+  font-weight: var(--ui-font-weight-title);
   color: #f6c445;
   margin: 6px 0 18px;
   letter-spacing: 1px;
   line-height: 1.1;
 }
 .main-title-67 {
-  font-size: var(--ui-title-accent-size);
-  font-weight: 400;
+  font-size: var(--ui-font-size-title-accent);
+  font-weight: var(--ui-font-weight-title-accent);
   vertical-align: super;
   margin-left: 4px;
   opacity: 0.95;

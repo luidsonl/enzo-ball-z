@@ -1,3 +1,8 @@
+.dom-hud-root {
+  font-size: var(--ui-font-size-hud);
+  font-weight: var(--ui-font-weight-hud);
+}
+
 .dom-hud-bar {
   position: absolute;
   top: max(8px, env(safe-area-inset-top));
@@ -8,7 +13,7 @@
   border-radius: 10px;
   background: rgba(10, 12, 20, 0.45);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  font-size: 12px;
+  font-size: var(--ui-font-size-hud-label);
 }
 
 .dom-hud-top {
@@ -32,7 +37,7 @@
   min-width: min(56vw, 320px);
 }
 .dom-hud-bar-row { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
-.dom-hud-bar-label { font-size: 11px; color: #e8ecff; white-space: nowrap; }
+.dom-hud-bar-label { font-size: var(--ui-font-size-hud-label); color: #e8ecff; white-space: nowrap; }
 .dom-hud-track { height: 8px; background: rgba(255, 255, 255, 0.12); border-radius: 999px; overflow: hidden; min-width: 80px; }
 .dom-hud-fill { height: 100%; background: #5ef2ff; }
 .dom-hud-track.hp .dom-hud-fill { background: #ff8a80; }
@@ -72,7 +77,9 @@
   color: #e8ecff;
   border-radius: 999px;
   padding: 6px 10px;
-  font: 12px/1.1 var(--ui-font-family);
+  font-size: var(--ui-font-size-hud);
+  font-weight: var(--ui-font-weight-hud);
+  line-height: 1.1;
   cursor: pointer;
 }
 .dom-hud-tab.active,
@@ -189,7 +196,7 @@
 .dom-skill-row.equipped { border-color: rgba(94, 242, 255, 0.35); }
 .dom-skill-info { min-width: 0; }
 .dom-skill-name { color: #fff; font-weight: 600; }
-.dom-skill-meta { font-size: 12px; margin-top: 2px; word-break: break-word; }
+.dom-skill-meta { font-size: var(--ui-font-size-hud-label); margin-top: 2px; word-break: break-word; }
 .dom-skill-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
 .dom-action-slot .slot-skill {
@@ -224,14 +231,14 @@
   justify-content: center;
   gap: 1px;
   padding: 2px;
-  font-size: 10px;
+  font-size: var(--ui-font-size-hud-label);
   overflow: hidden;
 }
 .dom-action-slot.active { border-color: #5ef2ff; box-shadow: 0 0 0 1px rgba(94, 242, 255, 0.35) inset; }
 .dom-action-slot.locked { opacity: 0.55; }
 .dom-action-slot.cooldown { filter: saturate(0.7); }
-.slot-num { color: #f6c445; font-size: 9px; line-height: 1; max-width: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 0 auto; }
-.slot-cd { position: absolute; right: 4px; bottom: 3px; font-size: 9px; color: #fff; }
+.slot-num { color: #f6c445; font-size: var(--ui-font-size-hud-label); line-height: 1; max-width: 46px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 0 0 auto; }
+.slot-cd { position: absolute; right: 4px; bottom: 3px; font-size: var(--ui-font-size-hud-label); color: #fff; }
 
 .dom-game-toast {
   position: absolute;
@@ -243,7 +250,7 @@
   border-radius: 10px;
   padding: 6px 10px;
   color: #fff;
-  font-size: 13px;
+  font-size: var(--ui-font-size-hud);
   pointer-events: none;
 }
 
@@ -337,7 +344,8 @@
   display: block;
 }
 .dom-debug-remove-icon {
-  font-size: 22px;
+  font-size: var(--ui-font-size-hud-display);
+  font-weight: var(--ui-font-weight-hud-display);
   font-weight: 700;
   line-height: 1;
   color: #ffb0b0;
@@ -353,7 +361,7 @@
   font-weight: 700;
 }
 .dom-debug-slot-name {
-  font-size: 10px;
+  font-size: var(--ui-font-size-hud-label);
   line-height: 1.15;
   text-align: center;
   max-width: 100%;
@@ -467,7 +475,9 @@
   border: 1px solid rgba(255, 210, 90, 0.7);
   background: rgba(255, 210, 90, 0.12);
   color: #ffd772;
-  font: 600 11px/1 var(--ui-font-family);
+  font-size: var(--ui-font-size-hud-label);
+  font-weight: var(--ui-font-weight-hud-title);
+  line-height: 1;
   cursor: pointer;
 }
 .dom-calc-btn:hover,
@@ -484,7 +494,7 @@
   background: rgba(255, 210, 90, 0.06);
 }
 .dom-calc-title {
-  font-size: 12px;
+  font-size: var(--ui-font-size-hud-label);
   font-weight: 700;
   color: #ffd772;
   margin-bottom: 6px;

@@ -89,7 +89,7 @@ function swatchColor(field) {
 
       <template v-for="section in CUSTOM_SECTIONS" :key="section.titleKey">
         <template v-if="section.fields.length">
-          <div class="dom-list-row" style="margin-top:8px; opacity:0.9; font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em">{{ sectionTitle(section) }}</div>
+          <div class="dom-list-row" style="margin-top:8px; opacity:0.9; font-weight: var(--ui-font-weight-menu-title); font-size: var(--ui-font-size-menu-subtitle); text-transform:uppercase; letter-spacing:.04em">{{ sectionTitle(section) }}</div>
           <div v-for="field in section.fields" :key="field.code" class="dom-list-row" style="align-items:center; gap:8px;">
             <span class="dom-list-key">{{ fieldLabel(field, section.titleKey) }}</span>
             <span v-if="swatchColor(field)" :style="{ width:'18px', height:'18px', borderRadius:'50%', background: swatchColor(field), border:'2px solid rgba(255,255,255,.25)', flex:'0 0 auto' }"></span>

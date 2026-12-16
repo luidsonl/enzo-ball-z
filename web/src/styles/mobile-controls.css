@@ -76,14 +76,14 @@
 }
 
 .ui-label__slot-num {
-  font-size: 11px;
+  font-size: var(--ui-font-size-button-small);
   font-weight: 800;
   color: #f6c445;
   line-height: 1;
 }
 
 .ui-label__skill-name {
-  font-size: 9px;
+  font-size: var(--ui-font-size-hud-label);
   font-weight: 700;
   line-height: 1.05;
   color: #e8ecff;
@@ -94,7 +94,7 @@
 }
 
 .ui-btn--slot.has-skill .ui-label__slot-num {
-  font-size: 10px;
+  font-size: var(--ui-font-size-hud-label);
 }
 
 .ui-btn--slot.slot-active {
@@ -109,7 +109,7 @@
   position: absolute;
   right: 4px;
   bottom: 3px;
-  font-size: 9px;
+  font-size: var(--ui-font-size-hud-label);
   color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
   pointer-events: none;

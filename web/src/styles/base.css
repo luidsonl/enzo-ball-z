@@ -7,7 +7,9 @@ html, body, #dom-ui, button, input, select, textarea, .dom-btn, .ui-btn, .ui-men
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  font: var(--ui-font-weight) var(--ui-font-size) / var(--ui-line-height) var(--ui-font-family);
+  font-size: var(--ui-font-size-base);
+  font-weight: var(--ui-font-weight-base);
+  line-height: var(--ui-line-height-base);
   color: var(--ui-text);
   user-select: none;
   -webkit-user-select: none;
@@ -41,7 +43,7 @@ html, body, #dom-ui, button, input, select, textarea, .dom-btn, .ui-btn, .ui-men
 .dom-btn.secondary { background: rgba(52, 58, 92, 0.95); }
 .dom-btn.danger { background: rgba(140, 52, 52, 0.95); border-color: rgba(255, 128, 116, 0.5); }
 .dom-btn.selected { outline: 2px solid #f6c445; }
-.dom-btn.small { padding: 6px 10px; font-size: 13px; }
+.dom-btn.small { padding: 6px 10px; font-size: var(--ui-font-size-button-small); font-weight: var(--ui-font-weight-button-small); }
 
 .dom-title {
   margin: 0 0 8px;
@@ -61,6 +63,6 @@ html, body, #dom-ui, button, input, select, textarea, .dom-btn, .ui-btn, .ui-men
 
 .dom-subtitle,
 .dom-slot-meta,
-.dom-option-label { font-size: 14px; }
+.dom-option-label { font-size: var(--ui-font-size-menu-subtitle); }
 
 .muted { opacity: 0.75; }
