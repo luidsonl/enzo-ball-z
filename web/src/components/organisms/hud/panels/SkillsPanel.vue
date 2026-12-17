@@ -28,7 +28,9 @@ const detailSkill = ref(null);
 const openSkillCalc = ref(null);
 
 const visibleCatalogSkills = computed(() =>
-  (props.player?.catalog || []).filter((entry) => entry && entry.available)
+  (props.player?.catalog || []).filter(
+    (entry) => entry && entry.available && (entry.effective_level ?? 0) > 0
+  )
 );
 
 function skillMeta(entry) {
@@ -149,7 +151,7 @@ defineExpose({ closeSkillDetails, hasDetailOpen: () => !!detailSkill.value });
         <p class="muted" style="margin:0 0 10px 0; white-space:pre-wrap">{{ detailSkill.description || '' }}</p>
         <div class="dom-status-grid">
           <div class="dom-status-row"><span class="dom-status-key">{{ labels.skill_level || 'Level' }}</span><span class="dom-status-val">{{ detailSkill.effective_level ?? 0 }}</span></div>
-          <div class="dom-status-row"><span class="dom-status-key">{{ labels.skill_tier || 'Active tier' }}</span><span class="dom-status-val">{{ detailSkill.active_tier != null ? detailSkill.active_tier : '—' }}</span></div>
+          <div v-if="detailSkill.active_tier != null && detailSkill.active_tier !== 0" class="dom-status-row"><span class="dom-status-key">{{ labels.skill_tier || 'Active tier' }}</span><span class="dom-status-val">{{ detailSkill.active_tier }}</span></div>
 
           <div class="dom-status-row dom-status-row--calc">
             <span class="dom-status-key">{{ labels.skill_damage || 'Damage' }}</span>

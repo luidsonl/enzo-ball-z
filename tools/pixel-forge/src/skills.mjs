@@ -241,6 +241,34 @@ function iconShoutScreamProfile() {
   return c;
 }
 
+function iconFlyWings() {
+  // Pair of wings (fly skill)
+  const c = new Canvas(32, 32);
+  c.rect(0, 0, 32, 32, P.outline);
+  c.rect(1, 1, 30, 30, '#4aa7e8');
+  c.rect(2, 2, 28, 3, '#ffffff55');
+  const wing = '#f3fbff';
+  const wing2 = '#d7efff';
+  const edge = '#9fd0ff';
+  // left wing
+  c.rect(4, 13, 4, 3, edge); c.rect(5, 10, 4, 3, edge); c.rect(7, 8, 4, 3, edge);
+  c.rect(5, 14, 3, 2, wing); c.rect(6, 11, 4, 3, wing); c.rect(8, 9, 4, 3, wing);
+  c.rect(9, 12, 4, 4, wing2); c.rect(11, 14, 3, 4, wing2);
+  // right wing
+  c.rect(24, 13, 4, 3, edge); c.rect(23, 10, 4, 3, edge); c.rect(21, 8, 4, 3, edge);
+  c.rect(24, 14, 3, 2, wing); c.rect(22, 11, 4, 3, wing); c.rect(20, 9, 4, 3, wing);
+  c.rect(19, 12, 4, 4, wing2); c.rect(18, 14, 3, 4, wing2);
+  // center/body
+  c.rect(14, 9, 4, 12, '#ffe08a');
+  c.rect(15, 10, 2, 10, '#fff3bf');
+  c.rect(14, 8, 4, 2, '#ffd36a');
+  c.rect(15, 20, 2, 2, '#e0b85a');
+  // sparkles
+  c.rect(6, 20, 1, 1, '#ffffffcc'); c.rect(25, 20, 1, 1, '#ffffffcc');
+  c.rect(16, 5, 1, 1, '#ffffffcc');
+  return c;
+}
+
 function iconKickBoot() {
   // Foot wearing a boot (kicking to the right)
   const c = new Canvas(32, 32);
@@ -284,6 +312,7 @@ function iconKickBoot() {
 function skillIcon(skillId, hint) {
   if (skillId === 'Jump') return iconJump();
   if (skillId === 'Dash') return iconDash();
+  if (skillId === 'Fly') return iconFlyWings();
   if (skillId === 'Melee') return iconMeleePunch();
   if (skillId === 'Mogging') return iconMoggingMoai();
   if (skillId === 'Shout') return iconShoutScreamProfile();
