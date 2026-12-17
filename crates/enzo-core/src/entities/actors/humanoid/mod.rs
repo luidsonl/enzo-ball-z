@@ -13,8 +13,7 @@ use crate::entities::base::attributes::{Attributes, Stats};
 use crate::entities::base::components::{Health, TeamId};
 use crate::entities::base::controller::Controller;
 use crate::entities::base::entity::EntityKind;
-use crate::entities::base::equipment::{EquipSlot, Equipment, EquippedItem};
-use crate::entities::item::ItemKind;
+use crate::entities::base::equipment::{EquipSlot, Equipment};
 use crate::entities::spec::EntitySpec;
 
 /// Configuration for a playable humanoid character spec.
@@ -74,16 +73,8 @@ impl EntitySpec {
         config: PlayableHumanoidConfig,
     ) -> Self {
         let stats = Stats::player(config.attributes);
-        let mut equipped = [None; EquipSlot::COUNT];
-        let headphone = ItemKind::Headphone.data();
-        if let Some(slot) = headphone.slot() {
-            equipped[slot.index()] = Some(EquippedItem {
-                slot,
-                kind: headphone.kind,
-                equipment: headphone.equipment,
-            });
-        }
-        let equipment = Equipment::from_equipped(&equipped);
+        let equipped = [None; EquipSlot::COUNT];
+        let equipment = Equipment::NONE;
         Self {
             kind: EntityKind::Player(PlayerData::new(
                 player_id,
@@ -138,9 +129,7 @@ mod tests {
             Vec2::ZERO,
             PlayableHumanoidConfig::new(PlayableCharacter::Enzo, Vec2::new(28.0, 54.4)),
         );
-        let equipped = spec.equipped[EquipSlot::Head.index()].expect("default headphone");
-        assert_eq!(equipped.kind, ItemKind::Headphone);
-        assert_eq!(equipped.slot, EquipSlot::Head);
-        assert_eq!(spec.equipment.modifiers.get(AttributeId::SCREAMING), 1);
+        assert!(spec.equipped[EquipSlot::Head.index()].is_none());
+        assert_eq!(spec.equipment.modifiers.get(AttributeId::SCREAMING), 0);
     }
 }

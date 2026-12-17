@@ -63,6 +63,12 @@ pub enum GameEvent {
         item: crate::entities::item::ItemKind,
         unlocked_skills: Vec<SkillId>,
     },
+    ItemEquipped {
+        player: EntityId,
+        item: crate::entities::item::ItemKind,
+        unlocked_skills: Vec<SkillId>,
+        locked_skills: Vec<SkillId>,
+    },
     ItemDropped {
         player: EntityId,
         item: crate::entities::item::ItemKind,

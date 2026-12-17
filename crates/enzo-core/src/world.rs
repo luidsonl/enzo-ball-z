@@ -122,7 +122,54 @@ impl World {
             .store
             .player_entity_id(player_id)
             .ok_or(EquipError::NotEquippable)?;
-        self.store.equip(entity_id, item)
+        let before_available: Vec<crate::skills::SkillId> = {
+            let entity = self.store.get(entity_id).ok_or(EquipError::NotEquippable)?;
+            let ctx = entity.skill_context();
+            crate::skills::SkillId::ALL
+                .iter()
+                .copied()
+                .filter(|skill| skill.availability(ctx).is_ok())
+                .collect()
+        };
+        self.store.equip(entity_id, item)?;
+        if let Some(entity) = self.store.get_mut(entity_id) {
+            let after_ctx = entity.skill_context();
+            let unlocked: Vec<crate::skills::SkillId> = crate::skills::SkillId::ALL
+                .iter()
+                .copied()
+                .filter(|skill| {
+                    skill.availability(after_ctx).is_ok() && !before_available.contains(skill)
+                })
+                .collect();
+            let locked: Vec<crate::skills::SkillId> = entity
+                .skills
+                .loadout
+                .clear_unavailable(after_ctx)
+                .into_iter()
+                .map(|(_, skill)| skill)
+                .collect();
+            for skill in &unlocked {
+                if entity.skills.loadout.contains(*skill) {
+                    continue;
+                }
+                if let Some(slot) = crate::input::ActionSlot::ALL
+                    .iter()
+                    .copied()
+                    .find(|slot| entity.skills.loadout.get(*slot).is_none())
+                {
+                    entity.skills.loadout.assign(slot, *skill);
+                }
+            }
+            if !unlocked.is_empty() || !locked.is_empty() {
+                self.pending_events.push(GameEvent::ItemEquipped {
+                    player: entity_id,
+                    item: item.kind,
+                    unlocked_skills: unlocked,
+                    locked_skills: locked,
+                });
+            }
+        }
+        Ok(())
     }
 
     /// Unequips a slot and drops the item into the world (inventory removed).
@@ -1433,33 +1480,12 @@ mod tests {
                 },
             )
             .unwrap();
-        world
-            .apply_loadout(
-                0,
-                LoadoutRequest::Assign {
-                    slot: ActionSlot::Slot4,
-                    skill: SkillId::Shout,
-                },
-            )
-            .unwrap();
-        // Mogging requires skill level 1 (granted by 67 items).
+        // Mogging requires skill level 1 (granted by 67 items). Equipping auto-assigns
+        // the newly unlocked skill to the first empty slot.
         world.equip(0, &ItemKind::Cap67.data()).unwrap();
-        let change = world
-            .apply_loadout(
-                0,
-                LoadoutRequest::Assign {
-                    slot: ActionSlot::Slot4,
-                    skill: SkillId::Mogging,
-                },
-            )
-            .unwrap();
-        assert!(matches!(change, LoadoutChange::Assigned { .. }));
         let entity = world.store().player(0).unwrap();
-        assert_eq!(
-            entity.skills.loadout.slot_of(SkillId::Mogging),
-            Some(ActionSlot::Slot4)
-        );
-        assert!(!entity.skills.loadout.contains(SkillId::Shout));
+        assert!(entity.skills.loadout.contains(SkillId::Mogging));
+        let mog_slot = entity.skills.loadout.slot_of(SkillId::Mogging).unwrap();
 
         // Swapping two equipped available skills still works.
         let change = world
@@ -1474,13 +1500,10 @@ mod tests {
         assert!(matches!(change, LoadoutChange::Swapped { .. }));
         let entity = world.store().player(0).unwrap();
         assert_eq!(
-            entity.skills.loadout.slot_of(SkillId::Mogging),
-            Some(ActionSlot::Slot1)
+            entity.skills.loadout.get(ActionSlot::Slot1),
+            Some(SkillId::Mogging)
         );
-        assert_eq!(
-            entity.skills.loadout.slot_of(SkillId::Jump),
-            Some(ActionSlot::Slot4)
-        );
+        assert_eq!(entity.skills.loadout.get(mog_slot), Some(SkillId::Jump));
     }
 
     #[test]

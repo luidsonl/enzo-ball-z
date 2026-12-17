@@ -1132,6 +1132,12 @@ impl GameSession {
                     player,
                     item,
                     unlocked_skills,
+                }
+                | GameEvent::ItemEquipped {
+                    player,
+                    item,
+                    unlocked_skills,
+                    ..
                 } => {
                     let name = self.i18n.item(*item);
                     let unlocked_names: Vec<String> = unlocked_skills
@@ -1331,7 +1337,9 @@ impl GameSession {
                         self.messages.clear();
                     }
                     GameEvent::SaveRequested => self.persist(Text::SaveReasonProgress),
-                    GameEvent::ItemPicked { .. } | GameEvent::ItemDropped { .. } => {}
+                    GameEvent::ItemPicked { .. }
+                    | GameEvent::ItemEquipped { .. }
+                    | GameEvent::ItemDropped { .. } => {}
                 },
             }
         }
