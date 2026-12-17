@@ -33,6 +33,5 @@ pub mod visual {
     pub const HIDES_HAIR: bool = false;
     pub const ICON: &str = "assets/items/flying_cape/icon.png";
     pub const WORLD_SPRITE: &str = "assets/items/flying_cape/world.png";
-    pub const EQUIPPED_SPRITE: &str = "assets/items/flying_cape/equipped.png";
     pub const GRANTS_SKILL: &str = "fly";
 }

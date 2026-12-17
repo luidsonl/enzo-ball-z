@@ -31,5 +31,4 @@ pub mod visual {
     pub const VISUAL_SLOT: &str = "torso";
     pub const ICON: &str = "assets/items/shirt_67/icon.png";
     pub const WORLD_SPRITE: &str = "assets/items/shirt_67/world.png";
-    pub const EQUIPPED_SPRITE: &str = "assets/items/shirt_67/equipped.png";
 }

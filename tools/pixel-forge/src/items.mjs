@@ -569,6 +569,62 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
   return scaleCanvas(src, fw, fh);
 }
 
+
+function iconFromHumanoidOverlay(overlay, bg) {
+  const rigPath = join(ROOT, 'assets/entities/enzo/rig.json');
+  let frameW = 64, frameH = 64, srcX = 0, srcY = 0;
+  if (existsSync(rigPath)) {
+    const rig = JSON.parse(readFileSync(rigPath, 'utf8'));
+    const atlas = rig.atlas || {};
+    const states = rig.states || atlas.states || {};
+    const idle = states.idle || {};
+    const frame = (idle.frames || [])[0] || {};
+    frameW = idle.frameW || 64;
+    frameH = idle.frameH || 64;
+    srcX = frame.x ?? 0;
+    srcY = frame.y ?? 0;
+  }
+  // No background; use the standing overlay frame at humanoid-sprite scale.
+  const c = new Canvas(32, 32);
+  // Find visible bounds so the item fills the icon.
+  let minX = frameW, minY = frameH, maxX = -1, maxY = -1;
+  for (let yy = 0; yy < frameH; yy++) {
+    for (let xx = 0; xx < frameW; xx++) {
+      const sx = srcX + xx;
+      const sy = srcY + yy;
+      if (sx < 0 || sy < 0 || sx >= overlay.w || sy >= overlay.h) continue;
+      const a = overlay.data[(sy * overlay.w + sx) * 4 + 3];
+      if (!a) continue;
+      if (xx < minX) minX = xx; if (xx > maxX) maxX = xx;
+      if (yy < minY) minY = yy; if (yy > maxY) maxY = yy;
+    }
+  }
+  if (maxX < minX) return c;
+  const bw = maxX - minX + 1;
+  const bh = maxY - minY + 1;
+  const scale = Math.min(30 / bw, 30 / bh);
+  const outW = bw * scale;
+  const outH = bh * scale;
+  const ox = Math.floor((32 - outW) / 2 - minX * scale);
+  const oy = Math.floor((32 - outH) / 2 - minY * scale);
+  for (let yy = minY; yy <= maxY; yy++) {
+    for (let xx = minX; xx <= maxX; xx++) {
+      const sx = srcX + xx;
+      const sy = srcY + yy;
+      const i = (sy * overlay.w + sx) * 4;
+      const a = overlay.data[i + 3];
+      if (!a) continue;
+      const dx = ox + Math.floor(xx * scale);
+      const dy = oy + Math.floor(yy * scale);
+      const s = Math.max(1, Math.round(scale));
+      for (let py = 0; py < s; py++) for (let px = 0; px < s; px++) {
+        const tx = dx + px, ty = dy + py;
+        if (tx >= 0 && tx < 32 && ty >= 0 && ty < 32) c.set(tx, ty, [overlay.data[i], overlay.data[i + 1], overlay.data[i + 2], a]);
+      }
+    }
+  }
+  return c;
+}
 export function buildItemAssets(opts = {}) {
   const force = opts.force ?? false;
   const stats = opts.stats ?? createStats();
@@ -580,40 +636,7 @@ export function buildItemAssets(opts = {}) {
     const hint = VISUAL_HINTS[item.id] || { bg: '#444', fg: '#ddd', world: 'box', equipped: 'box', layer: null };
     const visual = item.visual || {};
     const dir = join(ROOT, 'assets/items', item.id);
-    for (const slot of ['icon', 'world', 'equipped']) {
-      const rel = visual[slot] || `assets/items/${item.id}/${slot}.png`;
-      files.push(rel);
-      outputs.push(join(ROOT, rel));
-    }
-    if (hint.layer || item.slot) {
-      const layerRel = `assets/items/${item.id}/layers/humanoid_overlay.png`;
-      files.push(layerRel);
-      outputs.push(join(ROOT, layerRel));
-    }
-    outputs.push(join(dir, 'manifest.json'));
-  }
-  const fp = fingerprint([
-    { kind: 'file', path: CORE_ITEMS_PATH },
-    { kind: 'files', paths: [
-      join(ROOT, 'tools/pixel-forge/src/items.mjs'),
-      join(ROOT, 'tools/pixel-forge/src/entities.mjs'),
-      join(ROOT, 'tools/pixel-forge/src/entities/humanoid.mjs'),
-      join(ROOT, 'tools/pixel-forge/src/palette.mjs'),
-      join(ROOT, 'tools/pixel-forge/src/png.mjs'),
-    ]},
-  ]);
-  if (scopeCached(cache, 'items', fp, outputs, force)) {
-    stats.skippedScopes += 1;
-    if (!opts.cache) saveCache(cache);
-    return files;
-  }
-
-  for (const item of contract.items || []) {
-    const hint = VISUAL_HINTS[item.id] || { bg: '#444', fg: '#ddd', world: 'box', equipped: 'box', layer: null };
-    const visual = item.visual || {};
-    const dir = join(ROOT, 'assets/items', item.id);
     mkdirSync(join(dir, 'layers'), { recursive: true });
-    // Headphone/cape use neutral base so runtime detail-color tint applies correctly.
     const neutralTint = (item.id === 'headphone' || item.id === 'flying_cape');
     const equipFg = neutralTint
       ? (item.id === 'flying_cape' ? '#8a8a8a' : '#d8d8d8')
@@ -622,17 +645,8 @@ export function buildItemAssets(opts = {}) {
       ? (item.id === 'flying_cape' ? '#6a6a6a' : '#f2f2f2')
       : (hint.accent || null);
 
-    const assets = [
-      ['icon', icon(hint.bg, hint.fg, hint.accent || null, hint.world)],
-      ['world', worldSprite(hint.world, hint.fg, hint.accent || null)],
-      ['equipped', equippedSprite(hint.equipped || hint.world, equipFg, equipAccent)],
-    ];
-    for (const [slot, canvas] of assets) {
-      const rel = visual[slot] || `assets/items/${item.id}/${slot}.png`;
-      const abs = join(ROOT, rel);
-      writePngIfChanged(abs, canvas, stats, encodePng);
-    }
-    if (hint.layer || item.slot) {
+    const hasOverlay = !!(hint.layer || item.slot);
+    if (hasOverlay) {
       const layerRel = `assets/items/${item.id}/layers/humanoid_overlay.png`;
       const layerAbs = join(ROOT, layerRel);
       const overlayCanvas = existsSync(join(ROOT, 'assets/entities/enzo/rig.json'))
@@ -640,24 +654,32 @@ export function buildItemAssets(opts = {}) {
         : humanoidOverlaySheet(hint.equipped || hint.world, equipFg, equipAccent);
       writePngIfChanged(layerAbs, overlayCanvas, stats, encodePng);
     }
+
+    // One icon file used as both icon and world pickup.
+    // For overlay items: colorful standing/idle first frame from humanoid overlay.
+    let iconCanvas;
+    if (hasOverlay) {
+      const colorfulOverlay = existsSync(join(ROOT, 'assets/entities/enzo/rig.json'))
+        ? humanoidRigOverlaySheet(hint.equipped || hint.world, hint.fg, hint.accent || null)
+        : humanoidOverlaySheet(hint.equipped || hint.world, hint.fg, hint.accent || null);
+      iconCanvas = iconFromHumanoidOverlay(colorfulOverlay, hint.bg);
+    } else {
+      iconCanvas = icon(hint.bg, hint.fg, hint.accent || null, hint.world);
+    }
+    const iconRel = visual.icon || `assets/items/${item.id}/icon.png`;
+    const iconAbs = join(ROOT, iconRel);
+    writePngIfChanged(iconAbs, iconCanvas, stats, encodePng);
+
     writeJsonIfChanged(join(dir, 'manifest.json'), {
       framework: 'pixel-forge',
       id: item.id,
-      kind: item.kind,
-      category: item.category,
-      slot: item.slot,
-      contract: 'assets/definitions/generated/items.json',
-      assets: {
-        icon: basename(visual.icon || 'icon.png'),
-        world: basename(visual.world || 'world.png'),
-        equipped: basename(visual.equipped || 'equipped.png'),
-        humanoid_overlay: (hint.layer || item.slot) ? 'layers/humanoid_overlay.png' : null,
-      },
+      generated: ['icon.png', ...(hasOverlay ? ['layers/humanoid_overlay.png'] : [])],
+      slot: item.slot || null,
+      layer: hint.layer || null,
     }, stats);
   }
 
-  updateScopeCache(cache, 'items', fp, outputs);
-  if (!opts.cache) saveCache(cache);
+  if (!opts.cache && typeof saveCache === 'function') saveCache(cache);
   return files;
 }
 

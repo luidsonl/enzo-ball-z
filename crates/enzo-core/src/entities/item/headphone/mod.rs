@@ -33,7 +33,6 @@ pub mod visual {
     pub const HIDES_HAIR: bool = false;
     pub const ICON: &str = "assets/items/headphone/icon.png";
     pub const WORLD_SPRITE: &str = "assets/items/headphone/world.png";
-    pub const EQUIPPED_SPRITE: &str = "assets/items/headphone/equipped.png";
 }
 
 #[cfg(test)]

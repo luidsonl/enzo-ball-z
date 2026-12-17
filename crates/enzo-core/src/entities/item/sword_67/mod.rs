@@ -36,5 +36,4 @@ pub mod visual {
     pub const VISUAL_SLOT: &str = "weapon";
     pub const ICON: &str = "assets/items/sword_67/icon.png";
     pub const WORLD_SPRITE: &str = "assets/items/sword_67/world.png";
-    pub const EQUIPPED_SPRITE: &str = "assets/items/sword_67/equipped.png";
 }

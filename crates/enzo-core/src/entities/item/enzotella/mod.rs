@@ -47,5 +47,4 @@ impl ItemData {
 pub mod visual {
     pub const ICON: &str = "assets/items/enzotella/icon.png";
     pub const WORLD_SPRITE: &str = "assets/items/enzotella/world.png";
-    pub const EQUIPPED_SPRITE: &str = "assets/items/enzotella/equipped.png";
 }

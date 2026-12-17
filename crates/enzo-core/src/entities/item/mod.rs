@@ -199,23 +199,8 @@ impl ItemKind {
     }
 
     pub const fn world_sprite_path(self) -> &'static str {
-        match self {
-            Self::Sword => sword::visual::WORLD_SPRITE,
-            Self::Bow => bow::visual::WORLD_SPRITE,
-            Self::Armor => armor::visual::WORLD_SPRITE,
-            Self::Amulet => amulet::visual::WORLD_SPRITE,
-            Self::Potion => potion::visual::WORLD_SPRITE,
-            Self::NutellaGun => nutella_gun::visual::WORLD_SPRITE,
-            Self::Sword67 => sword_67::visual::WORLD_SPRITE,
-            Self::Cap67 => cap_67::visual::WORLD_SPRITE,
-            Self::Shirt67 => shirt_67::visual::WORLD_SPRITE,
-            Self::Sneakers67 => sneakers_67::visual::WORLD_SPRITE,
-            Self::EnzotellaBig | Self::EnzotellaMedium | Self::EnzotellaSmall => {
-                enzotella::visual::WORLD_SPRITE
-            }
-            Self::Headphone => headphone::visual::WORLD_SPRITE,
-            Self::FlyingCape => flying_cape::visual::WORLD_SPRITE,
-        }
+        // Simplified: world pickup uses the icon sprite.
+        self.icon_path()
     }
 
     pub fn data(self) -> ItemData {
