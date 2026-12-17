@@ -1115,19 +1115,19 @@ impl GameSession {
                     item,
                     unlocked_skills,
                 } => {
-                    let name = item.display_name();
-                    let mut text = format!("Picked up {name}.");
-                    if !unlocked_skills.is_empty() {
-                        let names: Vec<String> = unlocked_skills
-                            .iter()
-                            .map(|s| self.i18n.skill(*s).to_owned())
-                            .collect();
-                        text.push_str(" Unlocked skill: ");
-                        text.push_str(&names.join(", "));
-                        text.push('.');
-                    }
-                    self.messages
-                        .spawn_flash("Item", text, Vec::new(), true, 3.5);
+                    let name = self.i18n.item(*item);
+                    let unlocked_names: Vec<String> = unlocked_skills
+                        .iter()
+                        .map(|s| self.i18n.skill(*s).to_owned())
+                        .collect();
+                    let text = self.i18n.picked_up_item(name, &unlocked_names);
+                    self.messages.spawn_flash(
+                        self.i18n.t(crate::i18n::Text::ItemFlashTitle),
+                        text,
+                        Vec::new(),
+                        true,
+                        3.5,
+                    );
                     if let Some(pos) = entity_center(&self.current, *player) {
                         self.messages.spawn_floating(
                             name.to_owned(),
@@ -1351,7 +1351,7 @@ impl GameSession {
             return None;
         }
         let p = player.rect();
-        let mut best: Option<(i64, &str)> = None;
+        let mut best: Option<(i64, enzo_core::entities::item::ItemKind)> = None;
         for e in self.world.store().iter() {
             let Some(item) = e.item().copied() else {
                 continue;
@@ -1370,15 +1370,16 @@ impl GameSession {
             let dy = (rect.center().y - p.center().y) as i64;
             let d2 = dx * dx + dy * dy;
             if best.map(|(bd, _)| d2 < bd).unwrap_or(true) {
-                best = Some((d2, item.kind.display_name()));
+                best = Some((d2, item.kind));
             }
         }
-        let (_, name) = best?;
+        let (_, kind) = best?;
+        let name = self.i18n.item(kind);
         let key = self
             .input
             .bindings
             .primary_key_label(enzo_core::input::InputAction::Interact);
-        Some(format!("Press {key} to pick up {name}"))
+        Some(self.i18n.pickup_prompt(&key, name))
     }
 
     fn update_pickup_prompt(&mut self) {
@@ -1393,9 +1394,13 @@ impl GameSession {
                 if let Some(id) = self.pickup_prompt_id.take() {
                     self.messages.dismiss_flash(id);
                 }
-                let id = self
-                    .messages
-                    .spawn_flash("Pickup", text.clone(), Vec::new(), false, 0.0);
+                let id = self.messages.spawn_flash(
+                    self.i18n.t(crate::i18n::Text::PickupFlashTitle),
+                    text.clone(),
+                    Vec::new(),
+                    false,
+                    0.0,
+                );
                 self.pickup_prompt_id = Some(id);
                 self.pickup_prompt_text = Some(text);
             }

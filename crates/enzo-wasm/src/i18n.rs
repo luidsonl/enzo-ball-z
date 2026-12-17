@@ -80,6 +80,10 @@ pub enum Text {
     SavesTitle,
     OptionsTitle,
 
+    // Flash messages
+    PickupFlashTitle,
+    ItemFlashTitle,
+
     // HUD fixo
     LevelShort,
     Health,
@@ -262,6 +266,12 @@ impl I18n {
             (Language::English, Text::SavesTitle) => "SAVES",
             (Language::PtBr, Text::OptionsTitle) => "OPÇÕES",
             (Language::English, Text::OptionsTitle) => "OPTIONS",
+
+            // Flash messages
+            (Language::PtBr, Text::PickupFlashTitle) => "COLETAR",
+            (Language::English, Text::PickupFlashTitle) => "PICKUP",
+            (Language::PtBr, Text::ItemFlashTitle) => "ITEM",
+            (Language::English, Text::ItemFlashTitle) => "ITEM",
 
             // HUD fixo
             (Language::PtBr, Text::LevelShort) => "Nv.",
@@ -458,6 +468,36 @@ impl I18n {
         }
     }
 
+    pub fn pickup_prompt(self, key: &str, item_name: &str) -> String {
+        match self.language {
+            Language::PtBr => format!("Pressione {key} para pegar {item_name}"),
+            Language::English => format!("Press {key} to pick up {item_name}"),
+        }
+    }
+
+    pub fn picked_up_item(self, item_name: &str, unlocked: &[String]) -> String {
+        match self.language {
+            Language::PtBr => {
+                let mut text = format!("Você pegou {item_name}.");
+                if !unlocked.is_empty() {
+                    text.push_str(" Habilidade desbloqueada: ");
+                    text.push_str(&unlocked.join(", "));
+                    text.push('.');
+                }
+                text
+            }
+            Language::English => {
+                let mut text = format!("Picked up {item_name}.");
+                if !unlocked.is_empty() {
+                    text.push_str(" Unlocked skill: ");
+                    text.push_str(&unlocked.join(", "));
+                    text.push('.');
+                }
+                text
+            }
+        }
+    }
+
     pub fn attribute(self, attribute: Attribute) -> &'static str {
         match attribute {
             Attribute::Speed => self.t(Text::AttributeSpeed),
@@ -573,7 +613,7 @@ mod tests {
     use super::*;
 
     /// List of keys for coverage testing. Keep in sync with the enum.
-    const ALL_TEXT: [Text; 108] = [
+    const ALL_TEXT: [Text; 110] = [
         Text::MenuSubtitle,
         Text::Play,
         Text::Resume,
@@ -603,6 +643,8 @@ mod tests {
         Text::MainTitle,
         Text::SavesTitle,
         Text::OptionsTitle,
+        Text::PickupFlashTitle,
+        Text::ItemFlashTitle,
         Text::LevelShort,
         Text::Health,
         Text::Aura,
