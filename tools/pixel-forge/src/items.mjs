@@ -371,10 +371,8 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
       const hx = dx + headX;
       const hy = headY;
       const border = '#111111';
-      c.rect(hx, hy - 2, 10, 1, border);
-      c.rect(hx + 1, hy - 3, 8, 1, border);
-      c.rect(hx + 1, hy - 2, 8, 1, fg);
-      c.rect(hx + 2, hy - 3, 6, 1, fg);
+      // top band (thin line)
+      c.rect(hx + 1, hy - 2, 8, 1, border);
       c.rect(hx - 1, hy - 1, 1, 5, border);
       c.rect(hx + 10, hy - 1, 1, 5, border);
       c.rect(hx - 2, hy + 3, 3, 4, border);
@@ -486,11 +484,8 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
     const hx = dx + headX;
     const hy = dy + headY;
     const border = '#111111';
-    // top band (thin)
-    c.rect(hx, hy - 2, 10, 1, border);
-    c.rect(hx + 1, hy - 3, 8, 1, border);
-    c.rect(hx + 1, hy - 2, 8, 1, fg);
-    c.rect(hx + 2, hy - 3, 6, 1, fg);
+    // top band (thin line)
+    c.rect(hx + 1, hy - 2, 8, 1, border);
     // side bands
     c.rect(hx - 1, hy - 1, 1, 5, border);
     c.rect(hx + 10, hy - 1, 1, 5, border);
