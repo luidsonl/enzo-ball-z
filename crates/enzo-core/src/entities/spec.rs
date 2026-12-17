@@ -4,7 +4,7 @@
 //! [`crate::entities::EntityStore::spawn`].
 
 use crate::math::Vec2;
-use crate::mechanics::Locomotion;
+use crate::mechanics::{ImpactState, Locomotion};
 use crate::skills::Skills;
 
 use super::actors::player::{PlayableCharacter, VisualProfile};
@@ -30,6 +30,7 @@ pub struct EntitySpec {
     pub equipped: [Option<EquippedItem>; EquipSlot::COUNT],
     pub locomotion: Locomotion,
     pub skills: Skills,
+    pub impact: ImpactState,
     pub velocity: Vec2,
     /// Visual appearance for humanoid rendering (players and humanoid-style
     /// enemies/variants based on Enzo/Valentina).

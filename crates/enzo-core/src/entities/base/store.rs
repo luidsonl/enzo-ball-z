@@ -53,6 +53,7 @@ impl EntityStore {
             equipped: spec.equipped,
             locomotion: spec.locomotion,
             skills: spec.skills,
+            impact: spec.impact,
             visual_character,
             visual_profile,
         };

@@ -5,10 +5,12 @@
 //! Mogging e qualquer especial vivem em [`crate::skills`].
 
 pub mod combat;
+pub mod impact;
 pub mod sixseven;
 pub mod walk;
 
 pub use combat::{CONTACT_IFRAMES, PLAYER_KNOCKBACK, PLAYER_KNOCKBACK_LIFT};
+pub use impact::{apply_impact, apply_knockback, ImpactState};
 pub use sixseven::SixSeven;
 pub use walk::Walk;
 
@@ -29,6 +31,8 @@ pub struct Locomotion {
     pub climbing: bool,
     /// Vertical movement intent (-1 up, 0 none, 1 down).
     pub vertical_intent: i8,
+    /// Time spent continuously in air (seconds). Reset when grounded.
+    pub air_time: f32,
     pub walk_enabled: bool,
     pub sixseven_enabled: bool,
 }
@@ -49,6 +53,7 @@ impl Locomotion {
             swimming: false,
             climbing: false,
             vertical_intent: 0,
+            air_time: 0.0,
             walk_enabled: false,
             sixseven_enabled: false,
         }
@@ -63,6 +68,7 @@ impl Locomotion {
             swimming: false,
             climbing: false,
             vertical_intent: 0,
+            air_time: 0.0,
             walk_enabled: true,
             sixseven_enabled: true,
         }
@@ -78,6 +84,7 @@ impl Locomotion {
             swimming: false,
             climbing: false,
             vertical_intent: 0,
+            air_time: 0.0,
             walk_enabled: true,
             sixseven_enabled: false,
         }
@@ -112,6 +119,15 @@ impl Locomotion {
         }
         if self.sixseven_enabled {
             self.sixseven.tick(dt);
+        }
+    }
+
+    /// Tracks how long the entity has been airborne.
+    pub fn tick_air_time(&mut self, on_ground: bool, dt: f32) {
+        if on_ground {
+            self.air_time = 0.0;
+        } else {
+            self.air_time += dt.max(0.0);
         }
     }
 

@@ -112,8 +112,7 @@ pub fn activate(
         };
         let applied = target.health.damage(damage);
         if applied > 0.0 {
-            target.body.vel.x = dir * KNOCKBACK * scale;
-            target.body.vel.y = -120.0;
+            crate::mechanics::apply_knockback(&mut target.body, dir, KNOCKBACK * scale, 120.0);
             events.push(GameEvent::SkillHit {
                 attacker: act.entity_id,
                 target: target_id,

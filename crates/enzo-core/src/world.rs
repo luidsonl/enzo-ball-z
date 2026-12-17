@@ -477,6 +477,7 @@ impl World {
         for entity in self.store.iter_mut() {
             entity.skills.tick(DT);
             entity.locomotion.tick(DT);
+            entity.locomotion.tick_air_time(entity.body.on_ground, DT);
         }
 
         // 9b. World item pickup/collection (modular per item type).

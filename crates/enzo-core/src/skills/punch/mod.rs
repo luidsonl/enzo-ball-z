@@ -132,10 +132,8 @@ pub fn activate(
         if applied <= 0.0 {
             continue;
         }
-        if let Some(enemy) = target.enemy_mut() {
-            enemy.stun = PUNCH_KNOCKBACK_STUN;
-        }
-        target.body.vel.x = facing * PUNCH_KNOCKBACK_SPEED;
+        crate::mechanics::apply_knockback(&mut target.body, facing, PUNCH_KNOCKBACK_SPEED, 0.0);
+        target.impact.apply_stun(PUNCH_KNOCKBACK_STUN);
         events.push(GameEvent::SkillHit {
             attacker: act.entity_id,
             target: target_id,

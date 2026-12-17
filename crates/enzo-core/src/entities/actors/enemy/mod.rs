@@ -23,7 +23,8 @@ pub struct EnemyData {
     pub species: EnemySpecies,
     pub xp_reward: f32,
     pub contact_damage: f32,
-    pub stun: f32,
+    /// Whether this enemy can be damaged by a falling player stomp (Mario-like).
+    pub vulnerable_to_jump_damage: bool,
     /// Marca que o XP da morte já foi concedido. Torna `process_kills`
     /// idempotente mesmo antes do despawn.
     pub xp_awarded: bool,
@@ -42,7 +43,7 @@ mod tests {
             species: EnemySpecies::Slime,
             xp_reward: 10.0,
             contact_damage: 5.0,
-            stun: 0.0,
+            vulnerable_to_jump_damage: true,
             xp_awarded: false,
             death_timer: 0.0,
         };

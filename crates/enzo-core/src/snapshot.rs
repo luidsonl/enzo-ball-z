@@ -259,7 +259,7 @@ impl EntitySnapshot {
                     .ai()
                     .map(|ai| ai.patrol_dir())
                     .unwrap_or(if entity.body.facing >= 0 { 1 } else { -1 }),
-                stun: enemy.stun,
+                stun: entity.impact.stun,
             }),
             projectile: entity.projectile().map(|projectile| ProjectileSnapshot {
                 owner: projectile.owner,

@@ -10,7 +10,7 @@
 
 use crate::ai::Ai;
 use crate::math::{Rect, Vec2};
-use crate::mechanics::Locomotion;
+use crate::mechanics::{ImpactState, Locomotion};
 use crate::skills::{SkillContext, SkillId, Skills};
 
 use super::attributes::{Attributes, Stats};
@@ -139,6 +139,8 @@ pub struct Entity {
     pub equipped: [Option<EquippedItem>; EquipSlot::COUNT],
     pub locomotion: Locomotion,
     pub skills: Skills,
+    /// Knockback/stun state.
+    pub impact: ImpactState,
     /// Visual model/character identity for humanoid rendering (players and
     /// humanoid-style enemies/variants). Stored on the entity to support
     /// multiplayer replication and varied appearances.

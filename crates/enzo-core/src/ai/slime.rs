@@ -28,12 +28,12 @@ impl Default for SlimeAi {
 
 /// Calcula a intenção do tick e devolve o estado atualizado.
 pub fn update(entity: &mut Entity, level: &Level, state: SlimeAi) -> SlimeAi {
-    let Some(enemy) = entity.enemy().copied() else {
+    let Some(_enemy) = entity.enemy().copied() else {
         entity.locomotion.walk.intent_x = 0;
         return state;
     };
 
-    if enemy.stun > 0.0 {
+    if entity.impact.is_stunned() {
         entity.locomotion.walk.intent_x = 0;
         return state;
     }
@@ -125,9 +125,7 @@ mod tests {
         let level = level("P...\n####\n");
         let mut store = EntityStore::new();
         let enemy = slime_at(&mut store, 32.0, 6.0, 1);
-        if let Some(data) = store.get_mut(enemy).unwrap().enemy_mut() {
-            data.stun = 0.2;
-        }
+        store.get_mut(enemy).unwrap().impact.apply_stun(0.2);
 
         crate::ai::update(&mut store, &level);
         assert_eq!(store.get(enemy).unwrap().locomotion.walk.intent_x, 0);

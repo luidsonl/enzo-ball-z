@@ -94,6 +94,7 @@ impl EntitySpec {
             equipped,
             locomotion: config.locomotion,
             skills: config.skills,
+            impact: crate::mechanics::ImpactState::NONE,
             velocity: Vec2::ZERO,
             visual_character: Some(config.character),
             visual_profile: config.visual_profile,

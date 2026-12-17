@@ -12,15 +12,29 @@ pub const PLAYER_KNOCKBACK: f32 = 200.0;
 pub const PLAYER_KNOCKBACK_LIFT: f32 = 220.0;
 /// Sigma state contact damage dealt to enemies on touch (star-powerup-like).
 pub const SIGMA_CONTACT_DAMAGE: f32 = 9999.0;
+/// Base damage dealt to jump-vulnerable enemies when stomped from above.
+pub const STOMP_DAMAGE_BASE: f32 = 5.0;
+pub const STOMP_BOUNCE_VELOCITY: f32 = 320.0;
 
 /// Handles contact interactions between players and hostiles.
+/// - Falling players can stomp jump-vulnerable enemies (Mario-like), dealing damage and bouncing.
 /// - Normal players take contact damage from enemies (respecting i-frames).
 /// - Players in active Sigma state are immune to contact damage and damage enemies on touch.
 pub fn contact_damage(store: &mut EntityStore, events: &mut Vec<GameEvent>) {
     let players: Vec<EntityId> = store.players().map(|entity| entity.id).collect();
 
     for player_id in players {
-        let Some((player_rect, player_center, player_team, sigma_active, iframes)) = store
+        let Some((
+            player_rect,
+            player_center,
+            player_team,
+            sigma_active,
+            iframes,
+            player_vel_y,
+            player_strength,
+            player_speed_attr,
+            player_air_time,
+        )) = store
             .get(player_id)
             .filter(|player| player.health.is_alive())
             .map(|player| {
@@ -30,6 +44,10 @@ pub fn contact_damage(store: &mut EntityStore, events: &mut Vec<GameEvent>) {
                     player.team,
                     player.player().is_some_and(|p| p.sigma.is_active()),
                     player.health.iframes,
+                    player.body.vel.y,
+                    player.attributes.strength,
+                    player.attributes.speed,
+                    player.locomotion.air_time,
                 )
             })
         else {
@@ -62,11 +80,14 @@ pub fn contact_damage(store: &mut EntityStore, events: &mut Vec<GameEvent>) {
                 if applied <= 0.0 {
                     continue;
                 }
-                enemy.body.vel.x = direction * 180.0;
-                enemy.body.vel.y = -160.0;
-                if let Some(data) = enemy.enemy_mut() {
-                    data.stun = 0.15;
-                }
+                crate::mechanics::apply_impact(
+                    &mut enemy.body,
+                    &mut enemy.impact,
+                    direction,
+                    180.0,
+                    160.0,
+                    0.15,
+                );
                 events.push(GameEvent::SkillHit {
                     attacker: player_id,
                     target: enemy_id,
@@ -75,6 +96,84 @@ pub fn contact_damage(store: &mut EntityStore, events: &mut Vec<GameEvent>) {
                     combo: 0,
                 });
             }
+            continue;
+        }
+
+        let mut foot_contact = false;
+        let falling = player_vel_y > 0.0 && player_air_time >= 0.1;
+        // Foot shield: while falling long enough, the lower part of the player's
+        // hitbox is protected from enemy contact damage.
+        let foot_shield_top = player_rect.y + player_rect.h * 0.45;
+        for enemy_id in &hostiles {
+            let Some(enemy) = store.get(*enemy_id) else {
+                continue;
+            };
+            if !enemy.is_enemy() || !enemy.health.is_alive() {
+                continue;
+            }
+            let can_stomp = enemy
+                .enemy()
+                .is_some_and(|data| data.vulnerable_to_jump_damage);
+            let enemy_top = enemy.body.pos.y;
+            // Contact is in the shielded lower hitbox when falling and the enemy
+            // overlaps that lower zone (from-above / feet contact).
+            let player_top = player_rect.y;
+            let from_above = falling
+                && (enemy_top >= foot_shield_top - 4.0
+                    || player_top < enemy_top + enemy.body.size.y * 0.55);
+            if !from_above {
+                continue;
+            }
+
+            // Feet contact: immune to enemy contact damage.
+            foot_contact = true;
+            if !can_stomp {
+                break;
+            }
+
+            let direction = if player_center.x >= enemy.center().x {
+                1.0
+            } else {
+                -1.0
+            };
+            let Some(enemy) = store.get_mut(*enemy_id) else {
+                continue;
+            };
+            let stomp_damage = STOMP_DAMAGE_BASE
+                + ((player_strength / 2) as f32)
+                + ((player_speed_attr / 2) as f32);
+            let applied = enemy.health.damage(stomp_damage);
+            if applied <= 0.0 {
+                continue;
+            }
+            crate::mechanics::apply_impact(
+                &mut enemy.body,
+                &mut enemy.impact,
+                direction,
+                80.0,
+                120.0,
+                0.10,
+            );
+            if let Some(player) = store.get_mut(player_id) {
+                let jump_boost = player.skills.jump.held || player.skills.jump.buffer > 0.0;
+                let bounce = if jump_boost {
+                    STOMP_BOUNCE_VELOCITY + player.stats.jump_speed * 0.45
+                } else {
+                    STOMP_BOUNCE_VELOCITY
+                };
+                player.body.vel.y = -bounce;
+                player.body.on_ground = false;
+            }
+            events.push(GameEvent::SkillHit {
+                attacker: player_id,
+                target: *enemy_id,
+                skill: crate::skills::SkillId::Melee,
+                damage: applied,
+                combo: 0,
+            });
+            break;
+        }
+        if foot_contact {
             continue;
         }
 
@@ -101,8 +200,12 @@ pub fn contact_damage(store: &mut EntityStore, events: &mut Vec<GameEvent>) {
                 .map(|player| {
                     let applied = player.health.damage(damage);
                     player.health.iframes = CONTACT_IFRAMES;
-                    player.body.vel.x = direction * PLAYER_KNOCKBACK;
-                    player.body.vel.y = -PLAYER_KNOCKBACK_LIFT;
+                    crate::mechanics::apply_knockback(
+                        &mut player.body,
+                        direction,
+                        PLAYER_KNOCKBACK,
+                        PLAYER_KNOCKBACK_LIFT,
+                    );
                     applied
                 })
                 .unwrap_or(0.0);
@@ -123,9 +226,7 @@ pub fn contact_damage(store: &mut EntityStore, events: &mut Vec<GameEvent>) {
 pub fn tick_timers(store: &mut EntityStore, dt: f32) {
     for entity in store.iter_mut() {
         entity.health.tick(dt);
-        if let Some(enemy) = entity.enemy_mut() {
-            enemy.stun = (enemy.stun - dt).max(0.0);
-        }
+        entity.impact.tick(dt);
     }
 }
 
@@ -140,6 +241,29 @@ mod tests {
         let player = store.spawn(EntitySpec::player(0, Vec2::new(0.0, 0.0)));
         let enemy = store.spawn(EntitySpec::slime(Vec2::new(0.0, 0.0)));
         (store, player, enemy)
+    }
+
+    #[test]
+    fn stomp_damages_jump_vulnerable_enemy_and_bounces_player() {
+        let mut store = EntityStore::new();
+        let player = store.spawn(EntitySpec::player(0, Vec2::new(0.0, 0.0)));
+        let enemy = store.spawn(EntitySpec::slime(Vec2::new(0.0, 30.0)));
+        {
+            let p = store.get_mut(player).unwrap();
+            p.body.vel.y = 200.0;
+            p.body.pos.y = 30.0 - p.body.size.y + 4.0; // near enemy top, falling
+            p.locomotion.air_time = 0.2;
+        }
+        let mut events = Vec::new();
+        contact_damage(&mut store, &mut events);
+
+        let p = store.get(player).unwrap();
+        assert!(p.body.vel.y < 0.0, "player should bounce upward");
+        let e = store.get(enemy).unwrap();
+        assert!(
+            e.health.current < e.stats.max_health,
+            "enemy should take stomp damage"
+        );
     }
 
     #[test]

@@ -486,6 +486,7 @@ impl EntitySpec {
             equipped: [None; EquipSlot::COUNT],
             locomotion: Locomotion::none(),
             skills: Skills::none(),
+            impact: crate::mechanics::ImpactState::NONE,
             velocity: Vec2::ZERO,
             visual_character: None,
             visual_profile: Default::default(),
