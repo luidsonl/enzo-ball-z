@@ -425,7 +425,7 @@ impl HumanoidRig {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn draw_composed(
+    pub fn draw(
         &self,
         clip_name: &str,
         time: f32,
@@ -435,6 +435,32 @@ impl HumanoidRig {
         profile: VisualProfile,
         hair_override: Option<&Texture2D>,
         face_override: Option<&Texture2D>,
+    ) {
+        self.draw_rotated(
+            clip_name,
+            time,
+            dest,
+            flip_x,
+            tint,
+            profile,
+            hair_override,
+            face_override,
+            0.0,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_rotated(
+        &self,
+        clip_name: &str,
+        time: f32,
+        dest: Rect,
+        flip_x: bool,
+        tint: Color,
+        profile: VisualProfile,
+        hair_override: Option<&Texture2D>,
+        face_override: Option<&Texture2D>,
+        rotation: f32,
     ) {
         let (source, fallback_dest) = match self.resolve_frame(clip_name, time) {
             Some(f) => (f.source, Rect::new(dest.x, dest.y, f.frame_w, f.frame_h)),
@@ -446,10 +472,9 @@ impl HumanoidRig {
                 )
             }
         };
-        // Caller supplies correctly positioned/sized dest (matrix-aware).
         let draw_dest = dest;
         if !self.has_layers() {
-            draw_sheet_tex(&self.sheet, source, draw_dest, flip_x, tint);
+            draw_sheet_tex_rot(&self.sheet, source, draw_dest, flip_x, tint, rotation);
             return;
         }
         let skin = skin_tint(profile.skin_tone, tint);
@@ -458,29 +483,54 @@ impl HumanoidRig {
         let outfit_bottom = clothing_tint(profile.outfit_bottom, tint);
         let detail_color = clothing_tint(profile.shoes, tint);
         if let Some(tex) = &self.base {
-            draw_sheet_tex(tex, source, draw_dest, flip_x, skin);
+            draw_sheet_tex_rot(tex, source, draw_dest, flip_x, skin, rotation);
         } else {
-            draw_sheet_tex(&self.sheet, source, draw_dest, flip_x, tint);
+            draw_sheet_tex_rot(&self.sheet, source, draw_dest, flip_x, tint, rotation);
             return;
         }
         let face_tex = face_override.or(self.face.as_ref());
         if let Some(tex) = face_tex {
-            draw_sheet_tex(tex, source, draw_dest, flip_x, tint);
+            draw_sheet_tex_rot(tex, source, draw_dest, flip_x, tint, rotation);
         }
         if let Some(tex) = &self.outfit_bottom {
-            draw_sheet_tex(tex, source, draw_dest, flip_x, outfit_bottom);
+            draw_sheet_tex_rot(tex, source, draw_dest, flip_x, outfit_bottom, rotation);
         }
         if let Some(tex) = &self.shoes {
-            draw_sheet_tex(tex, source, draw_dest, flip_x, detail_color);
+            draw_sheet_tex_rot(tex, source, draw_dest, flip_x, detail_color, rotation);
         }
         if let Some(tex) = &self.outfit_top {
-            draw_sheet_tex(tex, source, draw_dest, flip_x, outfit_main);
+            draw_sheet_tex_rot(tex, source, draw_dest, flip_x, outfit_main, rotation);
         }
         let hair_tex = hair_override.or(self.hair.as_ref());
         if let Some(tex) = hair_tex {
-            draw_sheet_tex(tex, source, draw_dest, flip_x, hair);
+            draw_sheet_tex_rot(tex, source, draw_dest, flip_x, hair, rotation);
         }
         let _ = fallback_dest;
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_composed(
+        &self,
+        clip_name: &str,
+        time: f32,
+        dest: Rect,
+        flip_x: bool,
+        tint: Color,
+        profile: VisualProfile,
+        hair_override: Option<&Texture2D>,
+        face_override: Option<&Texture2D>,
+    ) {
+        self.draw_rotated(
+            clip_name,
+            time,
+            dest,
+            flip_x,
+            tint,
+            profile,
+            hair_override,
+            face_override,
+            0.0,
+        );
     }
 }
 
@@ -622,6 +672,17 @@ fn canonical_frame_rect(name: &str, w: f32, h: f32) -> Option<Rect> {
 }
 
 pub fn draw_sheet_tex(texture: &Texture2D, source: Rect, dest: Rect, flip_x: bool, tint: Color) {
+    draw_sheet_tex_rot(texture, source, dest, flip_x, tint, 0.0);
+}
+
+pub fn draw_sheet_tex_rot(
+    texture: &Texture2D,
+    source: Rect,
+    dest: Rect,
+    flip_x: bool,
+    tint: Color,
+    rotation: f32,
+) {
     draw_texture_ex(
         texture,
         dest.x,
@@ -631,6 +692,8 @@ pub fn draw_sheet_tex(texture: &Texture2D, source: Rect, dest: Rect, flip_x: boo
             dest_size: Some(vec2(dest.w, dest.h)),
             source: Some(source),
             flip_x,
+            rotation,
+            pivot: Some(vec2(dest.x + dest.w * 0.5, dest.y + dest.h * 0.72)),
             ..Default::default()
         },
     );

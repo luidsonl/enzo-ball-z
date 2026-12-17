@@ -153,7 +153,7 @@ export function computeMatrixLayout(entity) {
   return { statesOrder: [...HUMANOID_STATE_ORDER], rows, states, width: totalW, height: y };
 }
 
-function poseFromFrame(frame) {
+export function poseFromFrame(frame) {
   const f = frame;
   const base = {
     step: 0, air: 0, crouch: false, crawl: false, run: false, swim: false, fly: false, climb: false, dead: false,
@@ -178,8 +178,8 @@ function poseFromFrame(frame) {
   if (f === 'crawl_3') return { ...base, crawl: true, crouch: true, armL: 1, armR: -1, legL: 0, legR: 0 };
   if (f === 'jump_rise_0') return { ...base, air: -3, bob: -1, armUpL: true, armUpR: true, legL: -1, legR: 1 };
   if (f === 'jump_fall_0') return { ...base, air: -1, step: 1, bob: 1, armOutL: true, armOutR: true, legL: 1, legR: -1 };
-  if (f === 'fly_0') return { ...base, fly: true, air: -2, bob: -1, armOutL: true, armOutR: true, legL: -1, legR: 1 };
-  if (f === 'fly_1') return { ...base, fly: true, air: -2, bob: 0, armOutL: true, armOutR: true, legL: 1, legR: -1 };
+  if (f === 'fly_0') return { ...base, fly: true, air: -2, bob: -1, armUp: true, armOutR: false, legL: 0, legR: 2 };
+  if (f === 'fly_1') return { ...base, fly: true, air: -2, bob: 0, armUp: true, armOutR: false, legL: 1, legR: 3 };
   if (f === 'swim_0') return { ...base, swim: true, air: -1, bob: 1, lean: 1, armUpL: true, armR: 3, legL: -1, legR: 1 };
   if (f === 'swim_1') return { ...base, swim: true, air: -1, bob: 1, lean: 1, armL: 3, armUpR: true, legL: 1, legR: -1 };
   if (f === 'swim_idle_0') return { ...base, swim: true, air: -1, bob: 1, lean: 0, armL: 0, armR: 0, legL: 0, legR: 0 };

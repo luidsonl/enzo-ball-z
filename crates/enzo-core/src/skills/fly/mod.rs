@@ -1,6 +1,6 @@
 //! Controlled flight. Disables gravity while the skill is active.
 
-use crate::entities::{AttributeId, AttributeSet, Body, EquipmentTags};
+use crate::entities::{AttributeSet, Body, EquipmentTags};
 use crate::math::approach;
 use crate::physics;
 
@@ -11,21 +11,23 @@ use super::{
 
 pub const FLY_SPEED: f32 = 180.0;
 pub const FLY_ACCEL: f32 = 900.0;
+/// Aura consumed while flying.
+pub const AURA_PER_SECOND: f32 = 2.0;
 
 pub const REQUIREMENTS: Requirements = Requirements::new(
     &[EntityType::Playable],
-    5,
-    AttributeSet::ZERO.with(AttributeId::AURA, 5),
+    1,
+    AttributeSet::ZERO,
     EquipmentTags::NONE,
 );
 
 pub static DEF: SkillDef = SkillDef {
     id: SkillId::Fly,
     category: SkillCategory::Movement,
-    source: SkillSource::Progression,
-    activation: Activation::Hold,
+    source: SkillSource::Equipment,
+    activation: Activation::Press,
     requirements: REQUIREMENTS,
-    base_skill_level: 1,
+    base_skill_level: 0,
     min_skill_level: 1,
     progression: &[1, 2, 3, 4, 5],
     aura_cost: 0.0,
@@ -47,22 +49,23 @@ pub mod visual {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct State {
+    pub horizontal_intent: i8,
     pub vertical_intent: i8,
+    /// True while the fly button is held and flight is allowed.
     pub active: bool,
 }
 
 impl State {
     pub fn update(&mut self, body: &mut Body, dt: f32) {
-        let target = self.vertical_intent as f32 * FLY_SPEED;
-        body.vel.y = approach(body.vel.y, target, FLY_ACCEL * dt);
+        let target_x = self.horizontal_intent as f32 * FLY_SPEED;
+        let target_y = self.vertical_intent as f32 * FLY_SPEED;
+        body.vel.x = approach(body.vel.x, target_x, FLY_ACCEL * dt);
+        body.vel.y = approach(body.vel.y, target_y, FLY_ACCEL * dt);
+        if self.horizontal_intent == 0 && body.vel.x.abs() < 5.0 {
+            body.vel.x = 0.0;
+        }
         if self.vertical_intent == 0 && body.vel.y.abs() < 5.0 {
             body.vel.y = 0.0;
-        }
-        // Se não estiver ativo (intent 0 mas skill equipada), gravidade normal.
-        if self.vertical_intent == 0 {
-            // Mantém leve inércia? O antigo fly sempre sobrescrevia gravidade quando equipado.
-            // Comportamento preservado: fly equipado = sem gravidade enquanto `update` roda no ramo fly.
-            body.vel.y = approach(body.vel.y, 0.0, FLY_ACCEL * dt * 0.5);
         }
         body.on_ground = false;
         let _ = physics::GRAVITY; // referência explícita ao contrato antigo
@@ -77,6 +80,7 @@ mod tests {
     #[test]
     fn fly_moves_vertically() {
         let mut state = State {
+            horizontal_intent: 0,
             vertical_intent: -1,
             active: true,
         };

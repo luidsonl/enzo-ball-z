@@ -157,6 +157,9 @@ fn items() -> Vec<ItemOut> {
             if et.contains(enzo_core::entities::EquipmentTags::SIXSEVEN) {
                 tags.push("sixseven".to_owned());
             }
+            if et.contains(enzo_core::entities::EquipmentTags::CAPE) {
+                tags.push("cape".to_owned());
+            }
             let consumable_effect = match d.consumable_effect {
                 ItemConsumableEffect::None => serde_json::json!({"type": "none"}),
                 ItemConsumableEffect::HealFixed(v) => {

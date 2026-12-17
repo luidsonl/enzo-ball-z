@@ -1501,11 +1501,14 @@ fn update_character_preview_bridge(
     let foot = vec2(w * 0.5, ground_y);
     match character {
         enzo_core::entities::PlayableCharacter::Valentina => {
-            let _ = sprites
-                .draw_valentina_rig("idle", time, foot, false, WHITE, profile, false, 0.0, 0);
+            let _ = sprites.draw_valentina_rig(
+                "idle", time, foot, false, WHITE, profile, false, 0.0, 0, 0.0,
+            );
         }
         _ => {
-            let _ = sprites.draw_enzo_rig("idle", time, foot, false, WHITE, profile, false, 0.0, 0);
+            let _ = sprites.draw_enzo_rig(
+                "idle", time, foot, false, WHITE, profile, false, 0.0, 0, 0.0,
+            );
         }
     }
 

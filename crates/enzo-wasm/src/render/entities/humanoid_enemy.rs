@@ -43,6 +43,7 @@ pub fn draw(sprites: &Sprites, entity: &EntitySnapshot, pos: Vec2, time: f32) {
                 dead,
                 entity.iframes,
                 seed,
+                0.0,
             );
         }
         PlayableCharacter::Enzo => {
@@ -56,6 +57,7 @@ pub fn draw(sprites: &Sprites, entity: &EntitySnapshot, pos: Vec2, time: f32) {
                 dead,
                 entity.iframes,
                 seed,
+                0.0,
             );
         }
     }

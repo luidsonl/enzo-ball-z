@@ -222,6 +222,7 @@ impl Sprites {
         dead: bool,
         iframes: f32,
         seed: u32,
+        rotation: f32,
     ) -> Option<ResolvedFrame> {
         self.ensure_rig(&self.enzo_rig);
         let hair = self.profile_hair_texture("enzo", profile);
@@ -231,7 +232,7 @@ impl Sprites {
         if let RigState::Ready(rig) = &r.state {
             if let Some(frame) = rig.resolve_frame(clip, time) {
                 let dest = frame.dest_for_foot(foot.x, foot.y);
-                rig.draw_composed(
+                rig.draw_rotated(
                     clip,
                     time,
                     dest,
@@ -240,6 +241,7 @@ impl Sprites {
                     profile,
                     hair.as_ref(),
                     face.as_ref(),
+                    rotation,
                 );
                 return Some(frame);
             }
@@ -262,6 +264,7 @@ impl Sprites {
         dead: bool,
         iframes: f32,
         seed: u32,
+        rotation: f32,
     ) -> Option<ResolvedFrame> {
         self.ensure_rig(&self.valentina_rig);
         let hair = self.profile_hair_texture("valentina", profile);
@@ -271,7 +274,7 @@ impl Sprites {
         if let RigState::Ready(rig) = &r.state {
             if let Some(frame) = rig.resolve_frame(clip, time) {
                 let dest = frame.dest_for_foot(foot.x, foot.y);
-                rig.draw_composed(
+                rig.draw_rotated(
                     clip,
                     time,
                     dest,
@@ -280,6 +283,7 @@ impl Sprites {
                     profile,
                     hair.as_ref(),
                     face.as_ref(),
+                    rotation,
                 );
                 return Some(frame);
             }
@@ -347,27 +351,50 @@ impl Sprites {
         tint: Color,
         profile: VisualProfile,
     ) {
+        self.draw_item_equipped_rig_rot(kind, source, dest, flip_x, tint, profile, 0.0);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn draw_item_equipped_rig_rot(
+        &self,
+        kind: ItemKind,
+        source: Option<Rect>,
+        dest: Rect,
+        flip_x: bool,
+        tint: Color,
+        profile: VisualProfile,
+        rotation: f32,
+    ) {
         let Some(src) = source else {
             return;
         };
-        // Legacy humanoid overlay sheets are strip-aligned (896x32, 32x32 cells) and not
-        // compatible with matrix rigs/state-specific frame layouts yet. Only the legacy
-        // 32x32 cell path could sample them safely; skip everything else to avoid
-        // stretching several strip frames across wide low-state frames (crouch/crawl).
-        if src.w != 32.0 || src.h != 32.0 {
-            return;
-        }
         let overlay = format!("assets/items/{}/layers/humanoid_overlay.png", kind.id());
         if let Some(tex) = self.assets.get_optional(&overlay) {
-            // Secondary/detail color is applied directly to 67-themed accessories.
-            let draw_tint = match kind {
-                ItemKind::Sword67 | ItemKind::Cap67 | ItemKind::Shirt67 | ItemKind::Sneakers67 => {
-                    crate::rig::clothing_tint(profile.outfit_top_detail2, tint)
-                }
-                _ => tint,
+            let tw = tex.width();
+            let th = tex.height();
+            let can_draw = if src.w == 32.0 && src.h == 32.0 {
+                // Legacy strip overlay (32px cells).
+                tw >= src.x + src.w && th >= src.y + src.h
+            } else {
+                // Full rig-layout overlay: same source rect space as entity sheet.
+                tw >= src.x + src.w && th >= src.y + src.h && (tw > 64.0 || th > 64.0)
             };
-            crate::rig::draw_sheet_tex(&tex, src, dest, flip_x, draw_tint);
-            return;
+            if can_draw {
+                // Secondary/detail color is applied directly to 67-themed accessories and selected gear.
+                let draw_tint = match kind {
+                    ItemKind::Sword67
+                    | ItemKind::Cap67
+                    | ItemKind::Shirt67
+                    | ItemKind::Sneakers67
+                    | ItemKind::Earphone
+                    | ItemKind::FlyingCape => {
+                        crate::rig::clothing_tint(profile.outfit_top_detail2, tint)
+                    }
+                    _ => tint,
+                };
+                crate::rig::draw_sheet_tex_rot(&tex, src, dest, flip_x, draw_tint, rotation);
+                return;
+            }
         }
         if kind.data().slot().is_some() {
             let _ = self.assets.get_or_request(&overlay);

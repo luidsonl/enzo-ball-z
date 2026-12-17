@@ -34,17 +34,61 @@ pub fn draw_equipped_layers_rig(
     flip_x: bool,
     tint: Color,
 ) {
+    draw_equipped_layers_rig_rot(sprites, player, source, dest, flip_x, tint, 0.0);
+}
+
+pub fn draw_equipped_layers_rig_rot(
+    sprites: &Sprites,
+    player: &PlayerSnapshot,
+    source: Option<Rect>,
+    dest: Rect,
+    flip_x: bool,
+    tint: Color,
+    rotation: f32,
+) {
     for slot in DRAW_ORDER {
         let Some(item) = player.equipped[slot.index()].as_ref() else {
             continue;
         };
-        sprites.draw_item_equipped_rig(
+        if item.kind == ItemKind::FlyingCape {
+            continue; // drawn behind character
+        }
+        sprites.draw_item_equipped_rig_rot(
             item.kind,
             source,
             dest,
             flip_x,
             tint,
             player.visual_profile,
+            rotation,
+        );
+    }
+}
+
+pub fn draw_equipped_layers_behind_rig_rot(
+    sprites: &Sprites,
+    player: &PlayerSnapshot,
+    source: Option<Rect>,
+    dest: Rect,
+    flip_x: bool,
+    tint: Color,
+    rotation: f32,
+) {
+    for slot in DRAW_ORDER {
+        let Some(item) = player.equipped[slot.index()].as_ref() else {
+            continue;
+        };
+        if item.kind != ItemKind::FlyingCape {
+            continue;
+        }
+        sprites.draw_item_equipped_rig_rot(
+            item.kind,
+            source,
+            dest,
+            flip_x,
+            tint,
+            player.visual_profile,
+            rotation,
         );
     }
 }

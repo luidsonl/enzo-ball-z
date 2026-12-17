@@ -69,7 +69,7 @@ impl InputState {
     }
 
     pub fn poll(&mut self) {
-        let (move_up_pressed, move_up_held) = self.action_active(InputAction::MoveUp);
+        let (_move_up_pressed, move_up_held) = self.action_active(InputAction::MoveUp);
         self.left = self.action_active(InputAction::MoveLeft).1;
         self.right = self.action_active(InputAction::MoveRight).1;
         self.up = move_up_held;
@@ -80,12 +80,6 @@ impl InputState {
                 continue;
             };
             let (pressed, held) = self.action_active(action);
-            // Moving up must always trigger jump (Slot1), regardless of key configuration.
-            let (pressed, held) = if slot == ActionSlot::Slot1 {
-                (pressed || move_up_pressed, held || move_up_held)
-            } else {
-                (pressed, held)
-            };
             self.slots_held[index] = held;
             self.slots_pressed[index] |= pressed;
         }

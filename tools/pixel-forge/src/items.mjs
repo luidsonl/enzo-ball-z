@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Canvas, encodePng } from './png.mjs';
 import { P } from './palette.mjs';
 import { HUMANOID_FRAMES } from './entities.mjs';
+import { poseFromFrame } from './entities/humanoid.mjs';
 import {
   createStats,
   fingerprint,
@@ -33,6 +34,7 @@ const VISUAL_HINTS = {
   enzotella_medium: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
   enzotella_small: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
   earphone: { bg: '#243044', fg: '#8fd3ff', accent: '#d7f2ff', world: 'earphone', equipped: 'earphone', layer: 'head' },
+  flying_cape: { bg: '#7a2f3a', fg: '#d85a5a', accent: '#ffd36a', world: 'cape', equipped: 'cape', layer: 'armor' },
 };
 
 function loadContract() {
@@ -202,6 +204,14 @@ function worldSprite(kind, fg, accent = null) {
     c.rect(12, 11, 4, 6, fg);
     c.rect(5, 12, 2, 4, accent || '#ffffff88');
     c.rect(13, 12, 2, 4, accent || '#ffffff88');
+  } else if (kind === 'cape') {
+    c.rect(6, 5, 8, 2, fg);
+    c.rect(5, 7, 10, 10, fg);
+    c.rect(4, 9, 2, 7, fg);
+    c.rect(14, 9, 2, 7, fg);
+    c.rect(7, 8, 6, 8, accent || '#ffffff33');
+    c.rect(6, 16, 2, 2, fg);
+    c.rect(12, 16, 2, 2, fg);
   } else if (kind === 'shirt') {
     c.rect(6, 5, 8, 10, fg); c.rect(4, 6, 2, 5, fg); c.rect(14, 6, 2, 5, fg); c.rect(8, 8, 4, 4, accent || '#ffffff33');
   } else if (kind === 'shoes') {
@@ -228,15 +238,36 @@ function drawEquippedAt(c, ox, frame, kind, fg, accent = null) {
     c.rect(ox + 9, headY, 14, 4, fg); c.rect(ox + 7, headY + 3, 18, 3, fg);
     if (accent) c.rect(ox + 20, headY + 4, 5, 1, accent);
   } else if (kind === 'earphone') {
-    // Headband over hair/head.
-    c.rect(ox + 11, headY - 1, 10, 2, fg);
-    c.rect(ox + 9, headY, 2, 4, fg);
-    c.rect(ox + 21, headY, 2, 4, fg);
-    // Ear cups.
-    c.rect(ox + 8, headY + 3, 3, 5, fg);
-    c.rect(ox + 21, headY + 3, 3, 5, fg);
-    c.rect(ox + 9, headY + 4, 1, 3, accent || '#ffffff88');
-    c.rect(ox + 22, headY + 4, 1, 3, accent || '#ffffff88');
+    // Headband over hair/head, sized to fit humanoid head.
+    const hx = ox + 11;
+    c.rect(hx - 1, headY - 2, 12, 2, fg);
+    c.rect(hx, headY - 3, 10, 1, fg);
+    c.rect(hx + 1, headY - 2, 8, 1, accent || '#ffffff55');
+    c.rect(hx - 2, headY - 1, 2, 5, fg);
+    c.rect(hx + 10, headY - 1, 2, 5, fg);
+    c.rect(hx - 3, headY + 3, 4, 5, fg);
+    c.rect(hx + 9, headY + 3, 4, 5, fg);
+    c.rect(hx - 2, headY + 4, 2, 3, accent || '#f2f2f2');
+    c.rect(hx + 10, headY + 4, 2, 3, accent || '#f2f2f2');
+  } else if (kind === 'cape') {
+    // Cape behind body (overlay drawn behind character): shoulders + side/back drape.
+    const capeTop = bodyY - 2;
+    const capeBottom = p.crouch ? bodyY + 13 : (frame.startsWith('fly_') ? bodyY + 17 : bodyY + 15);
+    // collar/shoulders
+    c.rect(ox + 8, capeTop, 16, 2, fg);
+    c.rect(ox + 7, capeTop + 1, 2, 2, fg);
+    c.rect(ox + 23, capeTop + 1, 2, 2, fg);
+    // main drape (wider than torso so it peeks out behind)
+    c.rect(ox + 6, capeTop + 2, 20, capeBottom - (capeTop + 2), fg);
+    c.rect(ox + 5, capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
+    c.rect(ox + 25, capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
+    // inner shading / fold
+    c.rect(ox + 9, capeTop + 3, 14, Math.max(4, capeBottom - (capeTop + 5)), accent || '#cfcfcf');
+    c.rect(ox + 11, capeTop + 3, 10, Math.max(4, capeBottom - (capeTop + 6)), fg);
+    // bottom hem
+    c.rect(ox + 5, capeBottom - 2, 3, 2, fg);
+    c.rect(ox + 24, capeBottom - 2, 3, 2, fg);
+    c.rect(ox + 7, capeBottom - 1, 18, 1, accent || '#bdbdbd');
   } else if (kind === 'shirt' || kind === 'plate') {
     c.rect(ox + 10, bodyY, 12, p.crouch ? 7 : 10, fg);
     c.rect(ox + 7, bodyY + 1, 3, p.crouch ? 4 : 7, fg);
@@ -262,6 +293,166 @@ function humanoidOverlaySheet(kind, fg, accent = null) {
   const c = new Canvas(32 * HUMANOID_FRAMES.length, 32);
   HUMANOID_FRAMES.forEach((frame, i) => drawEquippedAt(c, i * 32, frame, kind, fg, accent));
   return c;
+}
+
+function scaleCanvas(src, w, h) {
+  const out = new Canvas(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const sx = Math.min(src.w - 1, Math.floor((x * src.w) / w));
+      const sy = Math.min(src.h - 1, Math.floor((y * src.h) / h));
+      const i = (sy * src.w + sx) * 4;
+      out.set(x, y, [src.data[i], src.data[i + 1], src.data[i + 2], src.data[i + 3]]);
+    }
+  }
+  return out;
+}
+
+function cropCanvas(src, x, y, w, h) {
+  const out = new Canvas(w, h);
+  out.blit(src, -x, -y);
+  return out;
+}
+
+function blitCanvas(dst, src, ox, oy) {
+  dst.blit(src, ox, oy);
+}
+
+function humanoidRigOverlaySheet(kind, fg, accent = null) {
+  // Build a matrix-layout overlay aligned to the humanoid rig sheet (Enzo/Valentina share layout).
+  const rigPath = join(ROOT, 'assets/entities/enzo/rig.json');
+  if (!existsSync(rigPath)) return humanoidOverlaySheet(kind, fg, accent);
+  const rig = JSON.parse(readFileSync(rigPath, 'utf8'));
+  const atlas = rig.atlas || {};
+  const states = rig.states || atlas.states || {};
+  const order = atlas.statesOrder || Object.keys(states);
+  const w = atlas.width || 432;
+  const h = atlas.height || 2048;
+  const c = new Canvas(w, h);
+  for (const stateName of order) {
+    const st = states[stateName];
+    if (!st) continue;
+    const frames = st.frames || [];
+    for (const fr of frames) {
+      const frameName = fr.name || stateName;
+      const frameCanvas = drawEquippedAtRigFrame(fr.w || 64, fr.h || 64, stateName, frameName, kind, fg, accent);
+      blitCanvas(c, frameCanvas, fr.x || 0, fr.y || 0);
+    }
+  }
+  return c;
+}
+
+function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent = null) {
+  // Draw in canonical 32x32 humanoid space, then adapt to the state's frame size
+  // using the same transforms as the humanoid rig generator.
+  const src = new Canvas(32, 32);
+  const crouch = stateName.startsWith('crouch') || stateName === 'crawl' || stateName === 'dying' || stateName === 'dead';
+  const fly = stateName === 'fly';
+  const swim = stateName.startsWith('swim');
+  const climb = stateName === 'climb';
+  const jumpRise = stateName === 'jump_rise' || stateName === 'jump';
+  const jumpFall = stateName === 'jump_fall';
+  const run = stateName.startsWith('run');
+  const walk = stateName.startsWith('walk');
+
+  // Use the real frame pose when available so overlay follows sprite movement.
+  const pose = typeof poseFromFrame === 'function' ? poseFromFrame(frameName) : null;
+  const bob = pose?.bob ?? (walk ? ((frameName.endsWith('_1') || frameName.endsWith('_3')) ? -1 : 0) : 0);
+  let y = (pose?.air ?? 0) + bob;
+  let lean = 0;
+  if (run) lean = 1;
+  if (walk) lean = (frameName.endsWith('_2')) ? 1 : (frameName.endsWith('_4') ? -1 : 0);
+  if (stateName === 'dash') lean = 1;
+
+  const bodyY = 14 + y;
+  const headY = 6 + y;
+  const headX = 11 + lean;
+  const fy = 29;
+  const frame = frameName;
+  const attack = stateName.startsWith('attack_') || stateName === 'kick' || stateName === 'cast' || stateName.startsWith('swim_attack') || stateName === 'swim_kick' || stateName === 'swim_cast';
+  const armX = stateName.includes('attack_3') ? 25 : stateName.includes('attack_2') ? 24 : (stateName.includes('attack_1') || stateName === 'cast' || stateName === 'swim_cast') ? 23 : 22;
+
+  // Draw at 32x32 local coordinates (same space as humanoid generator).
+  const dx = 0;
+  const dy = 0;
+  const c = src;
+
+  if (kind === 'blade' || kind === 'blade67') {
+    c.rect(dx + armX, dy + bodyY - 2 + (attack ? 0 : 2), 2, 14, fg);
+    c.rect(dx + armX - 2, dy + bodyY + 10, 6, 2, P.wood);
+    if (kind === 'blade67' && accent) c.rect(dx + armX - 1, dy + bodyY + 2, 4, 2, accent);
+  } else if (kind === 'bow') {
+    c.rect(dx + armX, dy + bodyY, 2, 14, P.wood); c.rect(dx + armX + 2, dy + bodyY + 2, 2, 2, P.woodLight); c.rect(dx + armX + 2, dy + bodyY + 10, 2, 2, P.woodLight);
+  } else if (kind === 'gun') {
+    c.rect(dx + armX - 1, dy + bodyY + 2, 8, 4, P.crate); c.rect(dx + armX + 6, dy + bodyY + 1, 3, 3, P.crateDark);
+  } else if (kind === 'cap') {
+    c.rect(dx + 9, dy + headY, 14, 4, fg); c.rect(dx + 7, dy + headY + 3, 18, 3, fg);
+    if (accent) c.rect(dx + 20, dy + headY + 4, 5, 1, accent);
+  } else if (kind === 'earphone') {
+    // Headband + ear cups sized to fit the humanoid head (10px wide head).
+    const hx = dx + headX;
+    const hy = dy + headY;
+    // top band
+    c.rect(hx - 1, hy - 2, 12, 2, fg);
+    c.rect(hx, hy - 3, 10, 1, fg);
+    c.rect(hx + 1, hy - 2, 8, 1, accent || '#ffffff55');
+    // side bands
+    c.rect(hx - 2, hy - 1, 2, 5, fg);
+    c.rect(hx + 10, hy - 1, 2, 5, fg);
+    // ear cups
+    c.rect(hx - 3, hy + 3, 4, 5, fg);
+    c.rect(hx + 9, hy + 3, 4, 5, fg);
+    c.rect(hx - 2, hy + 4, 2, 3, accent || '#f2f2f2');
+    c.rect(hx + 10, hy + 4, 2, 3, accent || '#f2f2f2');
+    c.rect(hx - 1, hy + 5, 1, 1, '#ffffff88');
+    c.rect(hx + 11, hy + 5, 1, 1, '#ffffff88');
+  } else if (kind === 'cape') {
+    const capeTop = bodyY - 2;
+    const capeBottom = (crouch ? bodyY + 13 : bodyY + 15) + (fly ? 3 : 0) + (jumpFall ? 1 : 0);
+    const sway = (stateName.startsWith('run') || stateName === 'dash' || fly) ? 1 : 0;
+    // collar/shoulders
+    c.rect(dx + headX - 3 - sway, dy + capeTop, 16, 2, fg);
+    c.rect(dx + headX - 4 - sway, dy + capeTop + 1, 2, 2, fg);
+    c.rect(dx + headX + 12, dy + capeTop + 1, 2, 2, fg);
+    // main drape (behind body)
+    c.rect(dx + headX - 5 - sway, dy + capeTop + 2, 20, capeBottom - (capeTop + 2), fg);
+    c.rect(dx + headX - 6 - sway, dy + capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
+    c.rect(dx + headX + 14, dy + capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
+    // inner shading / fold
+    c.rect(dx + headX - 2 - sway, dy + capeTop + 3, 14, Math.max(4, capeBottom - (capeTop + 5)), accent || '#cfcfcf');
+    c.rect(dx + headX, dy + capeTop + 3, 10, Math.max(4, capeBottom - (capeTop + 6)), fg);
+    // bottom hem
+    c.rect(dx + headX - 6 - sway, dy + capeBottom - 2, 3, 2, fg);
+    c.rect(dx + headX + 13, dy + capeBottom - 2, 3, 2, fg);
+    c.rect(dx + headX - 4 - sway, dy + capeBottom - 1, 18, 1, accent || '#bdbdbd');
+  } else if (kind === 'shirt' || kind === 'plate') {
+    c.rect(dx + 10, dy + bodyY, 12, crouch ? 7 : 10, fg);
+    c.rect(dx + 7, dy + bodyY + 1, 3, crouch ? 4 : 7, fg);
+    c.rect(dx + 22, dy + bodyY + 1, 3, crouch ? 4 : 7, fg);
+    if (accent) c.rect(dx + 13, dy + bodyY + 2, 6, 3, accent);
+  } else if (kind === 'shoes') {
+    if (stateName !== 'dying' && stateName !== 'dead') {
+      c.rect(dx + 9, dy + fy, 6, 3, fg); c.rect(dx + 17, dy + fy, 6, 3, fg);
+      if (accent) { c.rect(dx + 10, dy + fy + 1, 4, 1, accent); c.rect(dx + 18, dy + fy + 1, 4, 1, accent); }
+    }
+  } else if (kind === 'gem') {
+    c.rect(dx + 15, dy + bodyY + 9, 2, 2, fg);
+  }
+
+  // Apply same frame transform as humanoid rig.
+  if (fw === 64 && fh === 64) return src.scale2x();
+  if (fh < 64) {
+    if (fh <= 32) {
+      const cropped = cropCanvas(src, 0, 13, 32, 16);
+      const scaled = scaleCanvas(cropped, 64, 32);
+      const out = new Canvas(fw, fh);
+      blitCanvas(out, scaled, Math.floor((fw - scaled.w) / 2), fh - scaled.h);
+      return out;
+    }
+    const cropped = cropCanvas(src, 0, 8, 32, 24);
+    return scaleCanvas(cropped, fw, fh);
+  }
+  return scaleCanvas(src, fw, fh);
 }
 
 export function buildItemAssets(opts = {}) {
@@ -308,10 +499,15 @@ export function buildItemAssets(opts = {}) {
     const visual = item.visual || {};
     const dir = join(ROOT, 'assets/items', item.id);
     mkdirSync(join(dir, 'layers'), { recursive: true });
+    // Earphone/cape use neutral base so runtime detail-color tint applies correctly.
+    const neutralTint = (item.id === 'earphone' || item.id === 'flying_cape');
+    const equipFg = neutralTint ? '#d8d8d8' : hint.fg;
+    const equipAccent = neutralTint ? '#f2f2f2' : (hint.accent || null);
+
     const assets = [
       ['icon', icon(hint.bg, hint.fg, hint.accent || null, hint.world)],
       ['world', worldSprite(hint.world, hint.fg, hint.accent || null)],
-      ['equipped', equippedSprite(hint.equipped || hint.world, hint.fg, hint.accent || null)],
+      ['equipped', equippedSprite(hint.equipped || hint.world, equipFg, equipAccent)],
     ];
     for (const [slot, canvas] of assets) {
       const rel = visual[slot] || `assets/items/${item.id}/${slot}.png`;
@@ -321,7 +517,10 @@ export function buildItemAssets(opts = {}) {
     if (hint.layer || item.slot) {
       const layerRel = `assets/items/${item.id}/layers/humanoid_overlay.png`;
       const layerAbs = join(ROOT, layerRel);
-      writePngIfChanged(layerAbs, humanoidOverlaySheet(hint.equipped || hint.world, hint.fg, hint.accent || null), stats, encodePng);
+      const overlayCanvas = existsSync(join(ROOT, 'assets/entities/enzo/rig.json'))
+        ? humanoidRigOverlaySheet(hint.equipped || hint.world, equipFg, equipAccent)
+        : humanoidOverlaySheet(hint.equipped || hint.world, equipFg, equipAccent);
+      writePngIfChanged(layerAbs, overlayCanvas, stats, encodePng);
     }
     writeJsonIfChanged(join(dir, 'manifest.json'), {
       framework: 'pixel-forge',

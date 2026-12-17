@@ -49,6 +49,27 @@ pub fn draw(
         && entity.vel.y.abs() <= 4.0
         && anim.action == enzo_core::entities::ActionPose::None;
     let anim_time = if climb_still { 0.0 } else { time };
+    let rotation = if anim.pose == enzo_core::entities::LocomotionPose::Fly {
+        let dx = entity.vel.x.clamp(-220.0, 220.0) / 220.0;
+        let dy = entity.vel.y.clamp(-220.0, 220.0) / 220.0;
+        // Tilt toward movement direction; keep subtle.
+        (dy * 0.18 + dx.abs() * 0.06).clamp(-0.35, 0.35) * if flip { -1.0 } else { 1.0 }
+    } else {
+        0.0
+    };
+    // Draw cape behind character (lower index).
+    if let Some(pre) = sprites.rig_frame("enzo", clip, anim_time) {
+        let dest = pre.dest_for_foot(foot.x, foot.y);
+        compositor::draw_equipped_layers_behind_rig_rot(
+            sprites,
+            player,
+            Some(pre.source),
+            dest,
+            flip,
+            tint,
+            rotation,
+        );
+    }
     let frame = sprites.draw_enzo_rig(
         clip,
         anim_time,
@@ -59,10 +80,19 @@ pub fn draw(
         anim.is_dead(),
         entity.iframes,
         entity.id.0,
+        rotation,
     );
     if let Some(frame) = frame {
         let dest = frame.dest_for_foot(foot.x, foot.y);
-        compositor::draw_equipped_layers_rig(sprites, player, Some(frame.source), dest, flip, tint);
+        compositor::draw_equipped_layers_rig_rot(
+            sprites,
+            player,
+            Some(frame.source),
+            dest,
+            flip,
+            tint,
+            rotation,
+        );
     }
 
     // Attack/skill overlays.

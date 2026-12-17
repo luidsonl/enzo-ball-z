@@ -565,37 +565,56 @@ impl Skills {
 
     /// Aplica intenção contínua para skills pré-física equipadas.
     pub fn apply_intent(&mut self, command: PlayerCommand, body: &Body) {
+        let flying = self.fly.active;
         self.jump.held = false;
         self.dash.intent_x = command.move_x.clamp(-1, 1);
-        self.fly.vertical_intent = 0;
+
+        let mut fly_toggle = false;
         for (slot, skill) in self.loadout.iter() {
             let input = command.slots[slot.index()];
             match skill {
                 SkillId::Jump => {
-                    self.jump.held |= input.held;
-                    if input.pressed {
-                        self.jump.buffer = jump::JUMP_BUFFER_TIME;
+                    if !flying {
+                        self.jump.held |= input.held;
+                        if input.pressed {
+                            self.jump.buffer = jump::JUMP_BUFFER_TIME;
+                        }
                     }
                 }
                 SkillId::Dash => {
-                    if input.pressed {
+                    if !flying && input.pressed {
                         self.dash.request(body.facing);
                     }
                 }
                 SkillId::Fly => {
-                    if input.held && self.cooldown(SkillId::Fly) <= 0.0 {
-                        self.fly.vertical_intent = command.move_y.clamp(-1, 1);
+                    if input.pressed && self.cooldown(SkillId::Fly) <= 0.0 {
+                        fly_toggle = true;
                     }
                 }
                 _ => {}
             }
         }
 
+        if fly_toggle && self.has(SkillId::Fly) {
+            self.fly.active = !self.fly.active;
+        }
+        if self.fly.active {
+            // Direction is controlled while flying; up key never triggers flying.
+            self.fly.horizontal_intent = command.move_x.clamp(-1, 1);
+            self.fly.vertical_intent = command.move_y.clamp(-1, 1);
+        } else {
+            self.fly.horizontal_intent = 0;
+            self.fly.vertical_intent = 0;
+        }
+
         // Move up must always trigger jump, even if Jump is not equipped in any slot.
+        // Never trigger/replace jump because of flying.
         let up_now = command.move_y < 0;
-        self.jump.held |= up_now;
-        if up_now && !self.up_jump_prev {
-            self.jump.buffer = jump::JUMP_BUFFER_TIME;
+        if !self.fly.active {
+            self.jump.held |= up_now;
+            if up_now && !self.up_jump_prev {
+                self.jump.buffer = jump::JUMP_BUFFER_TIME;
+            }
         }
         self.up_jump_prev = up_now;
     }
@@ -625,7 +644,11 @@ impl Skills {
         if in_water && !SkillId::Dash.def().can_use_underwater {
             self.dash.pending = false;
         }
-        if self.has(SkillId::Dash)
+        if self.fly.active {
+            self.dash.pending = false;
+        }
+        if !self.fly.active
+            && self.has(SkillId::Dash)
             && (SkillId::Dash.def().can_use_underwater || !in_water)
             && self.cooldown(SkillId::Dash) <= 0.0
             && self.dash.try_start(body, locomotion.walk.intent_x)
@@ -644,8 +667,12 @@ impl Skills {
             body.on_ground = false;
         } else if in_water {
             self.apply_swim_jump(body, stats);
-        } else {
+        } else if !self.fly.active {
             self.jump.update(body, stats);
+        } else {
+            self.jump.buffer = 0.0;
+            self.jump.coyote = 0.0;
+            self.jump.cut_pending = false;
         }
 
         let speed_factor = if in_water {
@@ -672,7 +699,7 @@ impl Skills {
         if !level.rect_overlaps_climbable(body.rect()) {
             locomotion.climbing = false;
         }
-        self.fly.active = self.has(SkillId::Fly) && self.fly.vertical_intent != 0;
+        // fly.active is set by apply_intent (hold) and may be cleared by world when aura is depleted.
     }
 
     fn update_horizontal(
@@ -685,6 +712,10 @@ impl Skills {
     ) {
         if self.is_active(SkillId::Dash) {
             body.vel.x = self.dash.direction as f32 * dash::DASH_SPEED;
+            return;
+        }
+        if self.fly.active {
+            // Horizontal flight is controlled in update_vertical/fly.update.
             return;
         }
         if locomotion.has_walk() {
@@ -711,14 +742,14 @@ impl Skills {
             body.vel.y = body.vel.y.min(0.0);
             return;
         }
+        if self.fly.active {
+            self.fly.update(body, dt);
+            return;
+        }
         if climbing {
             const CLIMB_SPEED: f32 = 120.0;
             body.vel.y = vertical_intent as f32 * CLIMB_SPEED;
             body.on_ground = false;
-            return;
-        }
-        if self.has(SkillId::Fly) {
-            self.fly.update(body, dt);
             return;
         }
         if in_water {

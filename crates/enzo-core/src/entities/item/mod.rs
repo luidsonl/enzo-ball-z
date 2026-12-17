@@ -18,6 +18,7 @@ pub mod bow;
 pub mod cap_67;
 pub mod earphone;
 pub mod enzotella;
+pub mod flying_cape;
 pub mod nutella_gun;
 pub mod potion;
 pub mod shirt_67;
@@ -100,10 +101,11 @@ pub enum ItemKind {
     EnzotellaMedium,
     EnzotellaSmall,
     Earphone,
+    FlyingCape,
 }
 
 impl ItemKind {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Sword,
         Self::Bow,
         Self::Armor,
@@ -118,6 +120,7 @@ impl ItemKind {
         Self::EnzotellaMedium,
         Self::EnzotellaSmall,
         Self::Earphone,
+        Self::FlyingCape,
     ];
 
     pub const fn code(self) -> u8 {
@@ -144,6 +147,7 @@ impl ItemKind {
             Self::EnzotellaMedium => "Medium Enzotella",
             Self::EnzotellaSmall => "Small Enzotella",
             Self::Earphone => "Earphone",
+            Self::FlyingCape => "Flying Cape",
         }
     }
 
@@ -163,6 +167,7 @@ impl ItemKind {
             Self::EnzotellaMedium => "enzotella_medium",
             Self::EnzotellaSmall => "enzotella_small",
             Self::Earphone => "earphone",
+            Self::FlyingCape => "flying_cape",
         }
     }
 
@@ -189,6 +194,7 @@ impl ItemKind {
                 enzotella::visual::ICON
             }
             Self::Earphone => earphone::visual::ICON,
+            Self::FlyingCape => flying_cape::visual::ICON,
         }
     }
 
@@ -208,6 +214,7 @@ impl ItemKind {
                 enzotella::visual::WORLD_SPRITE
             }
             Self::Earphone => earphone::visual::WORLD_SPRITE,
+            Self::FlyingCape => flying_cape::visual::WORLD_SPRITE,
         }
     }
 
@@ -227,6 +234,7 @@ impl ItemKind {
             Self::EnzotellaMedium => ItemData::ENZOTELLA_MEDIUM,
             Self::EnzotellaSmall => ItemData::ENZOTELLA_SMALL,
             Self::Earphone => ItemData::EARPHONE,
+            Self::FlyingCape => ItemData::FLYING_CAPE,
         }
     }
 

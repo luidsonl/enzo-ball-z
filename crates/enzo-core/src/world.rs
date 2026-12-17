@@ -355,6 +355,19 @@ impl World {
                 speed_factor *= 0.5;
             }
             let mut locomotion = entity.locomotion;
+            // Validate flying: requires hold/skill and drains aura while active.
+            if entity.skills.fly.active {
+                let fly = crate::skills::SkillId::Fly;
+                let can_fly = entity.skills.has(fly)
+                    && fly.availability(entity.skill_context()).is_ok()
+                    && entity.aura() > 0.0;
+                if !can_fly {
+                    entity.skills.fly.active = false;
+                    entity.skills.fly.horizontal_intent = 0;
+                    entity.skills.fly.vertical_intent = 0;
+                }
+            }
+
             entity.skills.step_physics(
                 &mut entity.body,
                 &entity.stats,
@@ -364,6 +377,22 @@ impl World {
                 &mut locomotion,
             );
             entity.locomotion = locomotion;
+
+            if entity.skills.fly.active {
+                let drain = crate::skills::fly::AURA_PER_SECOND * DT;
+                if let Some(player) = entity.player_mut() {
+                    if player.aura > 0.0 {
+                        player.aura = (player.aura - drain).max(0.0);
+                    } else {
+                        entity.skills.fly.active = false;
+                    }
+                }
+                if entity.aura() <= 0.0 {
+                    entity.skills.fly.active = false;
+                    entity.skills.fly.horizontal_intent = 0;
+                    entity.skills.fly.vertical_intent = 0;
+                }
+            }
 
             if entity.is_actor() && entity.body.pos.y > fall_limit {
                 // Falling below the map is lethal even in Sigma state.
@@ -588,6 +617,21 @@ impl World {
                     .store
                     .get(entity_id)
                     .is_some_and(|e| e.locomotion.swimming)
+            {
+                events.push(GameEvent::SkillRejected {
+                    player: entity_id,
+                    slot,
+                    skill,
+                    reason: SkillRejectReason::Unavailable(
+                        crate::skills::SkillLock::BlockedByState,
+                    ),
+                });
+                continue;
+            }
+            if self
+                .store
+                .get(entity_id)
+                .is_some_and(|e| e.skills.fly.active)
             {
                 events.push(GameEvent::SkillRejected {
                     player: entity_id,
