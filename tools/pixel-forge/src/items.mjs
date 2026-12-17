@@ -370,35 +370,36 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
     if (kind === 'headphone') {
       const hx = dx + headX;
       const hy = headY;
-      c.rect(hx - 1, hy - 2, 12, 2, fg);
-      c.rect(hx, hy - 3, 10, 1, fg);
-      c.rect(hx + 1, hy - 2, 8, 1, accent || '#ffffff55');
-      c.rect(hx - 2, hy - 1, 2, 5, fg);
-      c.rect(hx + 10, hy - 1, 2, 5, fg);
-      c.rect(hx - 3, hy + 3, 4, 5, fg);
-      c.rect(hx + 9, hy + 3, 4, 5, fg);
-      c.rect(hx - 2, hy + 4, 2, 3, accent || '#f2f2f2');
-      c.rect(hx + 10, hy + 4, 2, 3, accent || '#f2f2f2');
-      c.rect(hx - 1, hy + 5, 1, 1, '#ffffff88');
-      c.rect(hx + 11, hy + 5, 1, 1, '#ffffff88');
+      const border = '#555555';
+      c.rect(hx, hy - 2, 10, 1, border);
+      c.rect(hx + 1, hy - 3, 8, 1, border);
+      c.rect(hx + 1, hy - 2, 8, 1, fg);
+      c.rect(hx + 2, hy - 3, 6, 1, fg);
+      c.rect(hx - 1, hy - 1, 1, 5, border);
+      c.rect(hx + 10, hy - 1, 1, 5, border);
+      c.rect(hx - 2, hy + 3, 3, 4, border);
+      c.rect(hx + 9, hy + 3, 3, 4, border);
+      c.rect(hx - 1, hy + 3, 1, 4, fg);
+      c.rect(hx + 10, hy + 3, 1, 4, fg);
+      c.rect(hx - 1, hy + 4, 1, 2, '#d0d0d0');
+      c.rect(hx + 10, hy + 4, 1, 2, '#d0d0d0');
     } else if (kind === 'cape') {
       if (crawl) {
         const capeTop = headY + 2;
         const capeBack = headX - 10;
-        c.rect(dx + capeBack, capeTop, 16, 6, fg);
-        c.rect(dx + capeBack - 2, capeTop + 1, 2, 4, fg);
-        c.rect(dx + capeBack + 2, capeTop + 1, 12, 4, accent || '#cfcfcf');
-        c.rect(dx + capeBack + 3, capeTop + 2, 10, 2, fg);
-        c.rect(dx + capeBack - 1, capeTop + 5, 10, 1, accent || '#bdbdbd');
+        const border = '#555555';
+        c.rect(dx + capeBack - 1, capeTop, 18, 7, border);
+        c.rect(dx + capeBack, capeTop + 1, 16, 5, fg);
+        c.rect(dx + capeBack + 2, capeTop + 2, 12, 3, accent || '#9a9a9a');
+        c.rect(dx + capeBack + 4, capeTop + 3, 8, 1, fg);
       } else {
         const capeTop = bodyY - 1;
         const capeBottom = bodyY + 8;
-        c.rect(dx + headX - 7, capeTop, 10, 2, fg);
-        c.rect(dx + headX - 8, capeTop + 2, 12, capeBottom - (capeTop + 2), fg);
-        c.rect(dx + headX - 9, capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
-        c.rect(dx + headX - 6, capeTop + 3, 8, Math.max(2, capeBottom - (capeTop + 5)), accent || '#cfcfcf');
-        c.rect(dx + headX - 5, capeTop + 3, 6, Math.max(2, capeBottom - (capeTop + 6)), fg);
-        c.rect(dx + headX - 8, capeBottom - 1, 10, 1, accent || '#bdbdbd');
+        const border = '#555555';
+        c.rect(dx + headX - 9, capeTop, 12, capeBottom - capeTop + 1, border);
+        c.rect(dx + headX - 8, capeTop + 1, 10, capeBottom - capeTop - 1, fg);
+        c.rect(dx + headX - 6, capeTop + 2, 7, Math.max(2, capeBottom - (capeTop + 4)), accent || '#9a9a9a');
+        c.rect(dx + headX - 5, capeTop + 3, 5, Math.max(1, capeBottom - (capeTop + 6)), fg);
       }
     } else if (kind === 'shirt' || kind === 'plate') {
       c.rect(dx + 10, bodyY, 12, 7, fg);
@@ -474,59 +475,56 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
     // Headband + ear cups sized to fit the humanoid head (10px wide head).
     const hx = dx + headX;
     const hy = dy + headY;
-    // top band
-    c.rect(hx - 1, hy - 2, 12, 2, fg);
-    c.rect(hx, hy - 3, 10, 1, fg);
-    c.rect(hx + 1, hy - 2, 8, 1, accent || '#ffffff55');
+    const border = '#555555';
+    // top band (thin)
+    c.rect(hx, hy - 2, 10, 1, border);
+    c.rect(hx + 1, hy - 3, 8, 1, border);
+    c.rect(hx + 1, hy - 2, 8, 1, fg);
+    c.rect(hx + 2, hy - 3, 6, 1, fg);
     // side bands
-    c.rect(hx - 2, hy - 1, 2, 5, fg);
-    c.rect(hx + 10, hy - 1, 2, 5, fg);
-    // ear cups
-    c.rect(hx - 3, hy + 3, 4, 5, fg);
-    c.rect(hx + 9, hy + 3, 4, 5, fg);
-    c.rect(hx - 2, hy + 4, 2, 3, accent || '#f2f2f2');
-    c.rect(hx + 10, hy + 4, 2, 3, accent || '#f2f2f2');
-    c.rect(hx - 1, hy + 5, 1, 1, '#ffffff88');
-    c.rect(hx + 11, hy + 5, 1, 1, '#ffffff88');
+    c.rect(hx - 1, hy - 1, 1, 5, border);
+    c.rect(hx + 10, hy - 1, 1, 5, border);
+    // ear cups (small) with darker border
+    c.rect(hx - 2, hy + 3, 3, 4, border);
+    c.rect(hx + 9, hy + 3, 3, 4, border);
+    c.rect(hx - 1, hy + 3, 1, 4, fg);
+    c.rect(hx + 10, hy + 3, 1, 4, fg);
+    c.rect(hx - 1, hy + 4, 1, 2, '#d0d0d0');
+    c.rect(hx + 10, hy + 4, 1, 2, '#d0d0d0');
   } else if (kind === 'cape') {
+    const border = '#555555';
+    const inner = accent || '#9a9a9a';
     if (crawl) {
       // Horizontal crawl: cape trails behind the body.
       const capeTop = headY + 2;
       const capeBack = headX - 10;
-      c.rect(dx + capeBack, dy + capeTop, 16, 6, fg);
-      c.rect(dx + capeBack - 2, dy + capeTop + 1, 2, 4, fg);
-      c.rect(dx + capeBack + 2, dy + capeTop + 1, 12, 4, accent || '#cfcfcf');
-      c.rect(dx + capeBack + 3, dy + capeTop + 2, 10, 2, fg);
-      c.rect(dx + capeBack - 1, dy + capeTop + 5, 10, 1, accent || '#bdbdbd');
+      c.rect(dx + capeBack - 1, dy + capeTop, 18, 7, border);
+      c.rect(dx + capeBack, dy + capeTop + 1, 16, 5, fg);
+      c.rect(dx + capeBack + 2, dy + capeTop + 2, 12, 3, inner);
+      c.rect(dx + capeBack + 4, dy + capeTop + 3, 8, 1, fg);
     } else if (crouch) {
       // Kneeling crouch: short cape behind compact torso.
       const capeTop = bodyY - 1;
       const capeBottom = bodyY + 8;
-      c.rect(dx + headX - 7, dy + capeTop, 10, 2, fg);
-      c.rect(dx + headX - 8, dy + capeTop + 2, 12, capeBottom - (capeTop + 2), fg);
-      c.rect(dx + headX - 9, dy + capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
-      c.rect(dx + headX - 6, dy + capeTop + 3, 8, Math.max(2, capeBottom - (capeTop + 5)), accent || '#cfcfcf');
-      c.rect(dx + headX - 5, dy + capeTop + 3, 6, Math.max(2, capeBottom - (capeTop + 6)), fg);
-      c.rect(dx + headX - 8, dy + capeBottom - 1, 10, 1, accent || '#bdbdbd');
+      c.rect(dx + headX - 9, dy + capeTop, 12, capeBottom - capeTop + 1, border);
+      c.rect(dx + headX - 8, dy + capeTop + 1, 10, capeBottom - capeTop - 1, fg);
+      c.rect(dx + headX - 6, dy + capeTop + 2, 7, Math.max(2, capeBottom - (capeTop + 4)), inner);
+      c.rect(dx + headX - 5, dy + capeTop + 3, 5, Math.max(1, capeBottom - (capeTop + 6)), fg);
     } else {
       const capeTop = bodyY - 2;
       const capeBottom = bodyY + 15 + (fly ? 3 : 0) + (jumpFall ? 1 : 0);
       const sway = (stateName.startsWith('run') || stateName === 'dash' || fly) ? 1 : 0;
-      // collar/shoulders
-      c.rect(dx + headX - 3 - sway, dy + capeTop, 16, 2, fg);
-      c.rect(dx + headX - 4 - sway, dy + capeTop + 1, 2, 2, fg);
-      c.rect(dx + headX + 12, dy + capeTop + 1, 2, 2, fg);
-      // main drape (behind body)
-      c.rect(dx + headX - 5 - sway, dy + capeTop + 2, 20, capeBottom - (capeTop + 2), fg);
-      c.rect(dx + headX - 6 - sway, dy + capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
-      c.rect(dx + headX + 14, dy + capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
+      // border/outline
+      c.rect(dx + headX - 6 - sway, dy + capeTop, 22, capeBottom - capeTop + 1, border);
+      c.rect(dx + headX - 7 - sway, dy + capeTop + 3, 2, capeBottom - (capeTop + 4), border);
+      c.rect(dx + headX + 15, dy + capeTop + 3, 2, capeBottom - (capeTop + 4), border);
+      // main drape
+      c.rect(dx + headX - 5 - sway, dy + capeTop + 1, 20, capeBottom - (capeTop + 1), fg);
       // inner shading / fold
-      c.rect(dx + headX - 2 - sway, dy + capeTop + 3, 14, Math.max(4, capeBottom - (capeTop + 5)), accent || '#cfcfcf');
-      c.rect(dx + headX, dy + capeTop + 3, 10, Math.max(4, capeBottom - (capeTop + 6)), fg);
-      // bottom hem
-      c.rect(dx + headX - 6 - sway, dy + capeBottom - 2, 3, 2, fg);
-      c.rect(dx + headX + 13, dy + capeBottom - 2, 3, 2, fg);
-      c.rect(dx + headX - 4 - sway, dy + capeBottom - 1, 18, 1, accent || '#bdbdbd');
+      c.rect(dx + headX - 2 - sway, dy + capeTop + 3, 14, Math.max(4, capeBottom - (capeTop + 5)), inner);
+      c.rect(dx + headX, dy + capeTop + 3, 9, Math.max(3, capeBottom - (capeTop + 6)), fg);
+      // bottom hem darker
+      c.rect(dx + headX - 5 - sway, dy + capeBottom - 1, 20, 1, border);
     }
   } else if (kind === 'shirt' || kind === 'plate') {
     c.rect(dx + 10, dy + bodyY, 12, crouch ? 7 : 10, fg);
@@ -604,8 +602,12 @@ export function buildItemAssets(opts = {}) {
     mkdirSync(join(dir, 'layers'), { recursive: true });
     // Headphone/cape use neutral base so runtime detail-color tint applies correctly.
     const neutralTint = (item.id === 'headphone' || item.id === 'flying_cape');
-    const equipFg = neutralTint ? '#d8d8d8' : hint.fg;
-    const equipAccent = neutralTint ? '#f2f2f2' : (hint.accent || null);
+    const equipFg = neutralTint
+      ? (item.id === 'flying_cape' ? '#8a8a8a' : '#d8d8d8')
+      : hint.fg;
+    const equipAccent = neutralTint
+      ? (item.id === 'flying_cape' ? '#6a6a6a' : '#f2f2f2')
+      : (hint.accent || null);
 
     const assets = [
       ['icon', icon(hint.bg, hint.fg, hint.accent || null, hint.world)],

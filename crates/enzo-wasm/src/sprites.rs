@@ -380,19 +380,46 @@ impl Sprites {
                 tw >= src.x + src.w && th >= src.y + src.h && (tw > 64.0 || th > 64.0)
             };
             if can_draw {
-                // Secondary/detail color is applied directly to 67-themed accessories and selected gear.
+                // Detail/secondary color is applied to selected accessories.
                 let draw_tint = match kind {
                     ItemKind::Sword67
                     | ItemKind::Cap67
                     | ItemKind::Shirt67
-                    | ItemKind::Sneakers67
-                    | ItemKind::Headphone
-                    | ItemKind::FlyingCape => {
+                    | ItemKind::Sneakers67 => {
                         crate::rig::clothing_tint(profile.outfit_top_detail2, tint)
+                    }
+                    ItemKind::Headphone | ItemKind::FlyingCape => {
+                        crate::rig::detail_tint(profile.shoes, tint)
                     }
                     _ => tint,
                 };
                 crate::rig::draw_sheet_tex_rot(&tex, src, dest, flip_x, draw_tint, rotation);
+                if kind == ItemKind::FlyingCape {
+                    // Add small shirt/pants-colored details on top of the cape overlay.
+                    let shirt = crate::rig::clothing_tint(profile.outfit_top, tint);
+                    let pants = crate::rig::clothing_tint(profile.outfit_bottom, tint);
+                    let (sx, sw) = if flip_x {
+                        (dest.x + dest.w * 0.56, dest.w * 0.10)
+                    } else {
+                        (dest.x + dest.w * 0.34, dest.w * 0.10)
+                    };
+                    let sy = dest.y + dest.h * 0.52;
+                    let sh = (dest.h * 0.05).max(2.0);
+                    draw_rectangle(
+                        sx,
+                        sy,
+                        sw,
+                        sh,
+                        Color::new(shirt.r, shirt.g, shirt.b, draw_tint.a * 0.85),
+                    );
+                    draw_rectangle(
+                        sx,
+                        sy + sh + 2.0,
+                        sw,
+                        sh,
+                        Color::new(pants.r, pants.g, pants.b, draw_tint.a * 0.85),
+                    );
+                }
                 return;
             }
         }

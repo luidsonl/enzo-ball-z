@@ -481,7 +481,7 @@ impl HumanoidRig {
         let hair = hair_tint(profile.hair_color, tint);
         let outfit_main = clothing_tint(profile.outfit_top, tint);
         let outfit_bottom = clothing_tint(profile.outfit_bottom, tint);
-        let detail_color = clothing_tint(profile.shoes, tint);
+        let detail_color = detail_tint(profile.shoes, tint);
         if let Some(tex) = &self.base {
             draw_sheet_tex_rot(tex, source, draw_dest, flip_x, skin, rotation);
         } else {
@@ -770,5 +770,14 @@ pub(crate) fn clothing_tint(id: u8, base: Color) -> Color {
         5 => Color::new(0.949, 0.541, 0.294, a), // #f28a4b orange
         6 => Color::new(0.902, 0.349, 0.302, a), // #e6594d red
         _ => Color::new(0.549, 0.451, 0.851, a), // #8c73d9 purple
+    }
+}
+
+pub(crate) fn detail_tint(id: u8, base: Color) -> Color {
+    // Details palette: same as clothing, but first option is a lighter black.
+    let a = base.a;
+    match id % 8 {
+        0 => Color::new(0.353, 0.353, 0.365, a), // #5a5a5d lighter black
+        _ => clothing_tint(id, base),
     }
 }
