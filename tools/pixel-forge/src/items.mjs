@@ -370,7 +370,7 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
     if (kind === 'headphone') {
       const hx = dx + headX;
       const hy = headY;
-      const border = '#555555';
+      const border = '#111111';
       c.rect(hx, hy - 2, 10, 1, border);
       c.rect(hx + 1, hy - 3, 8, 1, border);
       c.rect(hx + 1, hy - 2, 8, 1, fg);
@@ -386,12 +386,22 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
     } else if (kind === 'cape') {
       if (crawl) {
         const capeTop = headY + 2;
-        const capeBack = headX - 10;
+        const capeBottom = bodyY + 8;
+        const capeBack = headX - 9;
         const border = '#555555';
-        c.rect(dx + capeBack - 1, capeTop, 18, 7, border);
-        c.rect(dx + capeBack, capeTop + 1, 16, 5, fg);
-        c.rect(dx + capeBack + 2, capeTop + 2, 12, 3, accent || '#9a9a9a');
-        c.rect(dx + capeBack + 4, capeTop + 3, 8, 1, fg);
+        // Smooth cape trailing down toward the ground while crawling.
+        for (let y = capeTop; y <= capeBottom; y++) {
+          const t = (y - capeTop) / Math.max(1, capeBottom - capeTop);
+          const w = Math.round(10 + t * 4);
+          const x0 = dx + capeBack - Math.round(t * 2);
+          c.rect(x0, y, w, 1, border);
+          if (y > capeTop && y < capeBottom) {
+            c.rect(x0 + 1, y, Math.max(1, w - 2), 1, fg);
+            if (y > capeTop + 1 && y < capeBottom - 1) {
+              c.rect(x0 + 3, y, Math.max(1, w - 5), 1, accent || '#9a9a9a');
+            }
+          }
+        }
       } else {
         const capeTop = bodyY - 1;
         const capeBottom = bodyY + 8;
@@ -475,7 +485,7 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
     // Headband + ear cups sized to fit the humanoid head (10px wide head).
     const hx = dx + headX;
     const hy = dy + headY;
-    const border = '#555555';
+    const border = '#111111';
     // top band (thin)
     c.rect(hx, hy - 2, 10, 1, border);
     c.rect(hx + 1, hy - 3, 8, 1, border);
@@ -514,17 +524,25 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
       const capeTop = bodyY - 2;
       const capeBottom = bodyY + 15 + (fly ? 3 : 0) + (jumpFall ? 1 : 0);
       const sway = (stateName.startsWith('run') || stateName === 'dash' || fly) ? 1 : 0;
-      // border/outline
-      c.rect(dx + headX - 6 - sway, dy + capeTop, 22, capeBottom - capeTop + 1, border);
-      c.rect(dx + headX - 7 - sway, dy + capeTop + 3, 2, capeBottom - (capeTop + 4), border);
-      c.rect(dx + headX + 15, dy + capeTop + 3, 2, capeBottom - (capeTop + 4), border);
-      // main drape
-      c.rect(dx + headX - 5 - sway, dy + capeTop + 1, 20, capeBottom - (capeTop + 1), fg);
-      // inner shading / fold
-      c.rect(dx + headX - 2 - sway, dy + capeTop + 3, 14, Math.max(4, capeBottom - (capeTop + 5)), inner);
-      c.rect(dx + headX, dy + capeTop + 3, 9, Math.max(3, capeBottom - (capeTop + 6)), fg);
-      // bottom hem darker
-      c.rect(dx + headX - 5 - sway, dy + capeBottom - 1, 20, 1, border);
+      // Simple smooth cape: narrow top, gradual flare, no side wings.
+      for (let y = capeTop; y <= capeBottom; y++) {
+        const t = (y - capeTop) / Math.max(1, capeBottom - capeTop);
+        const half = Math.round(6 + t * 5); // 6..11
+        const cx = dx + headX + 5 - sway + Math.round(t * 0.5);
+        const x0 = cx - half;
+        const w = half * 2;
+        c.rect(x0, dy + y, w, 1, border);
+        if (y > capeTop && y < capeBottom) {
+          c.rect(x0 + 1, dy + y, Math.max(1, w - 2), 1, fg);
+          if (y > capeTop + 2 && y < capeBottom - 1) {
+            c.rect(x0 + 3, dy + y, Math.max(1, w - 6), 1, inner);
+            c.rect(x0 + 4, dy + y, Math.max(1, w - 9), 1, fg);
+          }
+        }
+      }
+      // collar
+      c.rect(dx + headX - 1 - sway, dy + capeTop, 12, 1, border);
+      c.rect(dx + headX - sway, dy + capeTop + 1, 10, 1, fg);
     }
   } else if (kind === 'shirt' || kind === 'plate') {
     c.rect(dx + 10, dy + bodyY, 12, crouch ? 7 : 10, fg);
