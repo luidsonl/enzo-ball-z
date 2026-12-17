@@ -20,14 +20,10 @@ impl Loadout {
         slots: [None; ActionSlot::COUNT],
     };
 
-    /// Loadout inicial: Pulo, Dash, Soco e Grito. Mogging fica bloqueada
-    /// por nível de skill até um item conceder o nível necessário.
+    /// Initial loadout: only Jump is pre-set.
     pub const fn player_default() -> Self {
         let mut slots = [None; ActionSlot::COUNT];
         slots[ActionSlot::Slot1.index()] = Some(SkillId::Jump);
-        slots[ActionSlot::Slot2.index()] = Some(SkillId::Dash);
-        slots[ActionSlot::Slot3.index()] = Some(SkillId::Melee);
-        slots[ActionSlot::Slot4.index()] = Some(SkillId::Shout);
         Self { slots }
     }
 
@@ -176,22 +172,25 @@ pub enum LoadoutError {
 mod tests {
     use super::*;
 
+    fn sample_loadout() -> Loadout {
+        let mut loadout = Loadout::EMPTY;
+        loadout.assign(ActionSlot::Slot1, SkillId::Jump);
+        loadout.assign(ActionSlot::Slot2, SkillId::Dash);
+        loadout.assign(ActionSlot::Slot3, SkillId::Melee);
+        loadout.assign(ActionSlot::Slot4, SkillId::Shout);
+        loadout
+    }
+
     #[test]
-    fn default_loadout_is_unique_and_complete() {
+    fn default_loadout_has_only_jump() {
         let loadout = Loadout::player_default();
         assert_eq!(loadout.get(ActionSlot::Slot1), Some(SkillId::Jump));
-        assert_eq!(loadout.get(ActionSlot::Slot2), Some(SkillId::Dash));
-        assert_eq!(loadout.get(ActionSlot::Slot3), Some(SkillId::Melee));
-        assert_eq!(loadout.get(ActionSlot::Slot4), Some(SkillId::Shout));
-        assert!(loadout.contains(SkillId::Shout));
-        assert_eq!(loadout.slot_of(SkillId::Shout), Some(ActionSlot::Slot4));
-        assert_eq!(loadout.iter().count(), 4);
-        assert!(!loadout.is_empty());
+        assert_eq!(loadout.iter().count(), 1);
     }
 
     #[test]
     fn assigning_unslotted_skill_replaces_slot() {
-        let mut loadout = Loadout::player_default();
+        let mut loadout = sample_loadout();
         let change = loadout.assign(ActionSlot::Slot1, SkillId::Fly);
         assert_eq!(
             change,
@@ -207,7 +206,7 @@ mod tests {
 
     #[test]
     fn assigning_equipped_skill_swaps_slots() {
-        let mut loadout = Loadout::player_default();
+        let mut loadout = sample_loadout();
         let change = loadout.assign(ActionSlot::Slot1, SkillId::Shout);
         assert_eq!(
             change,
@@ -223,17 +222,17 @@ mod tests {
 
     #[test]
     fn assigning_to_the_same_slot_is_a_no_op() {
-        let mut loadout = Loadout::player_default();
+        let mut loadout = sample_loadout();
         assert_eq!(
             loadout.assign(ActionSlot::Slot2, SkillId::Dash),
             LoadoutChange::None
         );
-        assert_eq!(loadout, Loadout::player_default());
+        assert_eq!(loadout, sample_loadout());
     }
 
     #[test]
     fn assigning_equipped_skill_to_empty_slot_moves_it() {
-        let mut loadout = Loadout::player_default();
+        let mut loadout = sample_loadout();
         loadout.clear(ActionSlot::Slot2);
         let change = loadout.assign(ActionSlot::Slot2, SkillId::Jump);
         assert_eq!(
@@ -249,7 +248,7 @@ mod tests {
 
     #[test]
     fn clear_returns_skill_and_empties_slot() {
-        let mut loadout = Loadout::player_default();
+        let mut loadout = sample_loadout();
         assert_eq!(loadout.clear(ActionSlot::Slot3), Some(SkillId::Melee));
         assert_eq!(loadout.clear(ActionSlot::Slot3), None);
         assert_eq!(loadout.get(ActionSlot::Slot3), None);
@@ -275,7 +274,7 @@ mod tests {
 
     #[test]
     fn efficient_contains_and_slot_of_match_iteration() {
-        let loadout = Loadout::player_default();
+        let loadout = sample_loadout();
         for skill in SkillId::ALL {
             let expected = loadout.iter().find(|(_, equipped)| *equipped == skill);
             assert_eq!(loadout.slot_of(skill), expected.map(|(slot, _)| slot));

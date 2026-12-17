@@ -850,12 +850,10 @@ mod tests {
     }
 
     #[test]
-    fn player_default_loadout_has_four_core_skills() {
+    fn player_default_loadout_has_only_jump() {
         let skills = Skills::player_default();
         assert_eq!(skills.loadout.get(ActionSlot::Slot1), Some(SkillId::Jump));
-        assert_eq!(skills.loadout.get(ActionSlot::Slot2), Some(SkillId::Dash));
-        assert_eq!(skills.loadout.get(ActionSlot::Slot3), Some(SkillId::Melee));
-        assert_eq!(skills.loadout.get(ActionSlot::Slot4), Some(SkillId::Shout));
+        assert_eq!(skills.loadout.iter().count(), 1);
     }
 
     #[test]

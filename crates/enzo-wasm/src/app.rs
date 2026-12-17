@@ -76,6 +76,9 @@ impl App {
     pub async fn new() -> Self {
         let sprites = Sprites::new();
         let bindings = save::load_keybindings();
+        // Randomize character customization on app open.
+        let dp = random_visual_profile();
+        let _ = save::store_draft_visual_profile(dp);
         let mut menu = Menu::new();
         menu.bindings = bindings.clone();
         let app = Self {
@@ -680,6 +683,21 @@ struct GameSession {
     assets: crate::assets::AssetStore,
 }
 
+fn random_visual_profile() -> enzo_core::entities::VisualProfile {
+    use macroquad::rand::{gen_range, srand};
+    srand(macroquad::miniquad::date::now().to_bits());
+    enzo_core::entities::VisualProfile {
+        skin_tone: gen_range(0u8, 8),
+        hair_style: gen_range(0u8, 8),
+        hair_color: gen_range(0u8, 8),
+        face: gen_range(0u8, 8),
+        outfit_top: gen_range(0u8, 8),
+        outfit_top_detail1: gen_range(0u8, 8),
+        outfit_top_detail2: gen_range(0u8, 8),
+        outfit_bottom: gen_range(0u8, 8),
+        shoes: gen_range(0u8, 8),
+    }
+}
 impl GameSession {
     fn new(
         slot: usize,
@@ -692,7 +710,7 @@ impl GameSession {
         if let Some(data) = save {
             world.load_save(&data);
         } else {
-            // New game: inherit character editor draft (menu customization).
+            // New game: inherit character editor draft (randomized on app open).
             let dc = save::load_draft_character();
             let dp = save::load_draft_visual_profile(dc);
             let _ = world.set_playable_character(0, dc);

@@ -71,6 +71,7 @@ mod tests {
             entity.skills.loadout.get(ActionSlot::Slot1),
             Some(SkillId::Jump)
         );
+        assert_eq!(entity.skills.loadout.iter().count(), 1);
         assert_eq!(entity.controller.player_input().unwrap().move_x, 0);
     }
 }

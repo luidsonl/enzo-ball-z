@@ -1424,6 +1424,24 @@ mod tests {
     #[test]
     fn apply_loadout_swaps_skills() {
         let mut world = World::new(LEVEL_1).unwrap();
+        world
+            .apply_loadout(
+                0,
+                LoadoutRequest::Assign {
+                    slot: ActionSlot::Slot1,
+                    skill: SkillId::Jump,
+                },
+            )
+            .unwrap();
+        world
+            .apply_loadout(
+                0,
+                LoadoutRequest::Assign {
+                    slot: ActionSlot::Slot4,
+                    skill: SkillId::Shout,
+                },
+            )
+            .unwrap();
         // Mogging requires skill level 1 (granted by 67 items).
         world.equip(0, &ItemKind::Cap67.data()).unwrap();
         let change = world
