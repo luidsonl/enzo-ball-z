@@ -133,7 +133,7 @@ impl VisualProfile {
     }
 
     pub fn with_field(mut self, field: u8, value: u8) -> Self {
-        let value = value.min(7);
+        let value = value.min(15);
         match field {
             Self::FIELD_SKIN_TONE => self.skin_tone = value,
             Self::FIELD_HAIR_STYLE => self.hair_style = value,

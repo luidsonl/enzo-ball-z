@@ -388,8 +388,9 @@ impl Sprites {
                     | ItemKind::Sneakers67 => {
                         crate::rig::clothing_tint(profile.outfit_top_detail2, tint)
                     }
-                    ItemKind::Headphone | ItemKind::FlyingCape => {
-                        crate::rig::detail_tint(profile.shoes, tint)
+                    ItemKind::FlyingCape => crate::rig::detail_tint(profile.shoes, tint),
+                    ItemKind::Headphone => {
+                        crate::rig::detail_tint(profile.outfit_top_detail1, tint)
                     }
                     _ => tint,
                 };

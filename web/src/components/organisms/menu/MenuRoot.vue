@@ -164,9 +164,10 @@ function toggleScreenShake() {
   act(UiAction.SetScreenShake, enabled ? 0 : 100);
 }
 
-const SKIN_COLORS = ["#f6d7b0", "#efc89a", "#ddb07a", "#c89262", "#a8744c", "#86583a", "#f0e0c8", "#f2b8a8"];
-const HAIR_COLORS = ["#5a3a22", "#1f1a1a", "#8a4b2a", "#d1ad4d", "#9e3830", "#c7ccd9", "#4d85e0", "#b861d1"];
-const CLOTH_COLORS = ["#2b2b2c", "#f0f0f0", "#4f7cff", "#4dc773", "#f2b847", "#f28a4b", "#e6594d", "#8c73d9"];
+const SKIN_COLORS = ["#f7ead6", "#f2d8ba", "#f0d4c8", "#f2e088", "#e6c9a8", "#d4a06a", "#b87a52", "#8a5a3a", "#6b422c", "#4a2d1e"];
+const HAIR_COLORS = ["#c7ccd9", "#d1ad4d", "#6bd16b", "#4d85e0", "#b861d1", "#ff2e38", "#9e3830", "#8a4b2a", "#5a3a22", "#1f1a1a"];
+const CLOTH_COLORS = ["#2b2b2c", "#f0f0f0", "#4f7cff", "#4dc773", "#f2b847", "#f28a4b", "#e6594d", "#8c73d9", "#f272b6", "#4dd4e3", "#8b5e3c", "#b8e84d"];
+const EQUIPMENT_COLORS = ["#5a5a5d", "#f0f0f0", "#4f7cff", "#4dc773", "#f2b847", "#f28a4b", "#e6594d", "#8c73d9", "#f272b6", "#4dd4e3", "#8b5e3c", "#b8e84d"];
 
 function profileValue(key) {
   return player.value?.visual_profile?.[key] ?? 0;
@@ -344,9 +345,15 @@ function isSelectedColor(fieldKey, value) {
               </div>
             </OptionRow>
 
-            <OptionRow :label="labels.shoes || (isEnglish ? 'Details color' : 'Cor dos detalhes')" class="dom-swatch-option">
+            <OptionRow :label="labels.equipment_1_color || (isEnglish ? 'Equipment 1 color' : 'Cor do equipamento 1')" class="dom-swatch-option">
               <div class="dom-option-buttons dom-swatch-row">
-                <ColorSwatch v-for="(c, i) in CLOTH_COLORS" :key="'od'+i" :color="c" :selected="isSelectedColor('shoes', i)" :label="(labels.shoes||'Details') + ' ' + (i+1)" @select="setProfileField(6, i)" />
+                <ColorSwatch v-for="(c, i) in EQUIPMENT_COLORS" :key="'e1'+i" :color="c" :selected="isSelectedColor('shoes', i)" :label="(labels.equipment_1_color||'Equipment 1') + ' ' + (i+1)" @select="setProfileField(6, i)" />
+              </div>
+            </OptionRow>
+
+            <OptionRow :label="labels.equipment_2_color || (isEnglish ? 'Equipment 2 color' : 'Cor do equipamento 2')" class="dom-swatch-option">
+              <div class="dom-option-buttons dom-swatch-row">
+                <ColorSwatch v-for="(c, i) in EQUIPMENT_COLORS" :key="'e2'+i" :color="c" :selected="isSelectedColor('outfit_top_detail1', i)" :label="(labels.equipment_2_color||'Equipment 2') + ' ' + (i+1)" @select="setProfileField(7, i)" />
               </div>
             </OptionRow>
 

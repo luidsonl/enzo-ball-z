@@ -11,24 +11,25 @@ const props = defineProps({
 });
 defineEmits(["close"]);
 
-const SKIN_COLORS = ["#f6d7b0", "#efc89a", "#ddb07a", "#c89262", "#a8744c", "#86583a", "#f0e0c8", "#f2b8a8"];
-const HAIR_COLORS = ["#5a3a22", "#1f1a1a", "#5c3d29", "#d1ad4d", "#9e3830", "#c7ccd9", "#4d85e0", "#b861d1"];
-const CLOTH_COLORS = ["#4f7cff", "#4f84ff", "#f274a8", "#4dc773", "#f2b847", "#e6594d", "#8c73d9", "#c7ccd9"];
+const SKIN_COLORS = ["#f7ead6", "#f2d8ba", "#f0d4c8", "#f2e088", "#e6c9a8", "#d4a06a", "#b87a52", "#8a5a3a", "#6b422c", "#4a2d1e"];
+const HAIR_COLORS = ["#c7ccd9", "#d1ad4d", "#6bd16b", "#4d85e0", "#b861d1", "#ff2e38", "#9e3830", "#8a4b2a", "#5a3a22", "#1f1a1a"];
+const CLOTH_COLORS = ["#2b2b2c", "#f0f0f0", "#4f7cff", "#4dc773", "#f2b847", "#f28a4b", "#e6594d", "#8c73d9", "#f272b6", "#4dd4e3", "#8b5e3c", "#b8e84d"];
+const EQUIPMENT_COLORS = ["#5a5a5d", "#f0f0f0", "#4f7cff", "#4dc773", "#f2b847", "#f28a4b", "#e6594d", "#8c73d9", "#f272b6", "#4dd4e3", "#8b5e3c", "#b8e84d"];
 
 const CUSTOM_SECTIONS = [
   { titleKey: "character", fields: [] },
-  { titleKey: "skin_tone", fields: [{ code: 0, key: "skin_tone", max: 7, kind: "color", palette: SKIN_COLORS }] },
+  { titleKey: "skin_tone", fields: [{ code: 0, key: "skin_tone", max: 9, kind: "color", palette: SKIN_COLORS }] },
   { titleKey: "hair", fields: [
     { code: 1, key: "hair_style", labelKey: "hair_style", max: 7, kind: "style" },
-    { code: 2, key: "hair_color", labelKey: "hair_color", max: 7, kind: "color", palette: HAIR_COLORS },
+    { code: 2, key: "hair_color", labelKey: "hair_color", max: 9, kind: "color", palette: HAIR_COLORS },
   ]},
   { titleKey: "face", fields: [{ code: 3, key: "face", max: 7, kind: "style" }] },
   { titleKey: "clothing_colors", fields: [
-    { code: 4, key: "outfit_top", labelKey: "outfit_top", max: 7, kind: "color", palette: CLOTH_COLORS },
-    { code: 7, key: "outfit_top_detail1", labelKey: "outfit_top_detail1", max: 7, kind: "color", palette: CLOTH_COLORS },
-    { code: 8, key: "outfit_top_detail2", labelKey: "outfit_top_detail2", max: 7, kind: "color", palette: CLOTH_COLORS },
-    { code: 5, key: "outfit_bottom", labelKey: "outfit_bottom", max: 7, kind: "color", palette: CLOTH_COLORS },
-    { code: 6, key: "shoes", labelKey: "shoes", max: 7, kind: "color", palette: CLOTH_COLORS },
+    { code: 4, key: "outfit_top", labelKey: "outfit_top", max: 11, kind: "color", palette: CLOTH_COLORS },
+    { code: 5, key: "outfit_bottom", labelKey: "outfit_bottom", max: 11, kind: "color", palette: CLOTH_COLORS },
+    { code: 6, key: "shoes", labelKey: "equipment_1_color", max: 11, kind: "color", palette: EQUIPMENT_COLORS },
+    { code: 7, key: "outfit_top_detail1", labelKey: "equipment_2_color", max: 11, kind: "color", palette: EQUIPMENT_COLORS },
+    { code: 8, key: "outfit_top_detail2", labelKey: "outfit_top_detail2", max: 11, kind: "color", palette: CLOTH_COLORS },
   ]},
 ];
 

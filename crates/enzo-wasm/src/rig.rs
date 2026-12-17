@@ -729,31 +729,37 @@ fn palette_tint(base: Color, r: f32, g: f32, b: f32) -> Color {
 }
 
 fn skin_tint(id: u8, base: Color) -> Color {
-    match id % 8 {
-        0 => base,
-        1 => palette_tint(base, 1.08, 0.96, 0.88),
-        2 => palette_tint(base, 0.95, 0.84, 0.74),
-        3 => palette_tint(base, 0.86, 0.72, 0.60),
-        4 => palette_tint(base, 0.74, 0.58, 0.46),
-        5 => palette_tint(base, 0.62, 0.46, 0.36),
-        6 => palette_tint(base, 0.90, 0.92, 0.84),
-        _ => palette_tint(base, 1.00, 0.86, 0.82),
+    // Ordered light -> dark.
+    match id % 10 {
+        0 => palette_tint(base, 1.08, 0.98, 0.90),
+        1 => base,
+        2 => palette_tint(base, 1.00, 0.90, 0.84),
+        3 => palette_tint(base, 0.98, 0.90, 0.62), // yellow
+        4 => palette_tint(base, 0.94, 0.84, 0.74),
+        5 => palette_tint(base, 0.86, 0.72, 0.60),
+        6 => palette_tint(base, 0.74, 0.58, 0.46),
+        7 => palette_tint(base, 0.62, 0.46, 0.36),
+        8 => palette_tint(base, 0.50, 0.36, 0.28),
+        _ => palette_tint(base, 0.38, 0.26, 0.20), // even darker
     }
 }
 
 fn hair_tint(id: u8, base: Color) -> Color {
     // Target colors applied over neutral/desaturated hair sprites (multiply tint).
     // Keep in sync with customization swatches in the web UI.
+    // Ordered light -> dark.
     let a = base.a;
-    match id % 8 {
-        0 => Color::new(0.353, 0.227, 0.133, a), // #5a3a22 brown
-        1 => Color::new(0.122, 0.102, 0.102, a), // #1f1a1a black
-        2 => Color::new(0.541, 0.294, 0.165, a), // #8a4b2a auburn
-        3 => Color::new(0.820, 0.678, 0.302, a), // #d1ad4d blonde
-        4 => Color::new(0.620, 0.220, 0.188, a), // #9e3830 red
-        5 => Color::new(0.780, 0.800, 0.851, a), // #c7ccd9 silver
-        6 => Color::new(0.302, 0.522, 0.878, a), // #4d85e0 blue
-        _ => Color::new(0.722, 0.380, 0.820, a), // #b861d1 purple
+    match id % 10 {
+        0 => Color::new(0.780, 0.800, 0.851, a), // #c7ccd9 silver
+        1 => Color::new(0.820, 0.678, 0.302, a), // #d1ad4d blonde
+        2 => Color::new(0.420, 0.820, 0.420, a), // #6bd16b green
+        3 => Color::new(0.302, 0.522, 0.878, a), // #4d85e0 blue
+        4 => Color::new(0.722, 0.380, 0.820, a), // #b861d1 purple
+        5 => Color::new(1.000, 0.180, 0.220, a), // #ff2e38 neon red
+        6 => Color::new(0.620, 0.220, 0.188, a), // #9e3830 red
+        7 => Color::new(0.541, 0.294, 0.165, a), // #8a4b2a auburn
+        8 => Color::new(0.353, 0.227, 0.133, a), // #5a3a22 brown
+        _ => Color::new(0.122, 0.102, 0.102, a), // #1f1a1a black
     }
 }
 
@@ -761,22 +767,26 @@ pub(crate) fn clothing_tint(id: u8, base: Color) -> Color {
     // Target colors applied over neutral/desaturated outfit sprites (multiply tint).
     // Keep in sync with customization swatches in the web UI.
     let a = base.a;
-    match id % 8 {
-        0 => Color::new(0.169, 0.169, 0.173, a), // #2b2b2c black
-        1 => Color::new(0.941, 0.941, 0.941, a), // #f0f0f0 white
-        2 => Color::new(0.310, 0.486, 1.000, a), // #4f7cff blue
-        3 => Color::new(0.302, 0.780, 0.451, a), // #4dc773 green
-        4 => Color::new(0.949, 0.722, 0.278, a), // #f2b847 yellow
-        5 => Color::new(0.949, 0.541, 0.294, a), // #f28a4b orange
-        6 => Color::new(0.902, 0.349, 0.302, a), // #e6594d red
-        _ => Color::new(0.549, 0.451, 0.851, a), // #8c73d9 purple
+    match id % 12 {
+        0 => Color::new(0.169, 0.169, 0.173, a),  // #2b2b2c black
+        1 => Color::new(0.941, 0.941, 0.941, a),  // #f0f0f0 white
+        2 => Color::new(0.310, 0.486, 1.000, a),  // #4f7cff blue
+        3 => Color::new(0.302, 0.780, 0.451, a),  // #4dc773 green
+        4 => Color::new(0.949, 0.722, 0.278, a),  // #f2b847 yellow
+        5 => Color::new(0.949, 0.541, 0.294, a),  // #f28a4b orange
+        6 => Color::new(0.902, 0.349, 0.302, a),  // #e6594d red
+        7 => Color::new(0.549, 0.451, 0.851, a),  // #8c73d9 purple
+        8 => Color::new(0.949, 0.447, 0.714, a),  // #f272b6 pink
+        9 => Color::new(0.302, 0.831, 0.890, a),  // #4dd4e3 cyan
+        10 => Color::new(0.545, 0.369, 0.235, a), // #8b5e3c brown
+        _ => Color::new(0.722, 0.910, 0.302, a),  // #b8e84d lime
     }
 }
 
 pub(crate) fn detail_tint(id: u8, base: Color) -> Color {
-    // Details palette: same as clothing, but first option is a lighter black.
+    // Details/equipment palette: same as clothing, but first option is a lighter black.
     let a = base.a;
-    match id % 8 {
+    match id % 12 {
         0 => Color::new(0.353, 0.353, 0.365, a), // #5a5a5d lighter black
         _ => clothing_tint(id, base),
     }

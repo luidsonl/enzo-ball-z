@@ -74,6 +74,8 @@ pub struct UiLabels {
     pub outfit_top_detail1: String,
     pub outfit_top_detail2: String,
     pub shoes: String,
+    pub equipment_1_color: String,
+    pub equipment_2_color: String,
     pub main_clothing_color: String,
     pub equip: String,
     pub unequip: String,
@@ -226,6 +228,16 @@ impl UiLabels {
                 "Details color".to_owned()
             } else {
                 "Cor dos detalhes".to_owned()
+            },
+            equipment_1_color: if en {
+                "Equipment 1 color".to_owned()
+            } else {
+                "Cor do equipamento 1".to_owned()
+            },
+            equipment_2_color: if en {
+                "Equipment 2 color".to_owned()
+            } else {
+                "Cor do equipamento 2".to_owned()
             },
             main_clothing_color: if en {
                 "Clothing colors".to_owned()

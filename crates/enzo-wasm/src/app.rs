@@ -687,15 +687,15 @@ fn random_visual_profile() -> enzo_core::entities::VisualProfile {
     use macroquad::rand::{gen_range, srand};
     srand(macroquad::miniquad::date::now().to_bits());
     enzo_core::entities::VisualProfile {
-        skin_tone: gen_range(0u8, 8),
+        skin_tone: gen_range(0u8, 10),
         hair_style: gen_range(0u8, 8),
-        hair_color: gen_range(0u8, 8),
+        hair_color: gen_range(0u8, 10),
         face: gen_range(0u8, 8),
-        outfit_top: gen_range(0u8, 8),
-        outfit_top_detail1: gen_range(0u8, 8),
-        outfit_top_detail2: gen_range(0u8, 8),
-        outfit_bottom: gen_range(0u8, 8),
-        shoes: gen_range(0u8, 8),
+        outfit_top: gen_range(0u8, 12),
+        outfit_top_detail1: gen_range(0u8, 12),
+        outfit_top_detail2: gen_range(0u8, 12),
+        outfit_bottom: gen_range(0u8, 12),
+        shoes: gen_range(0u8, 12),
     }
 }
 impl GameSession {
