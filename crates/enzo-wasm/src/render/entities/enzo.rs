@@ -42,7 +42,7 @@ pub fn draw(
         WHITE
     };
 
-    let flip = entity.facing < 0;
+    let mut flip = entity.facing < 0;
     let clip = clip_name(entity, anim);
     let climb_still = anim.pose == enzo_core::entities::LocomotionPose::Climb
         && entity.vel.x.abs() <= 4.0
@@ -61,10 +61,15 @@ pub fn draw(
         time
     };
     let rotation = if anim.pose == enzo_core::entities::LocomotionPose::Fly {
-        let dx = entity.vel.x.clamp(-220.0, 220.0) / 220.0;
-        let dy = entity.vel.y.clamp(-220.0, 220.0) / 220.0;
-        // Tilt toward movement direction; keep subtle.
-        (dy * 0.18 + dx.abs() * 0.06).clamp(-0.35, 0.35) * if flip { -1.0 } else { 1.0 }
+        if entity.vel.x.abs() > 8.0 {
+            flip = entity.vel.x < 0.0;
+        }
+        let dx = entity.vel.x.clamp(-260.0, 260.0) / 260.0;
+        let dy = entity.vel.y.clamp(-260.0, 260.0) / 260.0;
+        // Incline toward heading direction (more dynamic when moving).
+        let mag = (dx * dx + dy * dy).sqrt().clamp(0.0, 1.0);
+        let tilt = (dy * 0.35 + dx.abs() * 0.10) * mag;
+        tilt.clamp(-0.55, 0.55) * if flip { -1.0 } else { 1.0 }
     } else {
         0.0
     };
