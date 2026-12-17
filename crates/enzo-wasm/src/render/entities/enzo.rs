@@ -61,9 +61,7 @@ pub fn draw(
         time
     };
     let rotation = if anim.pose == enzo_core::entities::LocomotionPose::Fly {
-        if entity.vel.x.abs() > 8.0 {
-            flip = entity.vel.x < 0.0;
-        }
+        flip = entity.facing < 0;
         let dx = entity.vel.x.clamp(-260.0, 260.0) / 260.0;
         let dy = entity.vel.y.clamp(-260.0, 260.0) / 260.0;
         // Incline toward heading direction (more dynamic when moving).

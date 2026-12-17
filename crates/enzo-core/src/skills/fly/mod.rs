@@ -61,6 +61,9 @@ impl State {
         let target_y = self.vertical_intent as f32 * FLY_SPEED;
         body.vel.x = approach(body.vel.x, target_x, FLY_ACCEL * dt);
         body.vel.y = approach(body.vel.y, target_y, FLY_ACCEL * dt);
+        if self.horizontal_intent != 0 {
+            body.facing = self.horizontal_intent;
+        }
         if self.horizontal_intent == 0 && body.vel.x.abs() < 5.0 {
             body.vel.x = 0.0;
         }
