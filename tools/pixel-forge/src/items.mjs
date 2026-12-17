@@ -33,7 +33,7 @@ const VISUAL_HINTS = {
   enzotella_big: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
   enzotella_medium: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
   enzotella_small: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
-  earphone: { bg: '#243044', fg: '#8fd3ff', accent: '#d7f2ff', world: 'earphone', equipped: 'earphone', layer: 'head' },
+  headphone: { bg: '#243044', fg: '#8fd3ff', accent: '#d7f2ff', world: 'headphone', equipped: 'headphone', layer: 'head' },
   flying_cape: { bg: '#7a2f3a', fg: '#d85a5a', accent: '#ffd36a', world: 'cape', equipped: 'cape', layer: 'armor' },
 };
 
@@ -148,7 +148,7 @@ function icon(bg, fg, accent = null, worldKind = null) {
   c.rect(0, 0, 32, 32, P.outline); c.rect(1, 1, 30, 30, bg); c.rect(2, 2, 28, 2, '#ffffff33');
   if (worldKind === 'enzotella_pot') {
     drawChocolatePot(c, 0, 0, 32, 32);
-  } else if (worldKind === 'earphone') {
+  } else if (worldKind === 'headphone') {
     // Headband
     c.rect(10, 8, 12, 2, fg);
     c.rect(9, 9, 2, 5, fg);
@@ -167,7 +167,7 @@ function icon(bg, fg, accent = null, worldKind = null) {
   } else {
     c.rect(10, 8, 12, 16, fg); c.rect(12, 10, 8, 12, bg); c.rect(15, 6, 2, 20, '#ffffff55');
   }
-  if (accent && worldKind !== 'earphone') draw67Mark(c, 11, 22, fg, accent);
+  if (accent && worldKind !== 'headphone') draw67Mark(c, 11, 22, fg, accent);
   return c;
 }
 
@@ -193,7 +193,7 @@ function worldSprite(kind, fg, accent = null) {
     c.rect(5, 9, 10, 4, P.crate); c.rect(13, 8, 3, 3, P.crateDark); c.rect(7, 7, 3, 2, P.wood); c.rect(8, 10, 5, 2, '#ffffff33');
   } else if (kind === 'cap') {
     c.rect(4, 10, 12, 4, fg); c.rect(6, 7, 8, 4, fg); c.rect(13, 11, 4, 2, accent || '#ffffff88');
-  } else if (kind === 'earphone') {
+  } else if (kind === 'headphone') {
     // Headband
     c.rect(6, 6, 8, 2, fg);
     c.rect(5, 7, 2, 5, fg);
@@ -237,7 +237,7 @@ function drawEquippedAt(c, ox, frame, kind, fg, accent = null) {
   } else if (kind === 'cap') {
     c.rect(ox + 9, headY, 14, 4, fg); c.rect(ox + 7, headY + 3, 18, 3, fg);
     if (accent) c.rect(ox + 20, headY + 4, 5, 1, accent);
-  } else if (kind === 'earphone') {
+  } else if (kind === 'headphone') {
     // Headband over hair/head, sized to fit humanoid head.
     const hx = ox + 11;
     c.rect(hx - 1, headY - 2, 12, 2, fg);
@@ -367,7 +367,7 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
     const dx = 0;
     const c = view;
 
-    if (kind === 'earphone') {
+    if (kind === 'headphone') {
       const hx = dx + headX;
       const hy = headY;
       c.rect(hx - 1, hy - 2, 12, 2, fg);
@@ -470,7 +470,7 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
   } else if (kind === 'cap') {
     c.rect(dx + 9, dy + headY, 14, 4, fg); c.rect(dx + 7, dy + headY + 3, 18, 3, fg);
     if (accent) c.rect(dx + 20, dy + headY + 4, 5, 1, accent);
-  } else if (kind === 'earphone') {
+  } else if (kind === 'headphone') {
     // Headband + ear cups sized to fit the humanoid head (10px wide head).
     const hx = dx + headX;
     const hy = dy + headY;
@@ -602,8 +602,8 @@ export function buildItemAssets(opts = {}) {
     const visual = item.visual || {};
     const dir = join(ROOT, 'assets/items', item.id);
     mkdirSync(join(dir, 'layers'), { recursive: true });
-    // Earphone/cape use neutral base so runtime detail-color tint applies correctly.
-    const neutralTint = (item.id === 'earphone' || item.id === 'flying_cape');
+    // Headphone/cape use neutral base so runtime detail-color tint applies correctly.
+    const neutralTint = (item.id === 'headphone' || item.id === 'flying_cape');
     const equipFg = neutralTint ? '#d8d8d8' : hint.fg;
     const equipAccent = neutralTint ? '#f2f2f2' : (hint.accent || null);
 

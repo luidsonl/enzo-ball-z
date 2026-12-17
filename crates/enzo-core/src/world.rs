@@ -1658,7 +1658,7 @@ mod tests {
     #[test]
     fn interact_item_requires_action_key_and_equips_directly() {
         let mut world = World::new_sandbox(crate::levels::SANDBOX_LEVEL).unwrap();
-        // Remove default starting earphone so this test focuses on interact pickup.
+        // Remove default starting headphone so this test focuses on interact pickup.
         let player = world.store_mut().player_mut(0).unwrap();
         player.equipped[EquipSlot::Head.index()] = None;
         player.equipment = crate::entities::Equipment::from_equipped(&player.equipped);

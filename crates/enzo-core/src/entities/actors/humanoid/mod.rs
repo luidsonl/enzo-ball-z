@@ -75,12 +75,12 @@ impl EntitySpec {
     ) -> Self {
         let stats = Stats::player(config.attributes);
         let mut equipped = [None; EquipSlot::COUNT];
-        let earphone = ItemKind::Earphone.data();
-        if let Some(slot) = earphone.slot() {
+        let headphone = ItemKind::Headphone.data();
+        if let Some(slot) = headphone.slot() {
             equipped[slot.index()] = Some(EquippedItem {
                 slot,
-                kind: earphone.kind,
-                equipment: earphone.equipment,
+                kind: headphone.kind,
+                equipment: headphone.equipment,
             });
         }
         let equipment = Equipment::from_equipped(&equipped);
@@ -132,14 +132,14 @@ mod tests {
     }
 
     #[test]
-    fn new_playable_starts_with_earphone_equipped() {
+    fn new_playable_starts_with_headphone_equipped() {
         let spec = EntitySpec::playable_humanoid(
             0,
             Vec2::ZERO,
             PlayableHumanoidConfig::new(PlayableCharacter::Enzo, Vec2::new(28.0, 54.4)),
         );
-        let equipped = spec.equipped[EquipSlot::Head.index()].expect("default earphone");
-        assert_eq!(equipped.kind, ItemKind::Earphone);
+        let equipped = spec.equipped[EquipSlot::Head.index()].expect("default headphone");
+        assert_eq!(equipped.kind, ItemKind::Headphone);
         assert_eq!(equipped.slot, EquipSlot::Head);
         assert_eq!(spec.equipment.modifiers.get(AttributeId::SCREAMING), 1);
     }

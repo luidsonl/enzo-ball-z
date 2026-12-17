@@ -16,9 +16,9 @@ pub mod amulet;
 pub mod armor;
 pub mod bow;
 pub mod cap_67;
-pub mod earphone;
 pub mod enzotella;
 pub mod flying_cape;
+pub mod headphone;
 pub mod nutella_gun;
 pub mod potion;
 pub mod shirt_67;
@@ -100,7 +100,7 @@ pub enum ItemKind {
     EnzotellaBig,
     EnzotellaMedium,
     EnzotellaSmall,
-    Earphone,
+    Headphone,
     FlyingCape,
 }
 
@@ -119,7 +119,7 @@ impl ItemKind {
         Self::EnzotellaBig,
         Self::EnzotellaMedium,
         Self::EnzotellaSmall,
-        Self::Earphone,
+        Self::Headphone,
         Self::FlyingCape,
     ];
 
@@ -146,7 +146,7 @@ impl ItemKind {
             Self::EnzotellaBig => "Big Enzotella",
             Self::EnzotellaMedium => "Medium Enzotella",
             Self::EnzotellaSmall => "Small Enzotella",
-            Self::Earphone => "Earphone",
+            Self::Headphone => "Headphone",
             Self::FlyingCape => "Flying Cape",
         }
     }
@@ -166,7 +166,7 @@ impl ItemKind {
             Self::EnzotellaBig => "enzotella_big",
             Self::EnzotellaMedium => "enzotella_medium",
             Self::EnzotellaSmall => "enzotella_small",
-            Self::Earphone => "earphone",
+            Self::Headphone => "headphone",
             Self::FlyingCape => "flying_cape",
         }
     }
@@ -193,7 +193,7 @@ impl ItemKind {
             Self::EnzotellaBig | Self::EnzotellaMedium | Self::EnzotellaSmall => {
                 enzotella::visual::ICON
             }
-            Self::Earphone => earphone::visual::ICON,
+            Self::Headphone => headphone::visual::ICON,
             Self::FlyingCape => flying_cape::visual::ICON,
         }
     }
@@ -213,7 +213,7 @@ impl ItemKind {
             Self::EnzotellaBig | Self::EnzotellaMedium | Self::EnzotellaSmall => {
                 enzotella::visual::WORLD_SPRITE
             }
-            Self::Earphone => earphone::visual::WORLD_SPRITE,
+            Self::Headphone => headphone::visual::WORLD_SPRITE,
             Self::FlyingCape => flying_cape::visual::WORLD_SPRITE,
         }
     }
@@ -233,7 +233,7 @@ impl ItemKind {
             Self::EnzotellaBig => ItemData::ENZOTELLA_BIG,
             Self::EnzotellaMedium => ItemData::ENZOTELLA_MEDIUM,
             Self::EnzotellaSmall => ItemData::ENZOTELLA_SMALL,
-            Self::Earphone => ItemData::EARPHONE,
+            Self::Headphone => ItemData::HEADPHONE,
             Self::FlyingCape => ItemData::FLYING_CAPE,
         }
     }

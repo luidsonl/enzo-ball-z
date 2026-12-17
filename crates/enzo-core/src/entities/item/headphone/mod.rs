@@ -1,4 +1,4 @@
-//! Earphone: base headgear that grants screaming power.
+//! Headphone: base headgear that grants screaming power.
 
 use crate::skills::EntityType;
 
@@ -9,8 +9,8 @@ use super::{
 use crate::entities::{AttributeId, AttributeSet, Equipment, EquipmentTags};
 
 impl ItemData {
-    pub const EARPHONE: Self = Self {
-        kind: ItemKind::Earphone,
+    pub const HEADPHONE: Self = Self {
+        kind: ItemKind::Headphone,
         category: ItemCategory::Headgear,
         equipment: Equipment {
             tags: EquipmentTags::NONE,
@@ -27,13 +27,13 @@ impl ItemData {
 
 /// Visual/animation metadata co-located with the item module.
 pub mod visual {
-    pub const ID: &str = "earphone";
-    pub const DISPLAY_NAME: &str = "Earphone";
+    pub const ID: &str = "headphone";
+    pub const DISPLAY_NAME: &str = "Headphone";
     pub const VISUAL_SLOT: &str = "head";
     pub const HIDES_HAIR: bool = false;
-    pub const ICON: &str = "assets/items/earphone/icon.png";
-    pub const WORLD_SPRITE: &str = "assets/items/earphone/world.png";
-    pub const EQUIPPED_SPRITE: &str = "assets/items/earphone/equipped.png";
+    pub const ICON: &str = "assets/items/headphone/icon.png";
+    pub const WORLD_SPRITE: &str = "assets/items/headphone/world.png";
+    pub const EQUIPPED_SPRITE: &str = "assets/items/headphone/equipped.png";
 }
 
 #[cfg(test)]
@@ -43,9 +43,9 @@ mod tests {
     use crate::skills::{skill_level, SkillId};
 
     #[test]
-    fn earphone_is_headgear_that_grants_screaming() {
-        let item = ItemKind::Earphone.data();
-        assert_eq!(item.kind, ItemKind::Earphone);
+    fn headphone_is_headgear_that_grants_screaming() {
+        let item = ItemKind::Headphone.data();
+        assert_eq!(item.kind, ItemKind::Headphone);
         assert_eq!(item.category, ItemCategory::Headgear);
         assert_eq!(item.slot(), Some(EquipSlot::Head));
         assert_eq!(item.equipment.modifiers.get(AttributeId::SCREAMING), 1);
