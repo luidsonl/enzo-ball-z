@@ -383,14 +383,14 @@ function drawHairAt(c, hx, headY, frame, charId, variant = 0, low = false) {
 // Front-facing gait: feet stay under the torso and alternate lifting instead
 // of splaying sideways. `step` is only a small weight shift; `lift` carries
 // the visible motion.
-const WALK_GAIT = {
+export const WALK_GAIT = {
   walk_0: { bob: 0,  lean: 0, near: { step: 1,  lift: 0 }, far: { step: -1, lift: 2 }, nearArm: 'down', farArm: 'up' },
   walk_1: { bob: -1, lean: 0, near: { step: 0,  lift: 0 }, far: { step: 0,  lift: 3 }, nearArm: 'mid',  farArm: 'mid' },
   walk_2: { bob: 0,  lean: 0, near: { step: -1, lift: 2 }, far: { step: 1,  lift: 0 }, nearArm: 'up',   farArm: 'down' },
   walk_3: { bob: -1, lean: 0, near: { step: 0,  lift: 3 }, far: { step: 0,  lift: 0 }, nearArm: 'mid',  farArm: 'mid' },
 };
 
-const RUN_GAIT = {
+export const RUN_GAIT = {
   run_0: { bob: -1, lean: 1, near: { step: 2,  lift: 0 }, far: { step: -2, lift: 2 }, nearArm: 'down', farArm: 'up' },
   run_1: { bob: -2, lean: 2, near: { step: 0,  lift: 2 }, far: { step: 0,  lift: 4 }, nearArm: 'mid',  farArm: 'mid' },
   run_2: { bob: -1, lean: 1, near: { step: -2, lift: 2 }, far: { step: 2,  lift: 0 }, nearArm: 'up',   farArm: 'down' },

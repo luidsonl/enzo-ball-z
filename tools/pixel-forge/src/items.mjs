@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Canvas, encodePng } from './png.mjs';
 import { P } from './palette.mjs';
 import { HUMANOID_FRAMES } from './entities.mjs';
-import { poseFromFrame } from './entities/humanoid.mjs';
+import { poseFromFrame, WALK_GAIT, RUN_GAIT } from './entities/humanoid.mjs';
 import {
   createStats,
   fingerprint,
@@ -343,10 +343,82 @@ function humanoidRigOverlaySheet(kind, fg, accent = null) {
 }
 
 function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent = null) {
-  // Draw in canonical 32x32 humanoid space, then adapt to the state's frame size
+  // Draw in canonical humanoid space, then adapt to the state's frame size
   // using the same transforms as the humanoid rig generator.
+  const isLow = typeof frameName === 'string' && (frameName.startsWith('crouch') || frameName.startsWith('crawl'));
+  const LOW_FRAME_W = 54;
+  const LOW_CONTENT_H = 14;
+  const CROUCH_FRAME_H = 16;
+
+  if (isLow) {
+    const ch = CROUCH_FRAME_H; // crouch/crawl both 16 in this rig
+    const low = new Canvas(LOW_FRAME_W, ch);
+    const dyOff = ch - LOW_CONTENT_H;
+    const view = {
+      rect: (x, y, w, h, color) => low.rect(x, y + dyOff, w, h, color),
+      set: (x, y, color) => low.set(x, y + dyOff, color),
+      clear: (x, y, w, h) => low.clear(x, y + dyOff, w, h),
+    };
+    const crawl = frameName.startsWith('crawl');
+    const crouch = frameName.startsWith('crouch');
+    const headX = crawl ? 28 : 27;
+    const headY = 0;
+    const bodyY = crawl ? 5 : 4;
+    const dx = 0;
+    const c = view;
+
+    if (kind === 'earphone') {
+      const hx = dx + headX;
+      const hy = headY;
+      c.rect(hx - 1, hy - 2, 12, 2, fg);
+      c.rect(hx, hy - 3, 10, 1, fg);
+      c.rect(hx + 1, hy - 2, 8, 1, accent || '#ffffff55');
+      c.rect(hx - 2, hy - 1, 2, 5, fg);
+      c.rect(hx + 10, hy - 1, 2, 5, fg);
+      c.rect(hx - 3, hy + 3, 4, 5, fg);
+      c.rect(hx + 9, hy + 3, 4, 5, fg);
+      c.rect(hx - 2, hy + 4, 2, 3, accent || '#f2f2f2');
+      c.rect(hx + 10, hy + 4, 2, 3, accent || '#f2f2f2');
+      c.rect(hx - 1, hy + 5, 1, 1, '#ffffff88');
+      c.rect(hx + 11, hy + 5, 1, 1, '#ffffff88');
+    } else if (kind === 'cape') {
+      if (crawl) {
+        const capeTop = headY + 2;
+        const capeBack = headX - 10;
+        c.rect(dx + capeBack, capeTop, 16, 6, fg);
+        c.rect(dx + capeBack - 2, capeTop + 1, 2, 4, fg);
+        c.rect(dx + capeBack + 2, capeTop + 1, 12, 4, accent || '#cfcfcf');
+        c.rect(dx + capeBack + 3, capeTop + 2, 10, 2, fg);
+        c.rect(dx + capeBack - 1, capeTop + 5, 10, 1, accent || '#bdbdbd');
+      } else {
+        const capeTop = bodyY - 1;
+        const capeBottom = bodyY + 8;
+        c.rect(dx + headX - 7, capeTop, 10, 2, fg);
+        c.rect(dx + headX - 8, capeTop + 2, 12, capeBottom - (capeTop + 2), fg);
+        c.rect(dx + headX - 9, capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
+        c.rect(dx + headX - 6, capeTop + 3, 8, Math.max(2, capeBottom - (capeTop + 5)), accent || '#cfcfcf');
+        c.rect(dx + headX - 5, capeTop + 3, 6, Math.max(2, capeBottom - (capeTop + 6)), fg);
+        c.rect(dx + headX - 8, capeBottom - 1, 10, 1, accent || '#bdbdbd');
+      }
+    } else if (kind === 'shirt' || kind === 'plate') {
+      c.rect(dx + 10, bodyY, 12, 7, fg);
+      c.rect(dx + 7, bodyY + 1, 3, 4, fg);
+      c.rect(dx + 22, bodyY + 1, 3, 4, fg);
+      if (accent) c.rect(dx + 13, bodyY + 2, 6, 3, accent);
+    } else if (kind === 'shoes') {
+      if (frameName !== 'dying_0' && frameName !== 'dead_0') {
+        c.rect(dx + 9, 12, 6, 3, fg); c.rect(dx + 17, 12, 6, 3, fg);
+        if (accent) { c.rect(dx + 10, 13, 4, 1, accent); c.rect(dx + 18, 13, 4, 1, accent); }
+      }
+    }
+
+    if (fw === LOW_FRAME_W * 2 && fh === ch * 2) return low.scale2x();
+    return scaleCanvas(low, fw, fh);
+  }
+
   const src = new Canvas(32, 32);
   const crouch = stateName.startsWith('crouch') || stateName === 'crawl' || stateName === 'dying' || stateName === 'dead';
+  const crawl = stateName.startsWith('crawl');
   const fly = stateName === 'fly';
   const swim = stateName.startsWith('swim');
   const climb = stateName === 'climb';
@@ -355,28 +427,38 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
   const run = stateName.startsWith('run');
   const walk = stateName.startsWith('walk');
 
-  // Use the real frame pose when available so overlay follows sprite movement.
+  // Use the real frame pose/gait so overlay follows sprite movement (same as hair).
   const pose = typeof poseFromFrame === 'function' ? poseFromFrame(frameName) : null;
-  const bob = pose?.bob ?? (walk ? ((frameName.endsWith('_1') || frameName.endsWith('_3')) ? -1 : 0) : 0);
-  let y = (pose?.air ?? 0) + bob;
-  let lean = 0;
-  if (run) lean = 1;
-  if (walk) lean = (frameName.endsWith('_2')) ? 1 : (frameName.endsWith('_4') ? -1 : 0);
-  if (stateName === 'dash') lean = 1;
+  const gait = WALK_GAIT?.[frameName] || RUN_GAIT?.[frameName] || null;
+  const bob = gait ? gait.bob : (pose?.bob ?? 0);
+  const air = pose?.air ?? 0;
+  let y = air + bob;
+  let lean = gait ? gait.lean : (pose?.lean ?? 0);
+  if (stateName === 'dash') lean = pose?.lean ?? 2;
 
-  const bodyY = 14 + y;
-  const headY = 6 + y;
-  const headX = 11 + lean;
+  let bodyY = 14 + y;
+  let headY = 6 + y;
+  let headX = 11 + lean;
   const fy = 29;
   const frame = frameName;
   const attack = stateName.startsWith('attack_') || stateName === 'kick' || stateName === 'cast' || stateName.startsWith('swim_attack') || stateName === 'swim_kick' || stateName === 'swim_cast';
   const armX = stateName.includes('attack_3') ? 25 : stateName.includes('attack_2') ? 24 : (stateName.includes('attack_1') || stateName === 'cast' || stateName === 'swim_cast') ? 23 : 22;
 
+  // Low-frame layouts use different coordinates (see humanoid.mjs drawLowLayer).
+  if (crouch && !crawl) {
+    headX = 27;
+    headY = 0;
+    bodyY = 4;
+  } else if (stateName.startsWith('crawl')) {
+    headX = 28;
+    headY = 0;
+    bodyY = 5;
+  }
+
   // Draw at 32x32 local coordinates (same space as humanoid generator).
   const dx = 0;
   const dy = 0;
   const c = src;
-
   if (kind === 'blade' || kind === 'blade67') {
     c.rect(dx + armX, dy + bodyY - 2 + (attack ? 0 : 2), 2, 14, fg);
     c.rect(dx + armX - 2, dy + bodyY + 10, 6, 2, P.wood);
@@ -407,24 +489,45 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
     c.rect(hx - 1, hy + 5, 1, 1, '#ffffff88');
     c.rect(hx + 11, hy + 5, 1, 1, '#ffffff88');
   } else if (kind === 'cape') {
-    const capeTop = bodyY - 2;
-    const capeBottom = (crouch ? bodyY + 13 : bodyY + 15) + (fly ? 3 : 0) + (jumpFall ? 1 : 0);
-    const sway = (stateName.startsWith('run') || stateName === 'dash' || fly) ? 1 : 0;
-    // collar/shoulders
-    c.rect(dx + headX - 3 - sway, dy + capeTop, 16, 2, fg);
-    c.rect(dx + headX - 4 - sway, dy + capeTop + 1, 2, 2, fg);
-    c.rect(dx + headX + 12, dy + capeTop + 1, 2, 2, fg);
-    // main drape (behind body)
-    c.rect(dx + headX - 5 - sway, dy + capeTop + 2, 20, capeBottom - (capeTop + 2), fg);
-    c.rect(dx + headX - 6 - sway, dy + capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
-    c.rect(dx + headX + 14, dy + capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
-    // inner shading / fold
-    c.rect(dx + headX - 2 - sway, dy + capeTop + 3, 14, Math.max(4, capeBottom - (capeTop + 5)), accent || '#cfcfcf');
-    c.rect(dx + headX, dy + capeTop + 3, 10, Math.max(4, capeBottom - (capeTop + 6)), fg);
-    // bottom hem
-    c.rect(dx + headX - 6 - sway, dy + capeBottom - 2, 3, 2, fg);
-    c.rect(dx + headX + 13, dy + capeBottom - 2, 3, 2, fg);
-    c.rect(dx + headX - 4 - sway, dy + capeBottom - 1, 18, 1, accent || '#bdbdbd');
+    if (crawl) {
+      // Horizontal crawl: cape trails behind the body.
+      const capeTop = headY + 2;
+      const capeBack = headX - 10;
+      c.rect(dx + capeBack, dy + capeTop, 16, 6, fg);
+      c.rect(dx + capeBack - 2, dy + capeTop + 1, 2, 4, fg);
+      c.rect(dx + capeBack + 2, dy + capeTop + 1, 12, 4, accent || '#cfcfcf');
+      c.rect(dx + capeBack + 3, dy + capeTop + 2, 10, 2, fg);
+      c.rect(dx + capeBack - 1, dy + capeTop + 5, 10, 1, accent || '#bdbdbd');
+    } else if (crouch) {
+      // Kneeling crouch: short cape behind compact torso.
+      const capeTop = bodyY - 1;
+      const capeBottom = bodyY + 8;
+      c.rect(dx + headX - 7, dy + capeTop, 10, 2, fg);
+      c.rect(dx + headX - 8, dy + capeTop + 2, 12, capeBottom - (capeTop + 2), fg);
+      c.rect(dx + headX - 9, dy + capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
+      c.rect(dx + headX - 6, dy + capeTop + 3, 8, Math.max(2, capeBottom - (capeTop + 5)), accent || '#cfcfcf');
+      c.rect(dx + headX - 5, dy + capeTop + 3, 6, Math.max(2, capeBottom - (capeTop + 6)), fg);
+      c.rect(dx + headX - 8, dy + capeBottom - 1, 10, 1, accent || '#bdbdbd');
+    } else {
+      const capeTop = bodyY - 2;
+      const capeBottom = bodyY + 15 + (fly ? 3 : 0) + (jumpFall ? 1 : 0);
+      const sway = (stateName.startsWith('run') || stateName === 'dash' || fly) ? 1 : 0;
+      // collar/shoulders
+      c.rect(dx + headX - 3 - sway, dy + capeTop, 16, 2, fg);
+      c.rect(dx + headX - 4 - sway, dy + capeTop + 1, 2, 2, fg);
+      c.rect(dx + headX + 12, dy + capeTop + 1, 2, 2, fg);
+      // main drape (behind body)
+      c.rect(dx + headX - 5 - sway, dy + capeTop + 2, 20, capeBottom - (capeTop + 2), fg);
+      c.rect(dx + headX - 6 - sway, dy + capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
+      c.rect(dx + headX + 14, dy + capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
+      // inner shading / fold
+      c.rect(dx + headX - 2 - sway, dy + capeTop + 3, 14, Math.max(4, capeBottom - (capeTop + 5)), accent || '#cfcfcf');
+      c.rect(dx + headX, dy + capeTop + 3, 10, Math.max(4, capeBottom - (capeTop + 6)), fg);
+      // bottom hem
+      c.rect(dx + headX - 6 - sway, dy + capeBottom - 2, 3, 2, fg);
+      c.rect(dx + headX + 13, dy + capeBottom - 2, 3, 2, fg);
+      c.rect(dx + headX - 4 - sway, dy + capeBottom - 1, 18, 1, accent || '#bdbdbd');
+    }
   } else if (kind === 'shirt' || kind === 'plate') {
     c.rect(dx + 10, dy + bodyY, 12, crouch ? 7 : 10, fg);
     c.rect(dx + 7, dy + bodyY + 1, 3, crouch ? 4 : 7, fg);
