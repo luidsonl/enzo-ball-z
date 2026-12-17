@@ -72,7 +72,18 @@ pub fn draw(
         && entity.vel.x.abs() <= 4.0
         && entity.vel.y.abs() <= 4.0
         && anim.action == enzo_core::entities::ActionPose::None;
-    let anim_time = if climb_still { 0.0 } else { time };
+    let fly_still = anim.pose == enzo_core::entities::LocomotionPose::Fly
+        && entity.vel.x.abs() <= 8.0
+        && entity.vel.y.abs() <= 8.0
+        && anim.action == enzo_core::entities::ActionPose::None;
+    let fly_moving = anim.pose == enzo_core::entities::LocomotionPose::Fly && !fly_still;
+    let anim_time = if climb_still || fly_still {
+        0.0
+    } else if fly_moving {
+        0.20 // frame 1: arms open while moving
+    } else {
+        time
+    };
     let rotation = if anim.pose == enzo_core::entities::LocomotionPose::Fly {
         let dx = entity.vel.x.clamp(-220.0, 220.0) / 220.0;
         let dy = entity.vel.y.clamp(-220.0, 220.0) / 220.0;
