@@ -122,44 +122,17 @@ impl World {
             .store
             .player_entity_id(player_id)
             .ok_or(EquipError::NotEquippable)?;
-        let before_available: Vec<crate::skills::SkillId> = {
-            let entity = self.store.get(entity_id).ok_or(EquipError::NotEquippable)?;
-            let ctx = entity.skill_context();
-            crate::skills::SkillId::ALL
-                .iter()
-                .copied()
-                .filter(|skill| skill.availability(ctx).is_ok())
-                .collect()
-        };
+        let before_ctx = self
+            .store
+            .get(entity_id)
+            .ok_or(EquipError::NotEquippable)?
+            .skill_context();
         self.store.equip(entity_id, item)?;
         if let Some(entity) = self.store.get_mut(entity_id) {
             let after_ctx = entity.skill_context();
-            let unlocked: Vec<crate::skills::SkillId> = crate::skills::SkillId::ALL
-                .iter()
-                .copied()
-                .filter(|skill| {
-                    skill.availability(after_ctx).is_ok() && !before_available.contains(skill)
-                })
-                .collect();
-            let locked: Vec<crate::skills::SkillId> = entity
+            let (unlocked, locked) = entity
                 .skills
-                .loadout
-                .clear_unavailable(after_ctx)
-                .into_iter()
-                .map(|(_, skill)| skill)
-                .collect();
-            for skill in &unlocked {
-                if entity.skills.loadout.contains(*skill) {
-                    continue;
-                }
-                if let Some(slot) = crate::input::ActionSlot::ALL
-                    .iter()
-                    .copied()
-                    .find(|slot| entity.skills.loadout.get(*slot).is_none())
-                {
-                    entity.skills.loadout.assign(slot, *skill);
-                }
-            }
+                .reconcile_after_equipment_change(before_ctx, after_ctx);
             if !unlocked.is_empty() || !locked.is_empty() {
                 self.pending_events.push(GameEvent::ItemEquipped {
                     player: entity_id,
@@ -174,23 +147,20 @@ impl World {
 
     /// Unequips a slot and drops the item into the world (inventory removed).
     pub fn unequip_slot(&mut self, player_id: PlayerId, slot: EquipSlot) -> bool {
-        let (entity_id, old, pos, locked_skills) = {
+        let (entity_id, old, pos, _unlocked_skills, locked_skills) = {
             let Some(entity) = self.store.player_mut(player_id) else {
                 return false;
             };
             let entity_id = entity.id;
+            let before_ctx = entity.skill_context();
             let Some(old) = entity.unequip(slot) else {
                 return false;
             };
-            let ctx = entity.skill_context();
-            let locked: Vec<crate::skills::SkillId> = entity
+            let after_ctx = entity.skill_context();
+            let (unlocked, locked) = entity
                 .skills
-                .loadout
-                .clear_unavailable(ctx)
-                .into_iter()
-                .map(|(_, skill)| skill)
-                .collect();
-            (entity_id, old, entity.body.pos, locked)
+                .reconcile_after_equipment_change(before_ctx, after_ctx);
+            (entity_id, old, entity.body.pos, unlocked, locked)
         };
         self.store.spawn(EntitySpec::item(old.kind.data(), pos));
         self.pending_events.push(GameEvent::ItemDropped {
@@ -395,7 +365,9 @@ impl World {
             if let Some((stand, crouch)) = crouch_sizes {
                 apply_crouch_posture(entity, level, stand, crouch);
             }
-            entity.skills.apply_intent(command, &entity.body);
+            entity
+                .skills
+                .apply_intent(command, &entity.body, entity.skill_context());
             let mut speed_factor = entity.locomotion.speed_factor();
             if entity.locomotion.crouching && (entity.body.on_ground || entity.locomotion.swimming)
             {
@@ -415,6 +387,7 @@ impl World {
                 }
             }
 
+            let skill_ctx = entity.skill_context();
             entity.skills.step_physics(
                 &mut entity.body,
                 &entity.stats,
@@ -422,6 +395,7 @@ impl World {
                 speed_factor,
                 DT,
                 &mut locomotion,
+                skill_ctx,
             );
             entity.locomotion = locomotion;
 
@@ -664,21 +638,6 @@ impl World {
                     .store
                     .get(entity_id)
                     .is_some_and(|e| e.locomotion.swimming)
-            {
-                events.push(GameEvent::SkillRejected {
-                    player: entity_id,
-                    slot,
-                    skill,
-                    reason: SkillRejectReason::Unavailable(
-                        crate::skills::SkillLock::BlockedByState,
-                    ),
-                });
-                continue;
-            }
-            if self
-                .store
-                .get(entity_id)
-                .is_some_and(|e| e.skills.fly.active)
             {
                 events.push(GameEvent::SkillRejected {
                     player: entity_id,
@@ -951,12 +910,6 @@ impl World {
                 return;
             };
             let before_ctx = player.skill_context();
-            let before_available: Vec<crate::skills::SkillId> = crate::skills::SkillId::ALL
-                .iter()
-                .copied()
-                .filter(|skill| skill.availability(before_ctx).is_ok())
-                .collect();
-
             let old = player.unequip(slot);
             if player.try_equip(&item_data).is_err() {
                 // Restore previous item if equip unexpectedly fails.
@@ -965,34 +918,10 @@ impl World {
                 }
                 return;
             }
-
             let after_ctx = player.skill_context();
-            let unlocked: Vec<crate::skills::SkillId> = crate::skills::SkillId::ALL
-                .iter()
-                .copied()
-                .filter(|skill| {
-                    skill.availability(after_ctx).is_ok() && !before_available.contains(skill)
-                })
-                .collect();
-            let locked: Vec<crate::skills::SkillId> = player
+            let (unlocked, locked) = player
                 .skills
-                .loadout
-                .clear_unavailable(after_ctx)
-                .into_iter()
-                .map(|(_, skill)| skill)
-                .collect();
-            for skill in &unlocked {
-                if player.skills.loadout.contains(*skill) {
-                    continue;
-                }
-                if let Some(slot) = crate::input::ActionSlot::ALL
-                    .iter()
-                    .copied()
-                    .find(|slot| player.skills.loadout.get(*slot).is_none())
-                {
-                    player.skills.loadout.assign(slot, *skill);
-                }
-            }
+                .reconcile_after_equipment_change(before_ctx, after_ctx);
             (old, unlocked, locked)
         };
 

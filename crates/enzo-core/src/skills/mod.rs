@@ -106,8 +106,14 @@ impl SkillId {
 
     pub fn availability(self, context: SkillContext) -> Result<(), SkillLock> {
         let def = self.def();
-        def.requirements
-            .check(context, self.effective_level(context))
+        let effective = self.effective_level(context);
+        if effective < def.min_skill_level {
+            return Err(SkillLock::SkillLevel {
+                required: def.min_skill_level,
+                current: effective,
+            });
+        }
+        def.requirements.check(context, effective)
     }
 
     pub fn effective_cooldown(self, context: SkillContext) -> f32 {
@@ -524,6 +530,58 @@ pub struct Skills {
 }
 
 impl Skills {
+    /// Reconcile loadout after equipment/attribute changes:
+    /// - clears skills that are no longer available
+    /// - auto-assigns newly available skills to the first empty slots
+    ///
+    /// Returns (unlocked, locked).
+    pub fn reconcile_after_equipment_change(
+        &mut self,
+        before_ctx: SkillContext,
+        after_ctx: SkillContext,
+    ) -> (Vec<SkillId>, Vec<SkillId>) {
+        let before_available: Vec<SkillId> = SkillId::ALL
+            .iter()
+            .copied()
+            .filter(|skill| skill.availability(before_ctx).is_ok())
+            .collect();
+        let unlocked: Vec<SkillId> = SkillId::ALL
+            .iter()
+            .copied()
+            .filter(|skill| {
+                skill.availability(after_ctx).is_ok() && !before_available.contains(skill)
+            })
+            .collect();
+        let locked: Vec<SkillId> = self
+            .loadout
+            .clear_unavailable(after_ctx)
+            .into_iter()
+            .map(|(_, skill)| skill)
+            .collect();
+        for skill in &unlocked {
+            if self.loadout.contains(*skill) {
+                continue;
+            }
+            if let Some(slot) = crate::input::ActionSlot::ALL
+                .iter()
+                .copied()
+                .find(|slot| self.loadout.get(*slot).is_none())
+            {
+                self.loadout.assign(slot, *skill);
+            }
+        }
+        // Safety: disable active states for skills that are no longer usable.
+        if SkillId::Fly.availability(after_ctx).is_err() || !self.has(SkillId::Fly) {
+            self.fly.active = false;
+            self.fly.horizontal_intent = 0;
+            self.fly.vertical_intent = 0;
+        }
+        if SkillId::Dash.availability(after_ctx).is_err() || !self.has(SkillId::Dash) {
+            self.dash.pending = false;
+        }
+        (unlocked, locked)
+    }
+
     pub fn player_default() -> Self {
         Self {
             loadout: Loadout::player_default(),
@@ -564,25 +622,25 @@ impl Skills {
     }
 
     /// Aplica intenção contínua para skills pré-física equipadas.
-    pub fn apply_intent(&mut self, command: PlayerCommand, body: &Body) {
-        let flying = self.fly.active;
+    pub fn apply_intent(&mut self, command: PlayerCommand, body: &Body, context: SkillContext) {
         self.jump.held = false;
         self.dash.intent_x = command.move_x.clamp(-1, 1);
 
         let mut fly_toggle = false;
         for (slot, skill) in self.loadout.iter() {
+            if skill.availability(context).is_err() {
+                continue;
+            }
             let input = command.slots[slot.index()];
             match skill {
                 SkillId::Jump => {
-                    if !flying {
-                        self.jump.held |= input.held;
-                        if input.pressed {
-                            self.jump.buffer = jump::JUMP_BUFFER_TIME;
-                        }
+                    self.jump.held |= input.held;
+                    if input.pressed {
+                        self.jump.buffer = jump::JUMP_BUFFER_TIME;
                     }
                 }
                 SkillId::Dash => {
-                    if !flying && input.pressed {
+                    if input.pressed {
                         self.dash.request(body.facing);
                     }
                 }
@@ -595,7 +653,10 @@ impl Skills {
             }
         }
 
-        if fly_toggle && self.has(SkillId::Fly) {
+        let fly_available = self.has(SkillId::Fly) && SkillId::Fly.availability(context).is_ok();
+        if !fly_available {
+            self.fly.active = false;
+        } else if fly_toggle {
             self.fly.active = !self.fly.active;
         }
         if self.fly.active {
@@ -608,18 +669,16 @@ impl Skills {
         }
 
         // Move up must always trigger jump, even if Jump is not equipped in any slot.
-        // Never trigger/replace jump because of flying.
         let up_now = command.move_y < 0;
-        if !self.fly.active {
-            self.jump.held |= up_now;
-            if up_now && !self.up_jump_prev {
-                self.jump.buffer = jump::JUMP_BUFFER_TIME;
-            }
+        self.jump.held |= up_now;
+        if up_now && !self.up_jump_prev {
+            self.jump.buffer = jump::JUMP_BUFFER_TIME;
         }
         self.up_jump_prev = up_now;
     }
 
     /// Avança mecânicas pré-física e integra o corpo.
+    #[allow(clippy::too_many_arguments)]
     pub fn step_physics(
         &mut self,
         body: &mut Body,
@@ -628,6 +687,7 @@ impl Skills {
         locomotion_speed_factor: f32,
         dt: f32,
         locomotion: &mut crate::mechanics::Locomotion,
+        context: SkillContext,
     ) {
         let in_water = level.rect_overlaps_fluid(body.rect());
         let on_ladder = level.rect_overlaps_climbable(body.rect());
@@ -641,14 +701,20 @@ impl Skills {
 
         // SixSeven tick já acontece em Locomotion::tick.
 
+        if SkillId::Fly.availability(context).is_err() || !self.has(SkillId::Fly) {
+            self.fly.active = false;
+            self.fly.horizontal_intent = 0;
+            self.fly.vertical_intent = 0;
+        }
+        if SkillId::Dash.availability(context).is_err() || !self.has(SkillId::Dash) {
+            self.dash.pending = false;
+        }
+
         if in_water && !SkillId::Dash.def().can_use_underwater {
             self.dash.pending = false;
         }
-        if self.fly.active {
-            self.dash.pending = false;
-        }
-        if !self.fly.active
-            && self.has(SkillId::Dash)
+        if self.has(SkillId::Dash)
+            && SkillId::Dash.availability(context).is_ok()
             && (SkillId::Dash.def().can_use_underwater || !in_water)
             && self.cooldown(SkillId::Dash) <= 0.0
             && self.dash.try_start(body, locomotion.walk.intent_x)
@@ -667,12 +733,8 @@ impl Skills {
             body.on_ground = false;
         } else if in_water {
             self.apply_swim_jump(body, stats);
-        } else if !self.fly.active {
-            self.jump.update(body, stats);
         } else {
-            self.jump.buffer = 0.0;
-            self.jump.coyote = 0.0;
-            self.jump.cut_pending = false;
+            self.jump.update(body, stats);
         }
 
         let speed_factor = if in_water {
