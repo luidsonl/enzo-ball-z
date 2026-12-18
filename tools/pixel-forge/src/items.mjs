@@ -719,24 +719,24 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
       if (upR) { wx = dx + 22 + lean; wy = dy + bodyY - 2; horizontal = true; }
       else if (outR) { wx = dx + 24 + lean; wy = dy + bodyY + 2; horizontal = false; }
       else if (stateName.startsWith('attack_') || stateName === 'kick' || stateName === 'cast' || stateName.startsWith('swim_attack') || stateName === 'swim_kick' || stateName === 'swim_cast') {
-        wx = dx + armX + 3;
-        wy = dy + bodyY + 2;
-        horizontal = true;
+        // Horizontal arm: watch is a vertical band around the wrist.
+        wx = dx + armX + 2;
+        wy = dy + bodyY + 1;
+        horizontal = false;
       } else if (crawl) {
         wx = dx + 28 + (armR * 1); wy = dy + bodyY + 2; horizontal = true;
       } else if (crouch) {
         wx = dx + 22 + lean; wy = dy + bodyY + 4 + Math.max(-1, Math.min(1, armR)); horizontal = true;
       } else if (swim) {
-        // pick the arm that is up/forward
         if (upR) { wx = dx + 22 + lean; wy = dy + bodyY - 1; horizontal = true; }
         else { wx = dx + 22 + lean; wy = dy + bodyY + 5 + Math.max(-2, Math.min(2, armR)); horizontal = true; }
       }
       if (horizontal) {
-        // perpendicular to vertical arm: horizontal line across arm (2px, 1 smaller each side)
-        c.rect(wx, wy, 2, 1, fg);
+        // Vertical arm: horizontal band around arm.
+        c.rect(wx - 1, wy, 4, 1, fg);
       } else {
-        // perpendicular to horizontal arm: vertical line across arm
-        c.rect(wx, wy, 1, 2, fg);
+        // Horizontal arm: vertical band around arm (long in Y to fit arm thickness).
+        c.rect(wx, wy, 2, 3, fg);
       }
     }
   } else if (kind === 'gem') {
