@@ -1193,7 +1193,7 @@ impl GameSession {
                     GameEvent::SkillProjectileSpawned { owner, skill, .. } => {
                         if let Some(pos) = entity_center(&self.current, owner) {
                             self.effects.sparks(pos, PURPLE, 10);
-                            if !matches!(skill, SkillId::EnzotellaShot) {
+                            if !matches!(skill, SkillId::EnzotellaShot | SkillId::Mogging) {
                                 let label = self.i18n.skill(skill);
                                 self.messages.spawn_floating(
                                     label.to_owned(),

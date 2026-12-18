@@ -38,7 +38,7 @@ pub fn tier_params(tier: u8) -> TierParams {
         },
         3 => TierParams {
             projectiles: 1,
-            damage_bonus_ego: 1.0, // +ego extra (total 2+aura+2*ego)
+            damage_bonus_ego: 1.0,
             speed: 680.0,
             lifetime: 1.7,
             aura_cost: 3.0,
@@ -47,10 +47,10 @@ pub fn tier_params(tier: u8) -> TierParams {
         _ => TierParams {
             // tier 5+
             projectiles: 3,
-            damage_bonus_ego: 2.0, // +2*ego extra (total 2+aura+3*ego)
+            damage_bonus_ego: 2.0,
             speed: 700.0,
             lifetime: 1.8,
-            aura_cost: 4.0,
+            aura_cost: 3.0,
             cooldown: 0.35,
         },
     }
@@ -108,17 +108,17 @@ pub fn activate(
         return SkillResult::Idle;
     }
 
-    let (tier, ego, base_damage) = store
+    let (tier, ego) = store
         .get(act.entity_id)
         .map(|entity| {
             let ctx = entity.skill_context();
             let tier = SkillId::Mogging.active_tier(ctx).unwrap_or(1);
             let ego = entity.attributes.ego as f32;
-            (tier, ego, act.stats.mogging_damage)
+            (tier, ego)
         })
-        .unwrap_or((1, 0.0, act.stats.mogging_damage));
+        .unwrap_or((1, 0.0));
     let params = tier_params(tier);
-    let damage = base_damage + ego * params.damage_bonus_ego;
+    let damage = (3.0 + (ego / 3.0).floor()).max(1.0);
 
     let facing = if act.facing >= 0 { 1 } else { -1 };
     let base_x = if facing > 0 {

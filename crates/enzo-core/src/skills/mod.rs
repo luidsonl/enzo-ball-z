@@ -151,10 +151,8 @@ pub fn damage_preview(
             vec![(stats.melee_damage() * scale).round().max(1.0)]
         }
         SkillId::Mogging => {
-            let tier = skill.active_tier(context).unwrap_or(1);
-            let params = mogging::tier_params(tier);
-            let damage = stats.mogging_damage + ego * params.damage_bonus_ego;
-            vec![damage.max(0.0)]
+            let damage = (3.0 + (ego / 3.0).floor()).max(1.0);
+            vec![damage]
         }
         SkillId::EnzotellaShot => {
             let damage = (enzotella_shot::DAMAGE + (ego / 2.0).floor()).max(1.0);
@@ -254,27 +252,20 @@ pub fn calc_info(
         SkillId::Mogging => {
             let active_tier = tier.unwrap_or(1);
             let params = mogging::tier_params(active_tier);
-            let base_damage = stats.mogging_damage; // Ego-based aura attack power
-            let ego_tier_bonus = ego * params.damage_bonus_ego;
-            let total = (base_damage + ego_tier_bonus).max(0.0);
+            let base_damage = 3.0;
+            let ego_bonus = (ego / 3.0).floor();
+            let total = (base_damage + ego_bonus).max(1.0);
             let approx_range = params.speed * params.lifetime;
 
             let mut damage_lines = vec![
                 "Damage".to_owned(),
-                format!(
-                    "- Ego: {} pts -> base {}",
-                    fmt_num(ego),
-                    fmt_num(base_damage)
-                ),
+                format!("- Base: {}", fmt_num(base_damage)),
             ];
-            if !is_zero(ego_tier_bonus) {
+            if !is_zero(ego_bonus) {
                 damage_lines.push(format!(
-                    "- Skill tier {active_tier} (skill level {effective_level}, includes item bonuses): +{} from Ego",
-                    fmt_num(ego_tier_bonus)
-                ));
-            } else {
-                damage_lines.push(format!(
-                    "- Skill tier {active_tier} (skill level {effective_level}, includes item bonuses)"
+                    "- Ego: {} pts -> +{} (1 per 3 ego)",
+                    fmt_num(ego),
+                    fmt_num(ego_bonus)
                 ));
             }
             damage_lines.push(format!(
