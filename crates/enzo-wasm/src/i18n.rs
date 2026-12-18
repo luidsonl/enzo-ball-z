@@ -152,7 +152,6 @@ pub enum Text {
     SkillAuraCost,
 
     // Itens
-    ItemAmulet,
     ItemNutellaGun,
 
     // Overlays de fase
@@ -395,8 +394,6 @@ impl I18n {
             (Language::English, Text::SkillAuraCost) => "Aura cost",
 
             // Itens
-            (Language::PtBr, Text::ItemAmulet) => "Amuleto",
-            (Language::English, Text::ItemAmulet) => "Amulet",
             (Language::PtBr, Text::ItemNutellaGun) => "Arma de Nutela",
             (Language::English, Text::ItemNutellaGun) => "Nutella Gun",
 
@@ -498,7 +495,6 @@ impl I18n {
 
     pub fn item(self, kind: ItemKind) -> &'static str {
         match kind {
-            ItemKind::Amulet => self.t(Text::ItemAmulet),
             ItemKind::NutellaGun => self.t(Text::ItemNutellaGun),
             ItemKind::Sneakers67 => match self.language() {
                 Language::PtBr => "Tênis 67",
@@ -585,7 +581,7 @@ mod tests {
     use super::*;
 
     /// List of keys for coverage testing. Keep in sync with the enum.
-    const ALL_TEXT: [Text; 106] = [
+    const ALL_TEXT: [Text; 105] = [
         Text::MenuSubtitle,
         Text::Play,
         Text::Resume,
@@ -670,7 +666,6 @@ mod tests {
         Text::SkillNoAura,
         Text::SkillCooldown,
         Text::SkillLocked,
-        Text::ItemAmulet,
         Text::ItemNutellaGun,
         Text::PhaseBanner,
         Text::ControlsLine1,

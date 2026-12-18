@@ -1580,8 +1580,8 @@ mod tests {
             .sandbox_spawn_item(ItemKind::NutellaGun, pos)
             .expect("sword item");
         let floating = world
-            .sandbox_spawn_item(ItemKind::Amulet, pos)
-            .expect("amulet item");
+            .sandbox_spawn_item(ItemKind::EnzotellaSmall, pos)
+            .expect("floating item");
 
         for _ in 0..30 {
             world.step(crate::input::TickInput::default());

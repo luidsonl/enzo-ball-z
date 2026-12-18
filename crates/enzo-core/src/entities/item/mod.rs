@@ -12,7 +12,6 @@
 //! Cada item concreto tem seu próprio arquivo em `item/`. Este módulo guarda só
 //! o componente genérico e a construção da entidade-item no mundo.
 
-pub mod amulet;
 pub mod enzotella;
 pub mod flying_cape;
 pub mod headphone;
@@ -80,7 +79,6 @@ impl ItemCategory {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ItemKind {
-    Amulet,
     NutellaGun,
     Sneakers67,
     EnzotellaBig,
@@ -91,8 +89,7 @@ pub enum ItemKind {
 }
 
 impl ItemKind {
-    pub const ALL: [Self; 8] = [
-        Self::Amulet,
+    pub const ALL: [Self; 7] = [
         Self::NutellaGun,
         Self::Sneakers67,
         Self::EnzotellaBig,
@@ -112,7 +109,6 @@ impl ItemKind {
 
     pub const fn display_name(self) -> &'static str {
         match self {
-            Self::Amulet => "Amulet",
             Self::NutellaGun => "Nutella Gun",
             Self::Sneakers67 => "67 Sneakers",
             Self::EnzotellaBig => "Big Enzotella",
@@ -125,7 +121,6 @@ impl ItemKind {
 
     pub const fn id(self) -> &'static str {
         match self {
-            Self::Amulet => "amulet",
             Self::NutellaGun => "nutella_gun",
             Self::Sneakers67 => "sneakers_67",
             Self::EnzotellaBig => "enzotella_big",
@@ -145,7 +140,6 @@ impl ItemKind {
 
     pub const fn icon_path(self) -> &'static str {
         match self {
-            Self::Amulet => amulet::visual::ICON,
             Self::NutellaGun => nutella_gun::visual::ICON,
             Self::Sneakers67 => sneakers_67::visual::ICON,
             Self::EnzotellaBig | Self::EnzotellaMedium | Self::EnzotellaSmall => {
@@ -163,7 +157,6 @@ impl ItemKind {
 
     pub fn data(self) -> ItemData {
         match self {
-            Self::Amulet => ItemData::AMULET,
             Self::NutellaGun => ItemData::NUTELLA_GUN,
             Self::Sneakers67 => ItemData::SNEAKERS_67,
             Self::EnzotellaBig => ItemData::ENZOTELLA_BIG,
@@ -455,11 +448,9 @@ mod tests {
     }
 
     #[test]
-    fn armor_and_amulet_are_passive() {
+    fn flying_cape_is_passive_body_item() {
         assert_eq!(ItemData::FLYING_CAPE.usage(), ItemUsage::Passive);
         assert_eq!(ItemData::FLYING_CAPE.slot(), Some(EquipSlot::Body));
-        assert_eq!(ItemData::AMULET.usage(), ItemUsage::Passive);
-        assert_eq!(ItemData::AMULET.slot(), Some(EquipSlot::Accessory));
     }
 
     #[test]
