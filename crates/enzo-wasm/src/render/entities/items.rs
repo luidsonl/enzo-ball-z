@@ -5,6 +5,11 @@ use macroquad::prelude::*;
 
 use crate::sprites::Sprites;
 
+fn item_aura_radius(size: Vec2) -> f32 {
+    // Scale aura from the item hitbox so small and large items keep a proportional glow.
+    (size.x.max(size.y) * 0.6).clamp(10.0, 40.0)
+}
+
 pub fn draw(sprites: &Sprites, entity: &EntitySnapshot, pos: Vec2, time: f32) {
     let Some(data) = entity.item.as_ref() else {
         return;
@@ -12,7 +17,7 @@ pub fn draw(sprites: &Sprites, entity: &EntitySnapshot, pos: Vec2, time: f32) {
     let size = vec2(entity.size.x, entity.size.y);
     let bob = (time * 3.0 + entity.id.0 as f32).sin() * 2.0;
     let center = pos + size * 0.5 + vec2(0.0, bob);
-    let glow_r = (size.x.max(size.y) * 0.5).max(14.0);
+    let glow_r = item_aura_radius(size);
     draw_circle(
         center.x,
         center.y,

@@ -1778,7 +1778,7 @@ mod tests {
     #[test]
     fn enzotella_variants_have_expected_sizes_healing_and_touch_behavior() {
         let cases = [
-            (ItemKind::EnzotellaBig, Vec2::new(64.0, 64.0), 1.0),
+            (ItemKind::EnzotellaBig, Vec2::new(48.0, 48.0), 1.0),
             (ItemKind::EnzotellaMedium, Vec2::new(32.0, 32.0), 0.5),
             (ItemKind::EnzotellaSmall, Vec2::new(16.0, 16.0), 0.25),
         ];

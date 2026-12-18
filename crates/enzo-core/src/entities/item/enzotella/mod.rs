@@ -1,5 +1,5 @@
 //! Enzotella: instant-use consumable variants (chocolate pot).
-//! Big (64x64) restores 100% HP, medium (32x32) restores 50%, small (16x16) restores 25%.
+//! Big (48x48) restores 100% HP, medium (32x32) restores 50%, small (16x16) restores 25%.
 //! Not consumed when the player's HP is already full. Sprites are reused.
 
 use crate::math::Vec2;
@@ -18,7 +18,7 @@ impl ItemData {
         equipment: Equipment::NONE,
         requirements: ItemRequirements::new(&[EntityType::Playable], AttributeSet::ZERO),
         consumable_effect: ItemConsumableEffect::HealFractionOfMaxHealth(1.0),
-        world_physics: ItemWorldPhysics::FLOATING.with_size(Vec2::new(64.0, 64.0)),
+        world_physics: ItemWorldPhysics::FLOATING.with_size(Vec2::new(48.0, 48.0)),
         pickup: ItemPickup::TOUCH,
     };
 
