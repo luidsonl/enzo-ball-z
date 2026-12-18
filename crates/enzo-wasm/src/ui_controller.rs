@@ -909,7 +909,7 @@ pub fn default_sandbox_ui_state() -> UiSandboxState {
         block_mode: 0,
         selected_block: enzo_core::map::BlockId::Block as u8,
         selected_enemy: 0,
-        selected_item: enzo_core::entities::ItemKind::Sword.code(),
+        selected_item: enzo_core::entities::ItemKind::FlyingCape.code(),
         blocks: sandbox_block_options(),
         enemies,
         items,

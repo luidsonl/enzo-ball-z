@@ -191,7 +191,7 @@ impl EntityStore {
 mod tests {
     use super::*;
     use crate::entities::{
-        AttributeId, Attributes, EquipSlot, EquipmentTags, ItemData, ENZO_SIZE, MOGGING_SPEED,
+        Attributes, EquipSlot, EquipmentTags, ItemData, ENZO_SIZE, MOGGING_SPEED,
         SLIME_SIZE,
     };
     use crate::math::Rect;
@@ -283,7 +283,10 @@ mod tests {
     #[test]
     fn items_are_stored_but_not_actors() {
         let mut store = EntityStore::new();
-        let item = store.spawn(EntitySpec::item(ItemData::SWORD, Vec2::new(10.0, 10.0)));
+        let item = store.spawn(EntitySpec::item(
+            ItemData::NUTELLA_GUN,
+            Vec2::new(10.0, 10.0),
+        ));
         assert_eq!(store.items().count(), 1);
         assert_eq!(store.actors().count(), 0);
         assert!(store.get(item).unwrap().is_item());
@@ -294,18 +297,10 @@ mod tests {
         let mut store = EntityStore::new();
         let player = store.spawn(EntitySpec::player(0, Vec2::ZERO));
 
-        assert!(matches!(
-            store.equip(player, &ItemData::SWORD),
-            Err(EquipError::AttributesTooLow { .. })
-        ));
-
-        store.get_mut(player).unwrap().attributes.strength = 2;
-        store.equip(player, &ItemData::SWORD).unwrap();
+        store.equip(player, &ItemData::NUTELLA_GUN).unwrap();
 
         let entity = store.get(player).unwrap();
-        assert!(entity.equipment.has(EquipmentTags::SWORD));
-        assert_eq!(entity.attribute_set().get(AttributeId::MELEE), 1);
-        assert_eq!(entity.character_attribute_set().get(AttributeId::MELEE), 0);
+        assert!(entity.equipment.has(EquipmentTags::NUTELLA_GUN));
     }
 
     #[test]
@@ -318,14 +313,12 @@ mod tests {
             entity.attributes.health = 2;
         }
 
-        store.equip(player, &ItemData::SWORD).unwrap();
-        store.equip(player, &ItemData::BODY).unwrap();
-        store.equip(player, &ItemData::BOW).unwrap_err(); // falta velocidade
+        store.equip(player, &ItemData::NUTELLA_GUN).unwrap();
+        store.equip(player, &ItemData::FLYING_CAPE).unwrap();
 
         let entity = store.get(player).unwrap();
-        assert!(entity.equipment.has(EquipmentTags::SWORD));
-        assert_eq!(entity.equipment.modifiers.get(AttributeId::MELEE), 1);
-        assert_eq!(entity.equipment.modifiers.get(AttributeId::HEALTH), 1);
+        assert!(entity.equipment.has(EquipmentTags::NUTELLA_GUN));
+        assert!(entity.equipment.has(EquipmentTags::CAPE));
 
         let removed = store
             .get_mut(player)
@@ -334,8 +327,7 @@ mod tests {
             .unwrap();
         assert_eq!(removed.slot, EquipSlot::Hands);
         let entity = store.get(player).unwrap();
-        assert!(!entity.equipment.has(EquipmentTags::SWORD));
-        assert_eq!(entity.equipment.modifiers.get(AttributeId::MELEE), 0);
+        assert!(!entity.equipment.has(EquipmentTags::NUTELLA_GUN));
     }
 
     #[test]
@@ -347,7 +339,7 @@ mod tests {
             ..Attributes::ZERO
         };
         assert!(matches!(
-            store.equip(slime, &ItemData::SWORD),
+            store.equip(slime, &ItemData::NUTELLA_GUN),
             Err(EquipError::WrongEntityType { .. })
         ));
     }

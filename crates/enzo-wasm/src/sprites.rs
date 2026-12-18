@@ -382,10 +382,7 @@ impl Sprites {
             if can_draw {
                 // Detail/secondary color is applied to selected accessories.
                 let draw_tint = match kind {
-                    ItemKind::Sword67
-                    | ItemKind::Cap67
-                    | ItemKind::Shirt67
-                    | ItemKind::Sneakers67 => {
+                    ItemKind::Sneakers67 => {
                         crate::rig::clothing_tint(profile.outfit_top_detail2, tint)
                     }
                     ItemKind::FlyingCape => crate::rig::detail_tint(profile.shoes, tint),

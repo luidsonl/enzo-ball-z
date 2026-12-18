@@ -605,7 +605,7 @@ impl Default for SandboxToolState {
             block_mode: 0,
             selected_block: enzo_core::map::BlockId::Block as u8,
             selected_enemy: 0,
-            selected_item: enzo_core::entities::ItemKind::Sword.code(),
+            selected_item: enzo_core::entities::ItemKind::FlyingCape.code(),
         }
     }
 }

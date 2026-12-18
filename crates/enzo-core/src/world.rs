@@ -1410,12 +1410,11 @@ mod tests {
                 },
             )
             .unwrap();
-        // Mogging requires skill level 1 (granted by 67 items). Equipping auto-assigns
-        // the newly unlocked skill to the first empty slot.
-        world.equip(0, &ItemKind::Cap67.data()).unwrap();
+        // FlyingCape grants Fly skill level; equipping auto-assigns it.
+        world.equip(0, &ItemKind::FlyingCape.data()).unwrap();
         let entity = world.store().player(0).unwrap();
-        assert!(entity.skills.loadout.contains(SkillId::Mogging));
-        let mog_slot = entity.skills.loadout.slot_of(SkillId::Mogging).unwrap();
+        assert!(entity.skills.loadout.contains(SkillId::Fly));
+        let fly_slot = entity.skills.loadout.slot_of(SkillId::Fly).unwrap();
 
         // Swapping two equipped available skills still works.
         let change = world
@@ -1423,7 +1422,7 @@ mod tests {
                 0,
                 LoadoutRequest::Assign {
                     slot: ActionSlot::Slot1,
-                    skill: SkillId::Mogging,
+                    skill: SkillId::Fly,
                 },
             )
             .unwrap();
@@ -1431,17 +1430,17 @@ mod tests {
         let entity = world.store().player(0).unwrap();
         assert_eq!(
             entity.skills.loadout.get(ActionSlot::Slot1),
-            Some(SkillId::Mogging)
+            Some(SkillId::Fly)
         );
-        assert_eq!(entity.skills.loadout.get(mog_slot), Some(SkillId::Jump));
+        assert_eq!(entity.skills.loadout.get(fly_slot), Some(SkillId::Jump));
     }
 
     #[test]
     fn direct_equip_replaces_same_slot() {
         let mut world = World::new(LEVEL_1).unwrap();
-        world.equip(0, &ItemKind::Cap67.data()).unwrap();
+        world.equip(0, &ItemKind::Headphone.data()).unwrap();
         assert!(world.store().player(0).unwrap().equipped[EquipSlot::Head.index()].is_some());
-        world.equip(0, &ItemKind::Shirt67.data()).unwrap();
+        world.equip(0, &ItemKind::FlyingCape.data()).unwrap();
         assert!(world.store().player(0).unwrap().equipped[EquipSlot::Body.index()].is_some());
     }
 
@@ -1568,7 +1567,7 @@ mod tests {
 
         let item_count_before = world.store().items().count();
         assert!(world
-            .sandbox_spawn_item(ItemKind::Sword, crate::math::Vec2::new(240.0, 100.0))
+            .sandbox_spawn_item(ItemKind::NutellaGun, crate::math::Vec2::new(240.0, 100.0))
             .is_some());
         assert_eq!(world.store().items().count(), item_count_before + 1);
     }
@@ -1578,7 +1577,7 @@ mod tests {
         let mut world = World::new_sandbox(crate::levels::SANDBOX_LEVEL).unwrap();
         let pos = crate::math::Vec2::new(240.0, 120.0);
         let falling = world
-            .sandbox_spawn_item(ItemKind::Sword, pos)
+            .sandbox_spawn_item(ItemKind::NutellaGun, pos)
             .expect("sword item");
         let floating = world
             .sandbox_spawn_item(ItemKind::Amulet, pos)
@@ -1613,7 +1612,7 @@ mod tests {
         }
         let health_before = world.store().player(0).unwrap().health.current;
         let potion_id = world
-            .sandbox_spawn_item(ItemKind::Potion, player_pos)
+            .sandbox_spawn_item(ItemKind::EnzotellaSmall, player_pos)
             .expect("potion");
 
         world.step(crate::input::TickInput::default());
@@ -1637,7 +1636,7 @@ mod tests {
         let player_pos = world.store().player(0).unwrap().body.pos;
         // Cap67 has no strict attribute barrier for pickup in this setup and equips to head.
         let item_id = world
-            .sandbox_spawn_item(ItemKind::Cap67, player_pos)
+            .sandbox_spawn_item(ItemKind::Headphone, player_pos)
             .expect("cap item");
 
         // No interact edge: item remains on the ground.
@@ -1655,18 +1654,17 @@ mod tests {
 
         assert!(world.store().get(item_id).is_none());
         let equipped = world.store().player(0).unwrap().equipped[EquipSlot::Head.index()];
-        assert_eq!(equipped.map(|e| e.kind), Some(ItemKind::Cap67));
+        assert_eq!(equipped.map(|e| e.kind), Some(ItemKind::Headphone));
     }
 
     #[test]
     fn pickup_auto_assigns_unlocked_skill_to_empty_slot() {
         let mut world = World::new_sandbox(crate::levels::SANDBOX_LEVEL).unwrap();
-        // Remove default headgear and ensure Mogging is not in loadout.
         let player = world.store_mut().player_mut(0).unwrap();
         player.equipped[EquipSlot::Head.index()] = None;
         player.equipment = crate::entities::Equipment::from_equipped(&player.equipped);
         for slot in ActionSlot::ALL {
-            if player.skills.loadout.get(slot) == Some(SkillId::Mogging) {
+            if player.skills.loadout.get(slot) == Some(SkillId::Shout) {
                 player.skills.loadout.clear(slot);
             }
         }
@@ -1676,12 +1674,12 @@ mod tests {
             .unwrap()
             .skills
             .loadout
-            .contains(SkillId::Mogging));
+            .contains(SkillId::Shout));
 
         let player_pos = world.store().player(0).unwrap().body.pos;
         let item_id = world
-            .sandbox_spawn_item(ItemKind::Cap67, player_pos)
-            .expect("cap item");
+            .sandbox_spawn_item(ItemKind::Headphone, player_pos)
+            .expect("headphone item");
         let cmd = crate::input::PlayerCommand {
             interact: true,
             ..crate::input::PlayerCommand::none()
@@ -1692,9 +1690,9 @@ mod tests {
         let player = world.store().player(0).unwrap();
         assert_eq!(
             player.equipped[EquipSlot::Head.index()].map(|e| e.kind),
-            Some(ItemKind::Cap67)
+            Some(ItemKind::Headphone)
         );
-        assert!(player.skills.loadout.contains(SkillId::Mogging));
+        assert!(player.skills.loadout.contains(SkillId::Shout));
     }
 
     #[test]
@@ -1702,9 +1700,9 @@ mod tests {
         let mut world = World::new_sandbox(crate::levels::SANDBOX_LEVEL).unwrap();
         let player_pos = world.store().player(0).unwrap().body.pos;
 
-        let mut low = ItemKind::Cap67.data();
+        let mut low = ItemKind::Headphone.data();
         low.pickup = low.pickup.with_priority(0);
-        let mut high = ItemKind::Shirt67.data();
+        let mut high = ItemKind::FlyingCape.data();
         high.pickup = high.pickup.with_priority(10);
 
         let low_id = world.spawn_item(low, player_pos);
@@ -1725,7 +1723,7 @@ mod tests {
             "lower-priority overlapping item should remain"
         );
         let equipped_armor = world.store().player(0).unwrap().equipped[EquipSlot::Body.index()];
-        assert_eq!(equipped_armor.map(|e| e.kind), Some(ItemKind::Shirt67));
+        assert_eq!(equipped_armor.map(|e| e.kind), Some(ItemKind::FlyingCape));
     }
 
     #[test]
@@ -1805,7 +1803,7 @@ mod tests {
         assert!(kinds.contains(&ItemKind::EnzotellaBig));
         assert!(kinds.contains(&ItemKind::EnzotellaMedium));
         assert!(kinds.contains(&ItemKind::EnzotellaSmall));
-        assert!(kinds.contains(&ItemKind::Potion));
+        assert!(kinds.contains(&ItemKind::EnzotellaSmall));
     }
 
     #[test]

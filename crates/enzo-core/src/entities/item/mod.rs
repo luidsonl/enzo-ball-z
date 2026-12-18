@@ -13,18 +13,11 @@
 //! o componente genérico e a construção da entidade-item no mundo.
 
 pub mod amulet;
-pub mod body;
-pub mod bow;
-pub mod cap_67;
 pub mod enzotella;
 pub mod flying_cape;
 pub mod headphone;
 pub mod nutella_gun;
-pub mod potion;
-pub mod shirt_67;
 pub mod sneakers_67;
-pub mod sword;
-pub mod sword_67;
 
 use crate::math::Vec2;
 use crate::mechanics::Locomotion;
@@ -52,17 +45,17 @@ pub enum ItemUsage {
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ItemCategory {
     Hands,
-    Potion,
     Body,
     Accessory,
     Headgear,
     Footwear,
+    Consumable,
 }
 
 impl ItemCategory {
     pub fn usage(self) -> ItemUsage {
         match self {
-            Self::Hands | Self::Potion => ItemUsage::Active,
+            Self::Hands | Self::Consumable => ItemUsage::Active,
             Self::Body | Self::Accessory | Self::Headgear | Self::Footwear => ItemUsage::Passive,
         }
     }
@@ -74,12 +67,12 @@ impl ItemCategory {
             Self::Accessory => Some(EquipSlot::Accessory),
             Self::Headgear => Some(EquipSlot::Head),
             Self::Footwear => Some(EquipSlot::Feet),
-            Self::Potion => None,
+            Self::Consumable => None,
         }
     }
 
     pub fn is_consumable(self) -> bool {
-        matches!(self, Self::Potion)
+        matches!(self, Self::Consumable)
     }
 }
 
@@ -87,15 +80,8 @@ impl ItemCategory {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ItemKind {
-    Sword,
-    Bow,
-    BodyArmor,
     Amulet,
-    Potion,
     NutellaGun,
-    Sword67,
-    Cap67,
-    Shirt67,
     Sneakers67,
     EnzotellaBig,
     EnzotellaMedium,
@@ -105,16 +91,9 @@ pub enum ItemKind {
 }
 
 impl ItemKind {
-    pub const ALL: [Self; 15] = [
-        Self::Sword,
-        Self::Bow,
-        Self::BodyArmor,
+    pub const ALL: [Self; 8] = [
         Self::Amulet,
-        Self::Potion,
         Self::NutellaGun,
-        Self::Sword67,
-        Self::Cap67,
-        Self::Shirt67,
         Self::Sneakers67,
         Self::EnzotellaBig,
         Self::EnzotellaMedium,
@@ -133,15 +112,8 @@ impl ItemKind {
 
     pub const fn display_name(self) -> &'static str {
         match self {
-            Self::Sword => "Sword",
-            Self::Bow => "Bow",
-            Self::BodyArmor => "Body",
             Self::Amulet => "Amulet",
-            Self::Potion => "Potion",
             Self::NutellaGun => "Nutella Gun",
-            Self::Sword67 => "67 Sword",
-            Self::Cap67 => "67 Cap",
-            Self::Shirt67 => "67 Shirt",
             Self::Sneakers67 => "67 Sneakers",
             Self::EnzotellaBig => "Big Enzotella",
             Self::EnzotellaMedium => "Medium Enzotella",
@@ -153,15 +125,8 @@ impl ItemKind {
 
     pub const fn id(self) -> &'static str {
         match self {
-            Self::Sword => "sword",
-            Self::Bow => "bow",
-            Self::BodyArmor => "body",
             Self::Amulet => "amulet",
-            Self::Potion => "potion",
             Self::NutellaGun => "nutella_gun",
-            Self::Sword67 => "sword_67",
-            Self::Cap67 => "cap_67",
-            Self::Shirt67 => "shirt_67",
             Self::Sneakers67 => "sneakers_67",
             Self::EnzotellaBig => "enzotella_big",
             Self::EnzotellaMedium => "enzotella_medium",
@@ -180,15 +145,8 @@ impl ItemKind {
 
     pub const fn icon_path(self) -> &'static str {
         match self {
-            Self::Sword => sword::visual::ICON,
-            Self::Bow => bow::visual::ICON,
-            Self::BodyArmor => body::visual::ICON,
             Self::Amulet => amulet::visual::ICON,
-            Self::Potion => potion::visual::ICON,
             Self::NutellaGun => nutella_gun::visual::ICON,
-            Self::Sword67 => sword_67::visual::ICON,
-            Self::Cap67 => cap_67::visual::ICON,
-            Self::Shirt67 => shirt_67::visual::ICON,
             Self::Sneakers67 => sneakers_67::visual::ICON,
             Self::EnzotellaBig | Self::EnzotellaMedium | Self::EnzotellaSmall => {
                 enzotella::visual::ICON
@@ -205,15 +163,8 @@ impl ItemKind {
 
     pub fn data(self) -> ItemData {
         match self {
-            Self::Sword => ItemData::SWORD,
-            Self::Bow => ItemData::BOW,
-            Self::BodyArmor => ItemData::BODY,
             Self::Amulet => ItemData::AMULET,
-            Self::Potion => ItemData::POTION,
             Self::NutellaGun => ItemData::NUTELLA_GUN,
-            Self::Sword67 => ItemData::SWORD_67,
-            Self::Cap67 => ItemData::CAP_67,
-            Self::Shirt67 => ItemData::SHIRT_67,
             Self::Sneakers67 => ItemData::SNEAKERS_67,
             Self::EnzotellaBig => ItemData::ENZOTELLA_BIG,
             Self::EnzotellaMedium => ItemData::ENZOTELLA_MEDIUM,
@@ -423,7 +374,7 @@ impl ItemData {
     }
 
     pub fn is_consumable(self) -> bool {
-        self.category.is_consumable()
+        !matches!(self.consumable_effect, ItemConsumableEffect::None)
     }
 
     /// World physics behavior for this item when spawned as a world entity.
@@ -504,34 +455,16 @@ mod tests {
     }
 
     #[test]
-    fn sword_is_active_weapon_with_requirements() {
-        let sword = ItemData::SWORD;
-        assert_eq!(sword.usage(), ItemUsage::Active);
-        assert_eq!(sword.slot(), Some(EquipSlot::Hands));
-        assert!(!sword.is_consumable());
-        assert_eq!(
-            sword.can_be_equipped_by(EntityType::Playable, AttributeSet::ZERO),
-            Err(EquipError::AttributesTooLow {
-                required: strong(),
-                current: AttributeSet::ZERO,
-            })
-        );
-        assert!(sword
-            .can_be_equipped_by(EntityType::Playable, strong())
-            .is_ok());
-    }
-
-    #[test]
     fn armor_and_amulet_are_passive() {
-        assert_eq!(ItemData::BODY.usage(), ItemUsage::Passive);
-        assert_eq!(ItemData::BODY.slot(), Some(EquipSlot::Body));
+        assert_eq!(ItemData::FLYING_CAPE.usage(), ItemUsage::Passive);
+        assert_eq!(ItemData::FLYING_CAPE.slot(), Some(EquipSlot::Body));
         assert_eq!(ItemData::AMULET.usage(), ItemUsage::Passive);
         assert_eq!(ItemData::AMULET.slot(), Some(EquipSlot::Accessory));
     }
 
     #[test]
     fn potion_is_consumable_and_not_equippable() {
-        let potion = ItemData::POTION;
+        let potion = ItemData::ENZOTELLA_SMALL;
         assert!(potion.is_consumable());
         assert_eq!(potion.slot(), None);
         assert_eq!(
@@ -546,33 +479,11 @@ mod tests {
     #[test]
     fn enemies_cannot_equip_playable_items() {
         assert!(matches!(
-            ItemData::SWORD.can_be_equipped_by(EntityType::Enemy, strong()),
+            ItemData::NUTELLA_GUN.can_be_equipped_by(EntityType::Enemy, strong()),
             Err(EquipError::WrongEntityType {
                 current: EntityType::Enemy,
                 ..
             })
         ));
-    }
-
-    #[test]
-    fn sixty_seven_items_are_modular_and_equip_to_expected_slots() {
-        assert_eq!(ItemKind::Sword67.data().slot(), Some(EquipSlot::Hands));
-        assert_eq!(ItemKind::Cap67.data().slot(), Some(EquipSlot::Head));
-        assert_eq!(ItemKind::Shirt67.data().slot(), Some(EquipSlot::Body));
-        assert_eq!(ItemKind::Sneakers67.data().slot(), Some(EquipSlot::Feet));
-        assert!(ItemKind::Sword67
-            .data()
-            .equipment
-            .has(crate::entities::EquipmentTags::SWORD));
-        assert!(ItemKind::Sword67
-            .data()
-            .equipment
-            .has(crate::entities::EquipmentTags::SIXSEVEN));
-        assert!(ItemKind::Cap67
-            .data()
-            .equipment
-            .has(crate::entities::EquipmentTags::SIXSEVEN));
-        assert_eq!(ItemKind::Sword67.id(), "sword_67");
-        assert!(ItemKind::ALL.contains(&ItemKind::Cap67));
     }
 }

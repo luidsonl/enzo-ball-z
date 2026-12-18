@@ -166,21 +166,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sword_grants_melee_attribute_and_tag() {
-        let sword = Equipment::sword();
-        assert!(sword.has(EquipmentTags::SWORD));
-        assert!(!sword.has(EquipmentTags::BOW));
-        assert_eq!(sword.modifiers.get(AttributeId::MELEE), 1);
-        assert_eq!(sword.modifiers.get(AttributeId::RANGED), 0);
+    fn equipment_from_item_has_tags() {
+        let gun = Equipment {
+            tags: EquipmentTags::NUTELLA_GUN,
+            modifiers: AttributeSet::ZERO,
+            skill_levels: crate::skills::NO_SKILL_LEVELS,
+        };
+        assert!(gun.has(EquipmentTags::NUTELLA_GUN));
+        assert!(!gun.has(EquipmentTags::CAPE));
     }
 
     #[test]
     fn tags_require_all_bits() {
-        let tags = EquipmentTags::SWORD.with(EquipmentTags::BOW);
-        assert!(tags.contains(EquipmentTags::SWORD));
-        assert!(tags.contains(EquipmentTags::BOW));
-        assert!(tags.contains(EquipmentTags::SWORD.with(EquipmentTags::BOW)));
-        assert!(!EquipmentTags::SWORD.contains(EquipmentTags::BOW));
+        let tags = EquipmentTags::NUTELLA_GUN.with(EquipmentTags::CAPE);
+        assert!(tags.contains(EquipmentTags::NUTELLA_GUN));
+        assert!(tags.contains(EquipmentTags::CAPE));
+        assert!(tags.contains(EquipmentTags::NUTELLA_GUN.with(EquipmentTags::CAPE)));
+        assert!(!EquipmentTags::NUTELLA_GUN.contains(EquipmentTags::CAPE));
         assert!(EquipmentTags::NONE.is_empty());
     }
 
@@ -189,22 +191,26 @@ mod tests {
         let mut items = [None; EquipSlot::COUNT];
         items[EquipSlot::Hands.index()] = Some(EquippedItem {
             slot: EquipSlot::Hands,
-            kind: ItemKind::Sword,
-            equipment: Equipment::sword(),
+            kind: ItemKind::NutellaGun,
+            equipment: Equipment {
+                tags: EquipmentTags::NUTELLA_GUN,
+                modifiers: AttributeSet::ZERO,
+                skill_levels: crate::skills::NO_SKILL_LEVELS,
+            },
         });
         items[EquipSlot::Body.index()] = Some(EquippedItem {
             slot: EquipSlot::Body,
-            kind: ItemKind::BodyArmor,
+            kind: ItemKind::FlyingCape,
             equipment: Equipment {
-                tags: EquipmentTags::NONE,
+                tags: EquipmentTags::CAPE,
                 modifiers: AttributeSet::ZERO.with(AttributeId::HEALTH, 1),
                 skill_levels: crate::skills::NO_SKILL_LEVELS,
             },
         });
 
         let total = Equipment::from_equipped(&items);
-        assert!(total.has(EquipmentTags::SWORD));
-        assert_eq!(total.modifiers.get(AttributeId::MELEE), 1);
+        assert!(total.has(EquipmentTags::NUTELLA_GUN));
+        assert!(total.has(EquipmentTags::CAPE));
         assert_eq!(total.modifiers.get(AttributeId::HEALTH), 1);
     }
 }

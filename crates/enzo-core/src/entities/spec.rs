@@ -113,18 +113,13 @@ mod tests {
     #[test]
     fn item_requirements_are_validated_on_creation() {
         let player = EntitySpec::player(0, Vec2::ZERO);
-        assert!(matches!(
-            player.with_item(&ItemData::SWORD),
-            Err(EquipError::AttributesTooLow { .. })
-        ));
-
-        let mut strong = EntitySpec::player(0, Vec2::ZERO);
-        strong.attributes.strength = 2;
-        let armed = strong.with_item(&ItemData::SWORD).unwrap();
-        assert!(armed.equipment.has(crate::entities::EquipmentTags::SWORD));
+        let armed = player.with_item(&ItemData::NUTELLA_GUN).unwrap();
+        assert!(armed
+            .equipment
+            .has(crate::entities::EquipmentTags::NUTELLA_GUN));
         assert_eq!(
             armed.skill_context().equipment,
-            ItemData::SWORD.equipment.tags
+            ItemData::NUTELLA_GUN.equipment.tags
         );
         assert_eq!(armed.skill_context().entity_type, EntityType::Playable);
         assert_eq!(
@@ -138,7 +133,7 @@ mod tests {
         let mut slime = EntitySpec::slime(Vec2::ZERO);
         slime.attributes.strength = 99;
         assert!(matches!(
-            slime.with_item(&ItemData::SWORD),
+            slime.with_item(&ItemData::NUTELLA_GUN),
             Err(EquipError::WrongEntityType { .. })
         ));
     }

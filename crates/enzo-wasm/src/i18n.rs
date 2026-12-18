@@ -152,11 +152,7 @@ pub enum Text {
     SkillAuraCost,
 
     // Itens
-    ItemSword,
-    ItemBow,
-    ItemBodyArmor,
     ItemAmulet,
-    ItemPotion,
     ItemNutellaGun,
 
     // Overlays de fase
@@ -399,16 +395,8 @@ impl I18n {
             (Language::English, Text::SkillAuraCost) => "Aura cost",
 
             // Itens
-            (Language::PtBr, Text::ItemSword) => "Espada",
-            (Language::English, Text::ItemSword) => "Sword",
-            (Language::PtBr, Text::ItemBow) => "Arco",
-            (Language::English, Text::ItemBow) => "Bow",
-            (Language::PtBr, Text::ItemBodyArmor) => "Corpo",
-            (Language::English, Text::ItemBodyArmor) => "Body",
             (Language::PtBr, Text::ItemAmulet) => "Amuleto",
             (Language::English, Text::ItemAmulet) => "Amulet",
-            (Language::PtBr, Text::ItemPotion) => "Poção",
-            (Language::English, Text::ItemPotion) => "Potion",
             (Language::PtBr, Text::ItemNutellaGun) => "Arma de Nutela",
             (Language::English, Text::ItemNutellaGun) => "Nutella Gun",
 
@@ -510,24 +498,8 @@ impl I18n {
 
     pub fn item(self, kind: ItemKind) -> &'static str {
         match kind {
-            ItemKind::Sword => self.t(Text::ItemSword),
-            ItemKind::Bow => self.t(Text::ItemBow),
-            ItemKind::BodyArmor => self.t(Text::ItemBodyArmor),
             ItemKind::Amulet => self.t(Text::ItemAmulet),
-            ItemKind::Potion => self.t(Text::ItemPotion),
             ItemKind::NutellaGun => self.t(Text::ItemNutellaGun),
-            ItemKind::Sword67 => match self.language() {
-                Language::PtBr => "Espada 67",
-                Language::English => "67 Sword",
-            },
-            ItemKind::Cap67 => match self.language() {
-                Language::PtBr => "Boné 67",
-                Language::English => "67 Cap",
-            },
-            ItemKind::Shirt67 => match self.language() {
-                Language::PtBr => "Camisa 67",
-                Language::English => "67 Shirt",
-            },
             ItemKind::Sneakers67 => match self.language() {
                 Language::PtBr => "Tênis 67",
                 Language::English => "67 Sneakers",
@@ -613,7 +585,7 @@ mod tests {
     use super::*;
 
     /// List of keys for coverage testing. Keep in sync with the enum.
-    const ALL_TEXT: [Text; 110] = [
+    const ALL_TEXT: [Text; 106] = [
         Text::MenuSubtitle,
         Text::Play,
         Text::Resume,
@@ -698,11 +670,7 @@ mod tests {
         Text::SkillNoAura,
         Text::SkillCooldown,
         Text::SkillLocked,
-        Text::ItemSword,
-        Text::ItemBow,
-        Text::ItemBodyArmor,
         Text::ItemAmulet,
-        Text::ItemPotion,
         Text::ItemNutellaGun,
         Text::PhaseBanner,
         Text::ControlsLine1,
@@ -744,7 +712,7 @@ mod tests {
         i18n.set_language(Language::English);
         assert_eq!(i18n.t(Text::Play), "Play");
         assert_eq!(i18n.attribute(Attribute::Speed), "Speed");
-        assert_eq!(i18n.item(ItemKind::Sword), "Sword");
+        assert_eq!(i18n.item(ItemKind::NutellaGun), "Nutella Gun");
         assert_eq!(i18n.skill(SkillId::Mogging), "Mogging");
         assert_eq!(i18n.equip_slot(EquipSlot::Hands), "Hands");
     }

@@ -14,7 +14,7 @@ use crate::entities::{AttributeSet, Equipment};
 impl ItemData {
     pub const ENZOTELLA_BIG: Self = Self {
         kind: ItemKind::EnzotellaBig,
-        category: ItemCategory::Potion,
+        category: ItemCategory::Consumable,
         equipment: Equipment::NONE,
         requirements: ItemRequirements::new(&[EntityType::Playable], AttributeSet::ZERO),
         consumable_effect: ItemConsumableEffect::HealFractionOfMaxHealth(1.0),
@@ -24,7 +24,7 @@ impl ItemData {
 
     pub const ENZOTELLA_MEDIUM: Self = Self {
         kind: ItemKind::EnzotellaMedium,
-        category: ItemCategory::Potion,
+        category: ItemCategory::Consumable,
         equipment: Equipment::NONE,
         requirements: ItemRequirements::new(&[EntityType::Playable], AttributeSet::ZERO),
         consumable_effect: ItemConsumableEffect::HealFractionOfMaxHealth(0.5),
@@ -34,7 +34,7 @@ impl ItemData {
 
     pub const ENZOTELLA_SMALL: Self = Self {
         kind: ItemKind::EnzotellaSmall,
-        category: ItemCategory::Potion,
+        category: ItemCategory::Consumable,
         equipment: Equipment::NONE,
         requirements: ItemRequirements::new(&[EntityType::Playable], AttributeSet::ZERO),
         consumable_effect: ItemConsumableEffect::HealFractionOfMaxHealth(0.25),
