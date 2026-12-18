@@ -261,13 +261,12 @@ function drawEquippedAt(c, ox, frame, kind, fg, accent = null) {
     c.rect(ox + 6, capeTop + 2, 20, capeBottom - (capeTop + 2), fg);
     c.rect(ox + 5, capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
     c.rect(ox + 25, capeTop + 4, 2, capeBottom - (capeTop + 5), fg);
-    // inner shading / fold
-    c.rect(ox + 9, capeTop + 3, 14, Math.max(4, capeBottom - (capeTop + 5)), accent || '#cfcfcf');
+    // inner fold (same color family)
     c.rect(ox + 11, capeTop + 3, 10, Math.max(4, capeBottom - (capeTop + 6)), fg);
     // bottom hem
     c.rect(ox + 5, capeBottom - 2, 3, 2, fg);
     c.rect(ox + 24, capeBottom - 2, 3, 2, fg);
-    c.rect(ox + 7, capeBottom - 1, 18, 1, accent || '#bdbdbd');
+    c.rect(ox + 7, capeBottom - 1, 18, 1, fg);
   } else if (kind === 'shirt' || kind === 'plate') {
     c.rect(ox + 10, bodyY, 12, p.crouch ? 7 : 10, fg);
     c.rect(ox + 7, bodyY + 1, 3, p.crouch ? 4 : 7, fg);
@@ -386,18 +385,14 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
         const capeTop = headY + 2;
         const capeBottom = bodyY + 8;
         const capeBack = headX - 9;
-        const border = '#555555';
         // Smooth cape trailing down toward the ground while crawling.
         for (let y = capeTop; y <= capeBottom; y++) {
           const t = (y - capeTop) / Math.max(1, capeBottom - capeTop);
           const w = Math.round(10 + t * 4);
           const x0 = dx + capeBack - Math.round(t * 2);
-          c.rect(x0, y, w, 1, border);
+          c.rect(x0, y, w, 1, fg);
           if (y > capeTop && y < capeBottom) {
             c.rect(x0 + 1, y, Math.max(1, w - 2), 1, fg);
-            if (y > capeTop + 1 && y < capeBottom - 1) {
-              c.rect(x0 + 3, y, Math.max(1, w - 5), 1, accent || '#9a9a9a');
-            }
           }
         }
       } else {
