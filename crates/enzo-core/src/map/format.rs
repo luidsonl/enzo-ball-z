@@ -128,7 +128,7 @@ impl Legend {
                 id.to_owned()
             })),
             "item" | "pickup" => Some(LegendTarget::Item(if id.is_empty() {
-                "potion".to_owned()
+                "enzotella_small".to_owned()
             } else {
                 id.to_owned()
             })),

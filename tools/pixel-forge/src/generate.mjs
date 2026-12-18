@@ -98,7 +98,7 @@ export function generateItem({ id, kind = 'passive' }) {
   const modDir = join(ROOT, 'crates/enzo-core/src/entities/item', id);
   const assetDir = join(ROOT, 'assets/items', id);
   const pascal = toPascal(id);
-  const category = kind === 'hands' ? 'ItemCategory::Hands' : kind === 'potion' ? 'ItemCategory::Potion' : 'ItemCategory::Accessory';
+  const category = kind === 'hands' ? 'ItemCategory::Hands' : 'ItemCategory::Hands';
   const rust = `//! ${pascal} item module.\n\nuse crate::entities::base::attributes::AttributeSet;\nuse crate::entities::base::equipment::{Equipment, EquipmentTags};\nuse crate::entities::item::{ItemCategory, ItemData, ItemKind, ItemRequirements};\nuse crate::skills::EntityType;\n\n// TODO: add ItemKind::${pascal} and ItemData::${id.toUpperCase()} wiring as needed.\npub const DATA: ItemData = ItemData {\n    kind: ItemKind::Sword, // TODO\n    category: ${category},\n    equipment: Equipment::NONE,\n    requirements: ItemRequirements::new(&[EntityType::Playable], AttributeSet::ZERO),\n    heal: 0.0,\n};\n\npub const VISUAL: &str = "assets/items/${id}/icon.png";\n`;
   const created = [];
   if (writeIfMissing(join(modDir, 'mod.rs'), rust)) created.push(`rust: ${modDir}/mod.rs`);

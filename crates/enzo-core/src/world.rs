@@ -1605,7 +1605,7 @@ mod tests {
     fn touch_item_is_auto_consumed_on_overlap() {
         let mut world = World::new_sandbox(crate::levels::SANDBOX_LEVEL).unwrap();
         let player_pos = world.store().player(0).unwrap().body.pos;
-        // Give enough aura to satisfy potion requirements.
+        // Give enough aura to satisfy item requirements.
         if let Some(entity) = world.store_mut().player_mut(0) {
             entity.attributes.aura = 2;
             entity.stats = crate::entities::Stats::player(entity.attributes);
@@ -1616,17 +1616,20 @@ mod tests {
             }
         }
         let health_before = world.store().player(0).unwrap().health.current;
-        let potion_id = world
+        let item_id = world
             .sandbox_spawn_item(ItemKind::EnzotellaSmall, player_pos)
-            .expect("potion");
+            .expect("consumable item");
 
         world.step(crate::input::TickInput::default());
 
-        assert!(world.store().get(potion_id).is_none(), "potion consumed");
+        assert!(
+            world.store().get(item_id).is_none(),
+            "consumable item should be consumed"
+        );
         let health_after = world.store().player(0).unwrap().health.current;
         assert!(
             health_after > health_before,
-            "potion should heal on touch pickup"
+            "consumable item should heal on touch pickup"
         );
     }
 
@@ -1793,13 +1796,12 @@ mod tests {
 
     #[test]
     fn map_legend_can_spawn_items() {
-        let src = "name: item map\n\n[legend]\n. = block:empty\n# = block:ground\nP = marker:player\nN = item:enzotella\nM = item:enzotella_medium\nS = item:enzotella_small\nH = item:potion\n\n[map]\nP.NMSH\n######\n";
+        let src = "name: item map\n\n[legend]\n. = block:empty\n# = block:ground\nP = marker:player\nN = item:enzotella\nM = item:enzotella_medium\nS = item:enzotella_small\n\n[map]\nP.NMS.\n######\n";
         let world = World::new(src).unwrap();
-        assert_eq!(world.level().item_spawns.len(), 4);
+        assert_eq!(world.level().item_spawns.len(), 3);
         assert_eq!(world.level().item_spawns[0].kind, "enzotella");
         assert_eq!(world.level().item_spawns[1].kind, "enzotella_medium");
         assert_eq!(world.level().item_spawns[2].kind, "enzotella_small");
-        assert_eq!(world.level().item_spawns[3].kind, "potion");
         let kinds: Vec<_> = world
             .store()
             .items()
@@ -1807,7 +1809,6 @@ mod tests {
             .collect();
         assert!(kinds.contains(&ItemKind::EnzotellaBig));
         assert!(kinds.contains(&ItemKind::EnzotellaMedium));
-        assert!(kinds.contains(&ItemKind::EnzotellaSmall));
         assert!(kinds.contains(&ItemKind::EnzotellaSmall));
     }
 
