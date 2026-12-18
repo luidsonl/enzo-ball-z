@@ -108,7 +108,7 @@ impl EntitySpec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::skills::{EntityType, SkillId};
+    use crate::skills::EntityType;
 
     #[test]
     fn item_requirements_are_validated_on_creation() {
@@ -122,10 +122,7 @@ mod tests {
             ItemData::NUTELLA_GUN.equipment.tags
         );
         assert_eq!(armed.skill_context().entity_type, EntityType::Playable);
-        assert_eq!(
-            armed.skills.loadout.get(crate::input::ActionSlot::Slot1),
-            Some(SkillId::Jump)
-        );
+        assert!(armed.skills.loadout.is_empty());
     }
 
     #[test]

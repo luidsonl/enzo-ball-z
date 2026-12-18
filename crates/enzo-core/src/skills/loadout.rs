@@ -20,11 +20,9 @@ impl Loadout {
         slots: [None; ActionSlot::COUNT],
     };
 
-    /// Initial loadout: only Jump is pre-set.
+    /// Initial loadout: no skills pre-set.
     pub const fn player_default() -> Self {
-        let mut slots = [None; ActionSlot::COUNT];
-        slots[ActionSlot::Slot1.index()] = Some(SkillId::Jump);
-        Self { slots }
+        Self::EMPTY
     }
 
     pub const fn get(self, slot: ActionSlot) -> Option<SkillId> {
@@ -182,10 +180,9 @@ mod tests {
     }
 
     #[test]
-    fn default_loadout_has_only_jump() {
+    fn default_loadout_is_empty() {
         let loadout = Loadout::player_default();
-        assert_eq!(loadout.get(ActionSlot::Slot1), Some(SkillId::Jump));
-        assert_eq!(loadout.iter().count(), 1);
+        assert_eq!(loadout.iter().count(), 0);
     }
 
     #[test]

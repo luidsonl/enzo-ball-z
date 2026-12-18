@@ -49,8 +49,6 @@ impl EntitySpec {
 mod tests {
     use super::*;
     use crate::entities::{Attributes, EntityStore, Stats};
-    use crate::input::ActionSlot;
-    use crate::skills::SkillId;
 
     #[test]
     fn valentina_is_a_playable_entity() {
@@ -66,11 +64,6 @@ mod tests {
         );
         assert_eq!(entity.stats, Stats::player(Attributes::default()));
         assert!(entity.locomotion.has_walk());
-        assert!(entity.skills.has(SkillId::Jump));
-        assert_eq!(
-            entity.skills.loadout.get(ActionSlot::Slot1),
-            Some(SkillId::Jump)
-        );
-        assert_eq!(entity.skills.loadout.iter().count(), 1);
+        assert!(entity.skills.loadout.is_empty());
     }
 }

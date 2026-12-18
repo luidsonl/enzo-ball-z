@@ -36,6 +36,7 @@ const VISUAL_HINTS = {
   enzotella_small: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
   headphone: { bg: '#243044', fg: '#8fd3ff', accent: '#d7f2ff', world: 'headphone', equipped: 'headphone', layer: 'head' },
   flying_cape: { bg: '#7a2f3a', fg: '#d85a5a', accent: '#ffd36a', world: 'cape', equipped: 'cape', layer: 'body' },
+  smart_watch: { bg: '#2b3a4a', fg: '#d8e4f0', accent: '#7cf6ff', world: 'watch', equipped: 'watch', layer: 'accessory', icon: 'custom', iconWorld: 'watch_icon' },
 };
 
 function loadContract() {
@@ -195,7 +196,9 @@ function drawChocolatePot(c, x, y, w, h) {
 
 function icon(bg, fg, accent = null, worldKind = null) {
   const c = new Canvas(32, 32);
-  c.rect(0, 0, 32, 32, P.outline); c.rect(1, 1, 30, 30, bg); c.rect(2, 2, 28, 2, '#ffffff33');
+  if (worldKind !== 'watch_icon') {
+    c.rect(0, 0, 32, 32, P.outline); c.rect(1, 1, 30, 30, bg); c.rect(2, 2, 28, 2, '#ffffff33');
+  }
   if (worldKind === 'enzotella_pot') {
     drawChocolatePot(c, 0, 0, 32, 32);
   } else if (worldKind === 'headphone') {
@@ -214,10 +217,30 @@ function icon(bg, fg, accent = null, worldKind = null) {
     // Small connector
     c.rect(12, 20, 2, 2, fg);
     c.rect(18, 20, 2, 2, fg);
+  } else if (worldKind === 'watch_icon') {
+    // Watch icon: strap + rounded case + face + big black center dot
+    c.rect(0, 0, 32, 32, 'transparent');
+    // straps
+    c.rect(13, 2, 6, 6, fg);
+    c.rect(13, 24, 6, 6, fg);
+    c.rect(14, 3, 4, 4, '#ffffff22');
+    c.rect(14, 25, 4, 4, '#ffffff22');
+    // case
+    c.rect(9, 8, 14, 16, P.outline);
+    c.rect(10, 9, 12, 14, fg);
+    c.rect(10, 9, 12, 1, '#ffffff44');
+    // face
+    c.rect(12, 11, 8, 10, '#2f4a63');
+    c.rect(13, 12, 6, 8, '#4a6f91');
+    // big black dot center
+    c.rect(14, 14, 4, 4, '#000000');
+    // crown
+    c.rect(23, 14, 2, 4, fg);
+    c.rect(24, 14, 1, 4, P.outline);
   } else {
     c.rect(10, 8, 12, 16, fg); c.rect(12, 10, 8, 12, bg); c.rect(15, 6, 2, 20, '#ffffff55');
   }
-  if (accent && worldKind !== 'headphone') draw67Mark(c, 11, 22, fg, accent);
+  if (accent && worldKind !== 'headphone' && worldKind !== 'watch_icon') draw67Mark(c, 11, 22, fg, accent);
   return c;
 }
 
@@ -266,6 +289,11 @@ function worldSprite(kind, fg, accent = null) {
     c.rect(6, 5, 8, 10, fg); c.rect(4, 6, 2, 5, fg); c.rect(14, 6, 2, 5, fg); c.rect(8, 8, 4, 4, accent || '#ffffff33');
   } else if (kind === 'shoes') {
     c.rect(4, 12, 6, 4, fg); c.rect(10, 12, 6, 4, fg); c.rect(5, 11, 4, 1, fg); c.rect(11, 11, 4, 1, fg);
+  } else if (kind === 'watch') {
+    // watch band (line) + thicker center (watch face)
+    c.rect(4, 10, 12, 1, fg);
+    c.rect(8, 8, 4, 5, fg);
+    c.rect(9, 9, 2, 3, accent || '#7cf6ff');
   } else { c.rect(6, 6, 8, 8, fg); }
   if (accent && (kind === 'cap' || kind === 'shirt')) draw67Mark(c, 5, 1, fg, accent);
   return c;
@@ -350,6 +378,11 @@ function drawEquippedAt(c, ox, frame, kind, fg, accent = null) {
       };
       drawSneaker(lx, ly + lLift);
       drawSneaker(rx, ry + rLift);
+    }
+  } else if (kind === 'watch') {
+    if (frame !== 'dying_0' && frame !== 'dead_0' && !frame.startsWith('walk_') && !frame.startsWith('crawl_') && !frame.startsWith('crouch_')) {
+      const wy = 14 + (p.y || 0) + 5;
+      c.rect(ox + 22, wy, 2, 1, fg);
     }
   } else if (kind === 'gem') {
     c.rect(ox + 15, bodyY + 9, 2, 2, fg);
@@ -533,6 +566,12 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
         c.rect(dx + 9, 12, 6, 3, fg); c.rect(dx + 17, 12, 6, 3, fg);
         if (accent) { c.rect(dx + 10, 13, 4, 1, accent); c.rect(dx + 18, 13, 4, 1, accent); }
       }
+    } else if (kind === 'watch') {
+      if (frameName !== 'dying_0' && frameName !== 'dead_0' && !frameName.startsWith('crawl_') && !frameName.startsWith('crouch_')) {
+        if (!crawl) {
+          c.rect(dx + 23, bodyY + 4, 2, 1, fg);
+        }
+      }
     }
 
     if (fw === LOW_FRAME_W * 2 && fh === ch * 2) return low.scale2x();
@@ -663,6 +702,43 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
       c.rect(dx + 9, dy + fy, 6, 3, fg); c.rect(dx + 17, dy + fy, 6, 3, fg);
       if (accent) { c.rect(dx + 10, dy + fy + 1, 4, 1, accent); c.rect(dx + 18, dy + fy + 1, 4, 1, accent); }
     }
+  } else if (kind === 'watch') {
+    if (stateName !== 'dying' && stateName !== 'dead' && !stateName.startsWith('walk') && !stateName.startsWith('crawl') && !stateName.startsWith('crouch')) {
+      const pose = typeof poseFromFrame === 'function' ? poseFromFrame(frameName) : null;
+      const p = pose || {};
+      const armR = p.armR || 0;
+      const armL = p.armL || 0;
+      const upR = !!p.armUpR;
+      const upL = !!p.armUpL;
+      const outR = !!p.armOutR;
+      const outL = !!p.armOutL;
+      // Draw watch on front arm (right side in side view)
+      let wx = dx + 22 + lean;
+      let wy = dy + bodyY + 5 + Math.max(-2, Math.min(2, armR));
+      let horizontal = true; // perpendicular to vertical arm
+      if (upR) { wx = dx + 22 + lean; wy = dy + bodyY - 2; horizontal = true; }
+      else if (outR) { wx = dx + 24 + lean; wy = dy + bodyY + 2; horizontal = false; }
+      else if (stateName.startsWith('attack_') || stateName === 'kick' || stateName === 'cast' || stateName.startsWith('swim_attack') || stateName === 'swim_kick' || stateName === 'swim_cast') {
+        wx = dx + armX + 3;
+        wy = dy + bodyY + 2;
+        horizontal = true;
+      } else if (crawl) {
+        wx = dx + 28 + (armR * 1); wy = dy + bodyY + 2; horizontal = true;
+      } else if (crouch) {
+        wx = dx + 22 + lean; wy = dy + bodyY + 4 + Math.max(-1, Math.min(1, armR)); horizontal = true;
+      } else if (swim) {
+        // pick the arm that is up/forward
+        if (upR) { wx = dx + 22 + lean; wy = dy + bodyY - 1; horizontal = true; }
+        else { wx = dx + 22 + lean; wy = dy + bodyY + 5 + Math.max(-2, Math.min(2, armR)); horizontal = true; }
+      }
+      if (horizontal) {
+        // perpendicular to vertical arm: horizontal line across arm (2px, 1 smaller each side)
+        c.rect(wx, wy, 2, 1, fg);
+      } else {
+        // perpendicular to horizontal arm: vertical line across arm
+        c.rect(wx, wy, 1, 2, fg);
+      }
+    }
   } else if (kind === 'gem') {
     c.rect(dx + 15, dy + bodyY + 9, 2, 2, fg);
   }
@@ -770,9 +846,12 @@ export function buildItemAssets(opts = {}) {
     }
 
     // One icon file used as both icon and world pickup.
-    // For overlay items: colorful standing/idle first frame from humanoid overlay.
+    // For overlay items: colorful standing/idle first frame from humanoid overlay,
+    // unless a custom icon is requested.
     let iconCanvas;
-    if (hasOverlay) {
+    if (hint.icon === 'custom') {
+      iconCanvas = icon(hint.bg, hint.fg, hint.accent || null, hint.iconWorld || hint.world);
+    } else if (hasOverlay) {
       const colorfulOverlay = existsSync(join(ROOT, 'assets/entities/enzo/rig.json'))
         ? humanoidRigOverlaySheet(hint.equipped || hint.world, hint.fg, hint.accent || null)
         : humanoidOverlaySheet(hint.equipped || hint.world, hint.fg, hint.accent || null);

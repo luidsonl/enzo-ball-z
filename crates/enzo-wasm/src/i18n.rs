@@ -508,6 +508,10 @@ impl I18n {
                 Language::PtBr => "Capa Voadora",
                 Language::English => "Flying Cape",
             },
+            ItemKind::SmartWatch => match self.language() {
+                Language::PtBr => "Relógio Inteligente",
+                Language::English => "Smart Watch",
+            },
             ItemKind::EnzotellaBig => match self.language() {
                 Language::PtBr => "Enzotella Grande",
                 Language::English => "Big Enzotella",

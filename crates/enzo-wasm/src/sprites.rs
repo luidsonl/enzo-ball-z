@@ -389,6 +389,7 @@ impl Sprites {
                     ItemKind::Headphone => {
                         crate::rig::detail_tint(profile.outfit_top_detail1, tint)
                     }
+                    ItemKind::SmartWatch => crate::rig::detail_tint(profile.shoes, tint),
                     _ => tint,
                 };
                 crate::rig::draw_sheet_tex_rot(&tex, src, dest, flip_x, draw_tint, rotation);

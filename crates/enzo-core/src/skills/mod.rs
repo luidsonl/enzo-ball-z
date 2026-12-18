@@ -921,10 +921,9 @@ mod tests {
     }
 
     #[test]
-    fn player_default_loadout_has_only_jump() {
+    fn player_default_loadout_is_empty() {
         let skills = Skills::player_default();
-        assert_eq!(skills.loadout.get(ActionSlot::Slot1), Some(SkillId::Jump));
-        assert_eq!(skills.loadout.iter().count(), 1);
+        assert_eq!(skills.loadout.iter().count(), 0);
     }
 
     #[test]

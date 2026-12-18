@@ -16,6 +16,7 @@ pub mod enzotella;
 pub mod flying_cape;
 pub mod headphone;
 pub mod nutella_gun;
+pub mod smart_watch;
 pub mod sneakers_67;
 
 use crate::math::Vec2;
@@ -86,10 +87,11 @@ pub enum ItemKind {
     EnzotellaSmall,
     Headphone,
     FlyingCape,
+    SmartWatch,
 }
 
 impl ItemKind {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::NutellaGun,
         Self::Sneakers67,
         Self::EnzotellaBig,
@@ -97,6 +99,7 @@ impl ItemKind {
         Self::EnzotellaSmall,
         Self::Headphone,
         Self::FlyingCape,
+        Self::SmartWatch,
     ];
 
     pub const fn code(self) -> u8 {
@@ -116,6 +119,7 @@ impl ItemKind {
             Self::EnzotellaSmall => "Small Enzotella",
             Self::Headphone => "Headphone",
             Self::FlyingCape => "Flying Cape",
+            Self::SmartWatch => "Smart Watch",
         }
     }
 
@@ -128,6 +132,7 @@ impl ItemKind {
             Self::EnzotellaSmall => "enzotella_small",
             Self::Headphone => "headphone",
             Self::FlyingCape => "flying_cape",
+            Self::SmartWatch => "smart_watch",
         }
     }
 
@@ -147,6 +152,7 @@ impl ItemKind {
             }
             Self::Headphone => headphone::visual::ICON,
             Self::FlyingCape => flying_cape::visual::ICON,
+            Self::SmartWatch => smart_watch::visual::ICON,
         }
     }
 
@@ -164,6 +170,7 @@ impl ItemKind {
             Self::EnzotellaSmall => ItemData::ENZOTELLA_SMALL,
             Self::Headphone => ItemData::HEADPHONE,
             Self::FlyingCape => ItemData::FLYING_CAPE,
+            Self::SmartWatch => ItemData::SMART_WATCH,
         }
     }
 
