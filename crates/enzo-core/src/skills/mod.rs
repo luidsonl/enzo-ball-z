@@ -688,6 +688,7 @@ impl Skills {
         dt: f32,
         locomotion: &mut crate::mechanics::Locomotion,
         context: SkillContext,
+        aura: &mut f32,
     ) {
         let in_water = level.rect_overlaps_fluid(body.rect());
         let on_ladder = level.rect_overlaps_climbable(body.rect());
@@ -717,9 +718,17 @@ impl Skills {
             && SkillId::Dash.availability(context).is_ok()
             && (SkillId::Dash.def().can_use_underwater || !in_water)
             && self.cooldown(SkillId::Dash) <= 0.0
+            && *aura >= SkillId::Dash.effective_aura_cost(context)
             && self.dash.try_start(body, locomotion.walk.intent_x)
         {
+            *aura -= SkillId::Dash.effective_aura_cost(context);
             self.set_cooldown(SkillId::Dash, dash::DASH_COOLDOWN);
+        } else if self.dash.pending
+            && (*aura < SkillId::Dash.effective_aura_cost(context)
+                || self.cooldown(SkillId::Dash) > 0.0
+                || self.dash.active > 0.0)
+        {
+            self.dash.pending = false;
         }
         // Jump is always available via MoveUp intent.
         if locomotion.climbing {

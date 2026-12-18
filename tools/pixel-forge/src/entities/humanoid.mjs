@@ -271,10 +271,11 @@ function handShape(c, x, y, color, shade) {
 
 // Two-tone shoe: upper + dark sole. `toe` extends the toe cap forward.
 function shoeShape(c, x, y, w, color, sole, toe = 1) {
-  c.rect(x, y, w, 1, color);
-  c.rect(x, y + 1, w, 1, sole);
-  if (toe > 0) c.set(x + w, y, color);
-  if (toe > 0) c.set(x + w, y + 1, sole);
+  const ww = Math.max(3, w - 1);
+  c.rect(x, y, ww, 1, color);
+  c.rect(x, y + 1, ww, 1, sole);
+  if (toe > 0) c.set(x + ww, y, color);
+  if (toe > 0) c.set(x + ww, y + 1, sole);
 }
 
 // Tapered torso/spine block (wider shoulders, narrower waist).

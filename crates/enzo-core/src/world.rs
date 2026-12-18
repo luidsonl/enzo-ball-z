@@ -388,6 +388,7 @@ impl World {
             }
 
             let skill_ctx = entity.skill_context();
+            let mut aura = entity.aura();
             entity.skills.step_physics(
                 &mut entity.body,
                 &entity.stats,
@@ -396,7 +397,11 @@ impl World {
                 DT,
                 &mut locomotion,
                 skill_ctx,
+                &mut aura,
             );
+            if let Some(player) = entity.player_mut() {
+                player.aura = aura;
+            };
             entity.locomotion = locomotion;
 
             if entity.skills.fly.active {

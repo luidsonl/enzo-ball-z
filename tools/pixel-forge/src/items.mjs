@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Canvas, encodePng } from './png.mjs';
@@ -63,6 +64,55 @@ function draw67Mark(c, x, y, fg, accent, s = 1) {
   c.rect(x7, y + 3 * s, 3 * s, s, accent || fg);
 }
 
+
+function readPngRgba(filePath) {
+  const b = readFileSync(filePath);
+  if (b.length < 24 || b[0] !== 137 || b[1] !== 80) throw new Error('invalid PNG');
+  let pos = 8;
+  let width = 0, height = 0, bitDepth = 0, colorType = 0, interlace = 0;
+  const chunks = [];
+  while (pos + 8 <= b.length) {
+    const len = b.readUInt32BE(pos); pos += 4;
+    const type = b.toString('ascii', pos, pos + 4); pos += 4;
+    const data = b.subarray(pos, pos + len); pos += len;
+    pos += 4;
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0); height = data.readUInt32BE(4);
+      bitDepth = data[8]; colorType = data[9]; interlace = data[12];
+    } else if (type === 'IDAT') chunks.push(data);
+    else if (type === 'IEND') break;
+  }
+  if (interlace !== 0 || bitDepth !== 8 || (colorType !== 6 && colorType !== 2)) throw new Error('unsupported PNG');
+  const channels = colorType === 6 ? 4 : 3;
+  const raw = inflateSync(Buffer.concat(chunks));
+  const stride = width * channels;
+  const out = Buffer.alloc(width * height * 4);
+  const paeth = (a,b2,c)=>{const p=a+b2-c,pa=Math.abs(p-a),pb=Math.abs(p-b2),pc=Math.abs(p-c); return pa<=pb&&pa<=pc?a:(pb<=pc?b2:c);};
+  const row = Buffer.alloc(stride);
+  const prev = Buffer.alloc(stride);
+  let i = 0;
+  for (let y=0;y<height;y++){
+    const filter = raw[i++];
+    for (let x=0;x<stride;x++){
+      const val = raw[i++] || 0;
+      const a = x>=channels ? row[x-channels] : 0;
+      const b2 = prev[x];
+      const c = x>=channels ? prev[x-channels] : 0;
+      let recon = val;
+      if (filter===1) recon = (val + a) & 255;
+      else if (filter===2) recon = (val + b2) & 255;
+      else if (filter===3) recon = (val + Math.floor((a+b2)/2)) & 255;
+      else if (filter===4) recon = (val + paeth(a,b2,c)) & 255;
+      row[x]=recon;
+    }
+    for (let x=0;x<width;x++){
+      const si = x*channels; const di = (y*width + x)*4;
+      out[di]=row[si]; out[di+1]=row[si+1]; out[di+2]=row[si+2]; out[di+3]=channels===4?row[si+3]:255;
+    }
+    prev.set(row);
+  }
+  return { width, height, data: out };
+}
 function pose(frame) {
   if (frame.startsWith('walk_')) return { y: 0, step: frame==='walk_1'||frame==='walk_3'?1:frame==='walk_2'?-1:0, crouch:false };
   if (frame.startsWith('run_')) return { y: 0, step: frame==='run_1'||frame==='run_3'?2:frame==='run_2'?-2:0, crouch:false };
@@ -215,9 +265,9 @@ function worldSprite(kind, fg, accent = null) {
   } else if (kind === 'shirt') {
     c.rect(6, 5, 8, 10, fg); c.rect(4, 6, 2, 5, fg); c.rect(14, 6, 2, 5, fg); c.rect(8, 8, 4, 4, accent || '#ffffff33');
   } else if (kind === 'shoes') {
-    c.rect(4, 12, 6, 4, fg); c.rect(10, 12, 6, 4, fg); c.rect(5, 13, 4, 2, accent || '#ffffff55'); c.rect(11, 13, 4, 2, accent || '#ffffff55');
+    c.rect(4, 12, 6, 4, fg); c.rect(10, 12, 6, 4, fg); c.rect(5, 11, 4, 1, fg); c.rect(11, 11, 4, 1, fg);
   } else { c.rect(6, 6, 8, 8, fg); }
-  if (accent && (kind === 'cap' || kind === 'shirt' || kind === 'shoes')) draw67Mark(c, 5, 1, fg, accent);
+  if (accent && (kind === 'cap' || kind === 'shirt')) draw67Mark(c, 5, 1, fg, accent);
   return c;
 }
 
@@ -274,8 +324,32 @@ function drawEquippedAt(c, ox, frame, kind, fg, accent = null) {
     if (accent) c.rect(ox + 13, bodyY + 2, 6, 3, accent);
   } else if (kind === 'shoes') {
     if (frame !== 'dying_0' && frame !== 'dead_0') {
-      c.rect(ox + 9, fy, 6, 3, fg); c.rect(ox + 17, fy, 6, 3, fg);
-      if (accent) { c.rect(ox + 10, fy + 1, 4, 1, accent); c.rect(ox + 18, fy + 1, 4, 1, accent); }
+      const step = p.step || 0;
+      const crouch = !!p.crouch;
+      const fly = frame.startsWith('fly_');
+      const rise = frame === 'jump_rise_0';
+      const fall = frame === 'jump_fall_0' || frame === 'dash_0';
+      const swim = frame.startsWith('swim_');
+      const baseY = crouch ? 30 : 29;
+      // Follow the same step convention as the base humanoid feet (left/front and right/back alternate).
+      const lx = ox + 9 + step;
+      const rx = ox + 17 - step;
+      const ly = baseY + (rise ? 1 : 0) + (fall ? 0 : 0) + (swim ? 1 : 0);
+      const ry = baseY + (rise ? 0 : 0) + (fall ? 1 : 0) + (swim ? 0 : 0);
+      const lLift = fly ? -2 : (rise ? -1 : 0);
+      const rLift = fly ? 0 : (fall ? -1 : 0);
+      const drawSneaker = (x, y) => {
+        // sneaker body over the foot
+        c.rect(x, y, 6, 2, fg);
+        c.rect(x - 1, y + 1, 1, 1, fg); // heel/toe hint
+        c.rect(x + 6, y + 1, 1, 1, fg);
+        // upper/ankle
+        c.rect(x + 1, y - 1, 4, 1, fg);
+        // sole line
+        c.rect(x, y + 2, 6, 1, fg);
+      };
+      drawSneaker(lx, ly + lLift);
+      drawSneaker(rx, ry + rLift);
     }
   } else if (kind === 'gem') {
     c.rect(ox + 15, bodyY + 9, 2, 2, fg);
@@ -328,6 +402,51 @@ function humanoidRigOverlaySheet(kind, fg, accent = null) {
   const w = atlas.width || 432;
   const h = atlas.height || 2048;
   const c = new Canvas(w, h);
+
+  // Shoes: derive exact per-frame overlay from the base shoes layer (2 colors: equipment + black line below).
+  if (kind === 'shoes') {
+    const shoesPath = join(ROOT, 'assets/entities/enzo/layers/shoes.png');
+    if (existsSync(shoesPath)) {
+      const src = readPngRgba(shoesPath);
+      const W = Math.min(w, src.width);
+      const H = Math.min(h, src.height);
+      const frameRects = [];
+      for (const stateName of order) {
+        const st = states[stateName];
+        if (!st) continue;
+        for (const fr of (st.frames || [])) frameRects.push({ x: fr.x || 0, y: fr.y || 0, w: fr.w || 64, h: fr.h || 64 });
+      }
+      const frameOf = (px, py) => {
+        for (let i = 0; i < frameRects.length; i++) {
+          const r = frameRects[i];
+          if (px >= r.x && px < r.x + r.w && py >= r.y && py < r.y + r.h) return r;
+        }
+        return null;
+      };
+      const sameFrame = (a, b) => a && b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const a = src.data[(y * src.width + x) * 4 + 3];
+          if (a > 0) c.set(x, y, [255, 255, 255, 255]);
+        }
+      }
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const a = src.data[(y * src.width + x) * 4 + 3];
+          if (a > 0) {
+            const below = y + 1;
+            if (below < H && src.data[(below * src.width + x) * 4 + 3] === 0) {
+              const fr = frameOf(x, y);
+              const frb = frameOf(x, below);
+              if (!fr || sameFrame(fr, frb)) c.set(x, below, [0, 0, 0, 255]);
+            }
+          }
+        }
+      }
+      return c;
+    }
+  }
+
   for (const stateName of order) {
     const st = states[stateName];
     if (!st) continue;

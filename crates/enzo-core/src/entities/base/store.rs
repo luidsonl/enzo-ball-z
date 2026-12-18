@@ -191,8 +191,7 @@ impl EntityStore {
 mod tests {
     use super::*;
     use crate::entities::{
-        Attributes, EquipSlot, EquipmentTags, ItemData, ENZO_SIZE, MOGGING_SPEED,
-        SLIME_SIZE,
+        Attributes, EquipSlot, EquipmentTags, ItemData, ENZO_SIZE, MOGGING_SPEED, SLIME_SIZE,
     };
     use crate::math::Rect;
     use crate::math::Vec2;
