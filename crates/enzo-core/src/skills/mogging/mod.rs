@@ -191,8 +191,13 @@ pub fn update_projectiles(
         let lifetime = data.lifetime;
         let team = entity.team;
         let pos = entity.body.pos;
-        let vel = entity.body.vel;
+        let mut vel = entity.body.vel;
         let size = entity.body.size;
+
+        if skill == SkillId::NutellaShot {
+            // Gentle fall so the shot arcs slightly before hitting the ground.
+            vel.y = (vel.y + 220.0 * dt).min(crate::physics::MAX_FALL_SPEED);
+        }
 
         let new_pos = pos + vel * dt;
         let rect = Rect::new(new_pos.x, new_pos.y, size.x, size.y);
@@ -207,6 +212,7 @@ pub fn update_projectiles(
 
         if let Some(entity) = store.get_mut(id) {
             entity.body.pos = new_pos;
+            entity.body.vel = vel;
             if let Some(data) = entity.projectile_mut() {
                 data.lifetime = lifetime - dt;
             }

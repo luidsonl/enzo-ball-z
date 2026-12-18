@@ -37,7 +37,11 @@ pub fn horizontal_step(body: &mut Body, target_speed: f32, on_ground: bool, dt: 
 }
 
 pub fn apply_gravity(body: &mut Body, dt: f32) {
-    body.vel.y = (body.vel.y + GRAVITY * dt).min(MAX_FALL_SPEED);
+    apply_gravity_to_vel(&mut body.vel, dt);
+}
+
+pub fn apply_gravity_to_vel(vel: &mut crate::math::Vec2, dt: f32) {
+    vel.y = (vel.y + GRAVITY * dt).min(MAX_FALL_SPEED);
 }
 
 /// Integra a velocidade e resolve colisões com o mapa.

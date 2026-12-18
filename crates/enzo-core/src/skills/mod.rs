@@ -157,9 +157,7 @@ pub fn damage_preview(
             vec![damage.max(0.0)]
         }
         SkillId::NutellaShot => {
-            let damage = (nutella_shot::DAMAGE * scale + ego * 0.5 * (1.0 + 0.25 * steps))
-                .round()
-                .max(1.0);
+            let damage = (nutella_shot::DAMAGE + (ego / 2.0).floor()).max(1.0);
             vec![damage]
         }
         SkillId::Shout => {
@@ -306,48 +304,30 @@ pub fn calc_info(
         }
         SkillId::NutellaShot => {
             let base_damage = nutella_shot::DAMAGE;
-            let scaled_base = base_damage * scale;
-            let scaling_bonus = scaled_base - base_damage;
-            let ego_bonus = ego * 0.5 * (1.0 + 0.25 * steps_f);
-            let total = (scaled_base + ego_bonus).round().max(1.0);
-            let speed = nutella_shot::SPEED * scale;
-            let lifetime = nutella_shot::LIFETIME * scale;
-            let approx_range = speed * lifetime;
-            let base_range = nutella_shot::SPEED * nutella_shot::LIFETIME;
-            let range_bonus = approx_range - base_range;
+            let ego_bonus = (ego / 2.0).floor();
+            let total = (base_damage + ego_bonus).max(1.0);
+            let approx_range = nutella_shot::SPEED * nutella_shot::LIFETIME;
 
             let mut damage_lines = vec![
                 "Damage".to_owned(),
                 format!("- Base: {}", fmt_num(base_damage)),
             ];
-            if !is_zero(scaling_bonus) {
-                damage_lines.push(format!(
-                    "- Skill level: eff. {effective_level} (tier {tier_text}, includes item bonuses) -> +{}",
-                    fmt_num(scaling_bonus)
-                ));
-            }
             if !is_zero(ego_bonus) {
                 damage_lines.push(format!(
-                    "- Ego: {} pts -> +{}",
+                    "- Ego: {} pts -> +{} (1 per 2 ego)",
                     fmt_num(ego),
                     fmt_num(ego_bonus)
                 ));
             }
-            damage_lines.push("- Requires: Nutella Gun (equipment)".to_owned());
+            damage_lines.push("- Requires: Enzotella Gun (equipment)".to_owned());
             damage_lines.push(format!("- Total: {}", fmt_num(total)));
 
-            let mut range_lines = vec![
+            let range_lines = vec![
                 "Range".to_owned(),
-                format!("- Base: ~{} px", fmt_num(base_range)),
+                format!("- Base: ~{} px", fmt_num(approx_range)),
+                "- Requires: Enzotella Gun (equipment)".to_owned(),
+                format!("- Total: ~{} px", fmt_num(approx_range)),
             ];
-            if !is_zero(range_bonus) {
-                range_lines.push(format!(
-                    "- Skill level: eff. {effective_level} (tier {tier_text}, includes item bonuses) -> +~{} px",
-                    fmt_num(range_bonus)
-                ));
-            }
-            range_lines.push("- Requires: Nutella Gun (equipment)".to_owned());
-            range_lines.push(format!("- Total: ~{} px", fmt_num(approx_range)));
 
             SkillCalcInfo {
                 damage: Some(damage_lines.join("\n")),

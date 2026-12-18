@@ -1192,15 +1192,17 @@ impl GameSession {
                     }
                     GameEvent::SkillProjectileSpawned { owner, skill, .. } => {
                         if let Some(pos) = entity_center(&self.current, owner) {
-                            let label = self.i18n.skill(skill);
                             self.effects.sparks(pos, PURPLE, 10);
-                            self.messages.spawn_floating(
-                                label.to_owned(),
-                                FloatingKind::Event,
-                                Some(owner),
-                                pos,
-                                0.9,
-                            );
+                            if !matches!(skill, SkillId::NutellaShot) {
+                                let label = self.i18n.skill(skill);
+                                self.messages.spawn_floating(
+                                    label.to_owned(),
+                                    FloatingKind::Event,
+                                    Some(owner),
+                                    pos,
+                                    0.9,
+                                );
+                            }
                         }
                         self.trigger_screen_shake(ScreenShakeEvent::ProjectileSpawned);
                     }

@@ -365,8 +365,8 @@ impl I18n {
             (Language::English, Text::MoveMelee) => "Punch (Soco)",
             (Language::PtBr, Text::MoveMogging) => "Mogada",
             (Language::English, Text::MoveMogging) => "Mogging",
-            (Language::PtBr, Text::SkillNutellaShot) => "Tiro de Nutela",
-            (Language::English, Text::SkillNutellaShot) => "Nutella Shot",
+            (Language::PtBr, Text::SkillNutellaShot) => "Tiro de Enzotella",
+            (Language::English, Text::SkillNutellaShot) => "Enzotella Shot",
             (Language::PtBr, Text::SkillShout) => "Grito",
             (Language::English, Text::SkillShout) => "Shout",
             (Language::PtBr, Text::SkillEmpty) => "Vazio",
@@ -391,8 +391,8 @@ impl I18n {
             (Language::English, Text::SkillAuraCost) => "Aura cost",
 
             // Itens
-            (Language::PtBr, Text::ItemNutellaGun) => "Arma de Nutela",
-            (Language::English, Text::ItemNutellaGun) => "Nutella Gun",
+            (Language::PtBr, Text::ItemNutellaGun) => "Arma de Enzotella",
+            (Language::English, Text::ItemNutellaGun) => "Enzotella Gun",
 
             // Overlays
             (Language::PtBr, Text::PhaseBanner) => "FASE 1  ·  CHEGUE À BANDEIRA",
@@ -706,7 +706,7 @@ mod tests {
         i18n.set_language(Language::English);
         assert_eq!(i18n.t(Text::Play), "Play");
         assert_eq!(i18n.attribute(Attribute::Speed), "Speed");
-        assert_eq!(i18n.item(ItemKind::NutellaGun), "Nutella Gun");
+        assert_eq!(i18n.item(ItemKind::NutellaGun), "Enzotella Gun");
         assert_eq!(i18n.skill(SkillId::Mogging), "Mogging");
         assert_eq!(i18n.equip_slot(EquipSlot::Hands), "Hands");
     }

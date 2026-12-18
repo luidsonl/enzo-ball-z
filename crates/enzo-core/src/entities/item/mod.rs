@@ -110,7 +110,7 @@ impl ItemKind {
 
     pub const fn display_name(self) -> &'static str {
         match self {
-            Self::NutellaGun => "Nutella Gun",
+            Self::NutellaGun => "Enzotella Gun",
             Self::Sneakers67 => "67 Sneakers",
             Self::EnzotellaBig => "Big Enzotella",
             Self::EnzotellaMedium => "Medium Enzotella",

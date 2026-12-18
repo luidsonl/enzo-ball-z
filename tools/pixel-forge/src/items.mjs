@@ -25,7 +25,7 @@ const VISUAL_HINTS = {
   bow: { bg: '#5a3a22', fg: P.woodLight, world: 'bow', equipped: 'bow', layer: 'hands' },
   body: { bg: '#555b66', fg: '#cfd8e6', world: 'plate', equipped: 'plate', layer: 'body' },
   amulet: { bg: '#2f5a4a', fg: '#8fffd8', world: 'gem', equipped: 'gem', layer: 'accessory' },
-  nutella_gun: { bg: P.crateDark, fg: P.woodLight, world: 'gun', equipped: 'gun', layer: 'hands' },
+  nutella_gun: { bg: '#2d3a2a', fg: '#7a5a3a', accent: '#b8a27a', world: 'enzotella_gun', equipped: 'enzotella_gun', layer: 'hands' },
   sword_67: { bg: '#2a355f', fg: '#7cf6ff', accent: '#ffd84d', world: 'blade67', equipped: 'blade67', layer: 'hands' },
   cap_67: { bg: '#2a355f', fg: '#ffd84d', accent: '#7cf6ff', world: 'cap', equipped: 'cap', layer: 'head' },
   shirt_67: { bg: '#2a355f', fg: '#7cf6ff', accent: '#ffd84d', world: 'shirt', equipped: 'shirt', layer: 'body' },
@@ -193,6 +193,34 @@ function drawChocolatePot(c, x, y, w, h) {
   }
 }
 
+function drawGunAK47(c, x, y, opts = {}) {
+  // Enzotella Gun: simplified side view pointing to +x. Anchor (x,y) is top-left of body.
+  const body = opts.wood || '#d8dce2';
+  const bodyLight = opts.woodLight || '#ffffff';
+  const bodyDark = opts.metalDark || '#8a9098';
+  const metal = opts.metal || '#555b63';
+  const choc = '#3a2416';
+  const chocLight = '#6b4528';
+  const label = '#f2d27a';
+
+  // Body (tinted by equipment color 1)
+  c.rect(x + 0, y + 2, 10, 3, body);
+  c.rect(x + 0, y + 2, 10, 1, bodyLight);
+  c.rect(x + 0, y + 4, 10, 1, bodyDark);
+  // Grip
+  c.rect(x + 6, y + 5, 2, 3, '#2a2a2a');
+  c.rect(x + 6, y + 5, 1, 2, '#555555');
+  // Enzotella canister
+  c.rect(x + 2, y + 0, 5, 2, choc);
+  c.rect(x + 2, y + 0, 5, 1, chocLight);
+  c.rect(x + 3, y + 1, 3, 1, label);
+  c.rect(x + 2, y - 1, 5, 1, metal);
+  // Barrel (short, fits 32px frame)
+  c.rect(x + 10, y + 2, 4, 2, metal);
+  c.rect(x + 10, y + 3, 4, 1, '#3f454d');
+  c.rect(x + 13, y + 2, 1, 2, chocLight);
+}
+
 function icon(bg, fg, accent = null, worldKind = null) {
   const c = new Canvas(32, 32);
   if (worldKind !== 'watch_icon') {
@@ -261,8 +289,9 @@ function worldSprite(kind, fg, accent = null) {
     c.rect(9, 4, 2, 2, fg); c.rect(8, 6, 4, 6, fg); c.rect(9, 12, 2, 3, P.gold); c.rect(9, 7, 2, 4, '#ffffff55');
   } else if (kind === 'bottle') {
     c.rect(8, 7, 4, 9, fg); c.rect(9, 4, 2, 3, '#d8f0ff'); c.rect(8, 6, 4, 2, P.outline); c.rect(9, 9, 2, 5, '#ffffff44');
-  } else if (kind === 'gun') {
-    c.rect(5, 9, 10, 4, P.crate); c.rect(13, 8, 3, 3, P.crateDark); c.rect(7, 7, 3, 2, P.wood); c.rect(8, 10, 5, 2, '#ffffff33');
+  } else if (kind === 'gun' || kind === 'enzotella_gun') {
+    // AK-47-like world sprite
+    drawGunAK47(c, 0, 6);
   } else if (kind === 'cap') {
     c.rect(4, 10, 12, 4, fg); c.rect(6, 7, 8, 4, fg); c.rect(13, 11, 4, 2, accent || '#ffffff88');
   } else if (kind === 'headphone') {
@@ -309,8 +338,14 @@ function drawEquippedAt(c, ox, frame, kind, fg, accent = null) {
     if (kind === 'blade67' && accent) c.rect(ox + armX - 1, bodyY + 2, 4, 2, accent);
   } else if (kind === 'bow') {
     c.rect(ox + armX, bodyY, 2, 14, P.wood); c.rect(ox + armX + 2, bodyY + 2, 2, 2, P.woodLight); c.rect(ox + armX + 2, bodyY + 10, 2, 2, P.woodLight);
-  } else if (kind === 'gun') {
-    c.rect(ox + armX - 1, bodyY + 2, 8, 4, P.crate); c.rect(ox + armX + 6, bodyY + 1, 3, 3, P.crateDark);
+  } else if (kind === 'gun' || kind === 'enzotella_gun') {
+    if (attack) {
+      drawGunAK47(c, ox + armX - 6, bodyY - 1);
+    } else if (p.crouch) {
+      drawGunAK47(c, ox + 12 + (p.lean || 0), bodyY - 2);
+    } else {
+      drawGunAK47(c, ox + 12 + (p.lean || 0), bodyY - 1);
+    }
   } else if (kind === 'cap') {
     c.rect(ox + 9, headY, 14, 4, fg); c.rect(ox + 7, headY + 3, 18, 3, fg);
     if (accent) c.rect(ox + 20, headY + 4, 5, 1, accent);
@@ -571,6 +606,16 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
           c.rect(dx + 23, bodyY + 4, 2, 1, fg);
         }
       }
+    } else if (kind === 'gun' || kind === 'enzotella_gun') {
+      if (frameName !== 'dying_0' && frameName !== 'dead_0') {
+        if (crawl) {
+          // Hanging above shirt/back while crawling.
+          drawGunAK47(c, dx + 16, bodyY - 2);
+        } else {
+          // Hanging above shirt while crouching.
+          drawGunAK47(c, dx + 16, bodyY - 1);
+        }
+      }
     }
 
     if (fw === LOW_FRAME_W * 2 && fh === ch * 2) return low.scale2x();
@@ -626,8 +671,23 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
     if (kind === 'blade67' && accent) c.rect(dx + armX - 1, dy + bodyY + 2, 4, 2, accent);
   } else if (kind === 'bow') {
     c.rect(dx + armX, dy + bodyY, 2, 14, P.wood); c.rect(dx + armX + 2, dy + bodyY + 2, 2, 2, P.woodLight); c.rect(dx + armX + 2, dy + bodyY + 10, 2, 2, P.woodLight);
-  } else if (kind === 'gun') {
-    c.rect(dx + armX - 1, dy + bodyY + 2, 8, 4, P.crate); c.rect(dx + armX + 6, dy + bodyY + 1, 3, 3, P.crateDark);
+  } else if (kind === 'gun' || kind === 'enzotella_gun') {
+    if (frameName !== 'dying_0' && frameName !== 'dead_0') {
+      if (attack) {
+        // Shooting uses punch frame: gun moves to the hand and covers the arm.
+        const gunX = dx + armX - 6;
+        const gunY = dy + bodyY - 1;
+        drawGunAK47(c, gunX, gunY);
+      } else if (crawl) {
+        drawGunAK47(c, dx + 24, dy + bodyY - 1);
+      } else if (crouch) {
+        // Hanging above shirt on crouched body.
+        drawGunAK47(c, dx + 12 + lean, dy + bodyY - 2);
+      } else {
+        // Hanging above shirt/chest when not shooting.
+        drawGunAK47(c, dx + 12 + lean, dy + bodyY - 1);
+      }
+    }
   } else if (kind === 'cap') {
     c.rect(dx + 9, dy + headY, 14, 4, fg); c.rect(dx + 7, dy + headY + 3, 18, 3, fg);
     if (accent) c.rect(dx + 20, dy + headY + 4, 5, 1, accent);
@@ -861,6 +921,17 @@ export function buildItemAssets(opts = {}) {
     const iconRel = visual.icon || `assets/items/${item.id}/icon.png`;
     const iconAbs = join(ROOT, iconRel);
     writePngIfChanged(iconAbs, iconCanvas, stats, encodePng);
+
+    // Generate world sprite (pickup). Nutella gun uses explicit AK47 world sprite.
+    if (item.id === 'nutella_gun') {
+      const worldRel = visual.world || `assets/items/${item.id}/world.png`;
+      const worldAbs = join(ROOT, worldRel);
+      const worldCanvas = worldSprite(hint.world, hint.fg, hint.accent || null);
+      // Never overwrite the icon sprite (icon must remain overlay-derived).
+      if (worldAbs !== iconAbs) writePngIfChanged(worldAbs, worldCanvas, stats, encodePng);
+      const worldFile = join(ROOT, `assets/items/${item.id}/world.png`);
+      if (worldFile !== iconAbs && worldFile !== worldAbs) writePngIfChanged(worldFile, worldCanvas, stats, encodePng);
+    }
 
     writeJsonIfChanged(join(dir, 'manifest.json'), {
       framework: 'pixel-forge',
