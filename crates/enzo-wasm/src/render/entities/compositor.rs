@@ -8,10 +8,10 @@ use crate::sprites::Sprites;
 
 const DRAW_ORDER: [EquipSlot; 5] = [
     EquipSlot::Feet,
-    EquipSlot::Armor,
+    EquipSlot::Body,
     EquipSlot::Accessory,
     EquipSlot::Head,
-    EquipSlot::Weapon,
+    EquipSlot::Hands,
 ];
 
 pub fn draw_equipped_layers(

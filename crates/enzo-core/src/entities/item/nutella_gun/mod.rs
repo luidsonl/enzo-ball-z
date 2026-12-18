@@ -1,4 +1,4 @@
-//! Nutella Gun: active weapon that grants the Nutella Shot skill.
+//! Nutella Gun: active hands item that grants the Nutella Shot skill.
 
 use crate::skills::EntityType;
 
@@ -11,7 +11,7 @@ use crate::entities::{AttributeSet, Equipment, EquipmentTags};
 impl ItemData {
     pub const NUTELLA_GUN: Self = Self {
         kind: ItemKind::NutellaGun,
-        category: ItemCategory::Weapon,
+        category: ItemCategory::Hands,
         equipment: Equipment {
             tags: EquipmentTags::NUTELLA_GUN,
             modifiers: AttributeSet::ZERO,

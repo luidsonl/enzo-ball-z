@@ -13,7 +13,7 @@
 //! o componente genérico e a construção da entidade-item no mundo.
 
 pub mod amulet;
-pub mod armor;
+pub mod body;
 pub mod bow;
 pub mod cap_67;
 pub mod enzotella;
@@ -51,9 +51,9 @@ pub enum ItemUsage {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ItemCategory {
-    Weapon,
+    Hands,
     Potion,
-    Armor,
+    Body,
     Accessory,
     Headgear,
     Footwear,
@@ -62,15 +62,15 @@ pub enum ItemCategory {
 impl ItemCategory {
     pub fn usage(self) -> ItemUsage {
         match self {
-            Self::Weapon | Self::Potion => ItemUsage::Active,
-            Self::Armor | Self::Accessory | Self::Headgear | Self::Footwear => ItemUsage::Passive,
+            Self::Hands | Self::Potion => ItemUsage::Active,
+            Self::Body | Self::Accessory | Self::Headgear | Self::Footwear => ItemUsage::Passive,
         }
     }
 
     pub fn slot(self) -> Option<EquipSlot> {
         match self {
-            Self::Weapon => Some(EquipSlot::Weapon),
-            Self::Armor => Some(EquipSlot::Armor),
+            Self::Hands => Some(EquipSlot::Hands),
+            Self::Body => Some(EquipSlot::Body),
             Self::Accessory => Some(EquipSlot::Accessory),
             Self::Headgear => Some(EquipSlot::Head),
             Self::Footwear => Some(EquipSlot::Feet),
@@ -89,7 +89,7 @@ impl ItemCategory {
 pub enum ItemKind {
     Sword,
     Bow,
-    Armor,
+    BodyArmor,
     Amulet,
     Potion,
     NutellaGun,
@@ -108,7 +108,7 @@ impl ItemKind {
     pub const ALL: [Self; 15] = [
         Self::Sword,
         Self::Bow,
-        Self::Armor,
+        Self::BodyArmor,
         Self::Amulet,
         Self::Potion,
         Self::NutellaGun,
@@ -135,7 +135,7 @@ impl ItemKind {
         match self {
             Self::Sword => "Sword",
             Self::Bow => "Bow",
-            Self::Armor => "Armor",
+            Self::BodyArmor => "Body",
             Self::Amulet => "Amulet",
             Self::Potion => "Potion",
             Self::NutellaGun => "Nutella Gun",
@@ -155,7 +155,7 @@ impl ItemKind {
         match self {
             Self::Sword => "sword",
             Self::Bow => "bow",
-            Self::Armor => "armor",
+            Self::BodyArmor => "body",
             Self::Amulet => "amulet",
             Self::Potion => "potion",
             Self::NutellaGun => "nutella_gun",
@@ -182,7 +182,7 @@ impl ItemKind {
         match self {
             Self::Sword => sword::visual::ICON,
             Self::Bow => bow::visual::ICON,
-            Self::Armor => armor::visual::ICON,
+            Self::BodyArmor => body::visual::ICON,
             Self::Amulet => amulet::visual::ICON,
             Self::Potion => potion::visual::ICON,
             Self::NutellaGun => nutella_gun::visual::ICON,
@@ -207,7 +207,7 @@ impl ItemKind {
         match self {
             Self::Sword => ItemData::SWORD,
             Self::Bow => ItemData::BOW,
-            Self::Armor => ItemData::ARMOR,
+            Self::BodyArmor => ItemData::BODY,
             Self::Amulet => ItemData::AMULET,
             Self::Potion => ItemData::POTION,
             Self::NutellaGun => ItemData::NUTELLA_GUN,
@@ -507,7 +507,7 @@ mod tests {
     fn sword_is_active_weapon_with_requirements() {
         let sword = ItemData::SWORD;
         assert_eq!(sword.usage(), ItemUsage::Active);
-        assert_eq!(sword.slot(), Some(EquipSlot::Weapon));
+        assert_eq!(sword.slot(), Some(EquipSlot::Hands));
         assert!(!sword.is_consumable());
         assert_eq!(
             sword.can_be_equipped_by(EntityType::Playable, AttributeSet::ZERO),
@@ -523,8 +523,8 @@ mod tests {
 
     #[test]
     fn armor_and_amulet_are_passive() {
-        assert_eq!(ItemData::ARMOR.usage(), ItemUsage::Passive);
-        assert_eq!(ItemData::ARMOR.slot(), Some(EquipSlot::Armor));
+        assert_eq!(ItemData::BODY.usage(), ItemUsage::Passive);
+        assert_eq!(ItemData::BODY.slot(), Some(EquipSlot::Body));
         assert_eq!(ItemData::AMULET.usage(), ItemUsage::Passive);
         assert_eq!(ItemData::AMULET.slot(), Some(EquipSlot::Accessory));
     }
@@ -556,9 +556,9 @@ mod tests {
 
     #[test]
     fn sixty_seven_items_are_modular_and_equip_to_expected_slots() {
-        assert_eq!(ItemKind::Sword67.data().slot(), Some(EquipSlot::Weapon));
+        assert_eq!(ItemKind::Sword67.data().slot(), Some(EquipSlot::Hands));
         assert_eq!(ItemKind::Cap67.data().slot(), Some(EquipSlot::Head));
-        assert_eq!(ItemKind::Shirt67.data().slot(), Some(EquipSlot::Armor));
+        assert_eq!(ItemKind::Shirt67.data().slot(), Some(EquipSlot::Body));
         assert_eq!(ItemKind::Sneakers67.data().slot(), Some(EquipSlot::Feet));
         assert!(ItemKind::Sword67
             .data()

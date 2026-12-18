@@ -1,4 +1,4 @@
-//! Flying Cape: passive armor that grants the Fly skill.
+//! Flying Cape: passive body item that grants the Fly skill.
 
 use crate::skills::EntityType;
 
@@ -11,7 +11,7 @@ use crate::entities::{AttributeSet, Equipment, EquipmentTags};
 impl ItemData {
     pub const FLYING_CAPE: Self = Self {
         kind: ItemKind::FlyingCape,
-        category: ItemCategory::Armor,
+        category: ItemCategory::Body,
         equipment: Equipment {
             tags: EquipmentTags::CAPE,
             modifiers: AttributeSet::ZERO,
@@ -29,7 +29,7 @@ impl ItemData {
 pub mod visual {
     pub const ID: &str = "flying_cape";
     pub const DISPLAY_NAME: &str = "Flying Cape";
-    pub const VISUAL_SLOT: &str = "armor";
+    pub const VISUAL_SLOT: &str = "body";
     pub const HIDES_HAIR: bool = false;
     pub const ICON: &str = "assets/items/flying_cape/icon.png";
     pub const WORLD_SPRITE: &str = "assets/items/flying_cape/world.png";

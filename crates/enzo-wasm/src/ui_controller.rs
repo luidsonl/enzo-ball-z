@@ -592,8 +592,8 @@ fn category_label(category: SkillCategory) -> &'static str {
 
 fn equip_slot_code(slot: EquipSlot) -> &'static str {
     match slot {
-        EquipSlot::Weapon => "weapon",
-        EquipSlot::Armor => "armor",
+        EquipSlot::Hands => "hands",
+        EquipSlot::Body => "body",
         EquipSlot::Accessory => "accessory",
         EquipSlot::Head => "head",
         EquipSlot::Feet => "feet",

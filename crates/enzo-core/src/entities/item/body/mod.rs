@@ -1,4 +1,4 @@
-//! Armor: passive item that requires Health.
+//! Body: passive item that requires Health.
 
 use crate::skills::EntityType;
 
@@ -9,9 +9,9 @@ use super::{
 use crate::entities::{AttributeId, AttributeSet, Equipment, EquipmentTags};
 
 impl ItemData {
-    pub const ARMOR: Self = Self {
-        kind: ItemKind::Armor,
-        category: ItemCategory::Armor,
+    pub const BODY: Self = Self {
+        kind: ItemKind::BodyArmor,
+        category: ItemCategory::Body,
         equipment: Equipment {
             tags: EquipmentTags::NONE,
             modifiers: AttributeSet::ZERO.with(AttributeId::HEALTH, 1),
@@ -29,6 +29,6 @@ impl ItemData {
 
 /// Visual/animation metadata co-located with the item module.
 pub mod visual {
-    pub const ICON: &str = "assets/items/armor/icon.png";
-    pub const WORLD_SPRITE: &str = "assets/items/armor/world.png";
+    pub const ICON: &str = "assets/items/body/icon.png";
+    pub const WORLD_SPRITE: &str = "assets/items/body/world.png";
 }

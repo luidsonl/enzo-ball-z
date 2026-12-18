@@ -1442,7 +1442,7 @@ mod tests {
         world.equip(0, &ItemKind::Cap67.data()).unwrap();
         assert!(world.store().player(0).unwrap().equipped[EquipSlot::Head.index()].is_some());
         world.equip(0, &ItemKind::Shirt67.data()).unwrap();
-        assert!(world.store().player(0).unwrap().equipped[EquipSlot::Armor.index()].is_some());
+        assert!(world.store().player(0).unwrap().equipped[EquipSlot::Body.index()].is_some());
     }
 
     #[test]
@@ -1470,7 +1470,7 @@ mod tests {
             Some(SkillId::NutellaShot)
         );
 
-        assert!(world.unequip_slot(0, EquipSlot::Weapon));
+        assert!(world.unequip_slot(0, EquipSlot::Hands));
         let player = world.store().player(0).unwrap();
         assert_eq!(player.skills.loadout.get(ActionSlot::Slot2), None);
     }
@@ -1724,7 +1724,7 @@ mod tests {
             world.store().get(low_id).is_some(),
             "lower-priority overlapping item should remain"
         );
-        let equipped_armor = world.store().player(0).unwrap().equipped[EquipSlot::Armor.index()];
+        let equipped_armor = world.store().player(0).unwrap().equipped[EquipSlot::Body.index()];
         assert_eq!(equipped_armor.map(|e| e.kind), Some(ItemKind::Shirt67));
     }
 

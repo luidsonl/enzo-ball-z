@@ -1,4 +1,4 @@
-//! Sword: active weapon that requires Strength.
+//! Sword: active hands item that requires Strength.
 
 use crate::skills::EntityType;
 
@@ -11,7 +11,7 @@ use crate::entities::{AttributeId, AttributeSet, Equipment, EquipmentTags};
 impl ItemData {
     pub const SWORD: Self = Self {
         kind: ItemKind::Sword,
-        category: ItemCategory::Weapon,
+        category: ItemCategory::Hands,
         equipment: Equipment {
             tags: EquipmentTags::SWORD,
             modifiers: AttributeSet::ZERO.with(AttributeId::MELEE, 1),

@@ -19,7 +19,7 @@ Usage:
   node tools/pixel-forge/cli.mjs inspect block <id>
   node tools/pixel-forge/cli.mjs generate block <id> [--symbol D] [--hits 3] [--passable]
   node tools/pixel-forge/cli.mjs generate skill <id>
-  node tools/pixel-forge/cli.mjs generate item <id> [--kind weapon|potion|passive]
+  node tools/pixel-forge/cli.mjs generate item <id> [--kind hands|potion|passive]
   node tools/pixel-forge/cli.mjs generate entity <id>
 `);
 }

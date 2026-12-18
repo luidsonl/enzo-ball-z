@@ -1052,7 +1052,7 @@ function makeRig(entity, layout) {
     states: layout.states,
     clips: HUMANOID_CLIPS,
     fallbacks: HUMANOID_FALLBACKS,
-    layers: ['base', 'face', 'hair', 'outfit_bottom', 'shoes', 'outfit_top', 'headgear', 'accessory', 'weapon'],
+    layers: ['base', 'face', 'hair', 'outfit_bottom', 'shoes', 'outfit_top', 'headgear', 'accessory', 'hands'],
     customization: {
       variants: CUSTOMIZATION_VARIANTS,
       layer_variants: {

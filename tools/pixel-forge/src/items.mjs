@@ -20,21 +20,21 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 export const CORE_ITEMS_PATH = join(ROOT, 'assets/definitions/generated/items.json');
 
 const VISUAL_HINTS = {
-  sword: { bg: '#3a4a6b', fg: '#d8e8ff', world: 'blade', equipped: 'blade', layer: 'weapon' },
-  bow: { bg: '#5a3a22', fg: P.woodLight, world: 'bow', equipped: 'bow', layer: 'weapon' },
-  armor: { bg: '#555b66', fg: '#cfd8e6', world: 'plate', equipped: 'plate', layer: 'armor' },
+  sword: { bg: '#3a4a6b', fg: '#d8e8ff', world: 'blade', equipped: 'blade', layer: 'hands' },
+  bow: { bg: '#5a3a22', fg: P.woodLight, world: 'bow', equipped: 'bow', layer: 'hands' },
+  body: { bg: '#555b66', fg: '#cfd8e6', world: 'plate', equipped: 'plate', layer: 'body' },
   amulet: { bg: '#2f5a4a', fg: '#8fffd8', world: 'gem', equipped: 'gem', layer: 'accessory' },
   potion: { bg: '#6b1f3a', fg: '#ff8fb8', world: 'bottle', equipped: 'bottle', layer: null },
-  nutella_gun: { bg: P.crateDark, fg: P.woodLight, world: 'gun', equipped: 'gun', layer: 'weapon' },
-  sword_67: { bg: '#2a355f', fg: '#7cf6ff', accent: '#ffd84d', world: 'blade67', equipped: 'blade67', layer: 'weapon' },
+  nutella_gun: { bg: P.crateDark, fg: P.woodLight, world: 'gun', equipped: 'gun', layer: 'hands' },
+  sword_67: { bg: '#2a355f', fg: '#7cf6ff', accent: '#ffd84d', world: 'blade67', equipped: 'blade67', layer: 'hands' },
   cap_67: { bg: '#2a355f', fg: '#ffd84d', accent: '#7cf6ff', world: 'cap', equipped: 'cap', layer: 'head' },
-  shirt_67: { bg: '#2a355f', fg: '#7cf6ff', accent: '#ffd84d', world: 'shirt', equipped: 'shirt', layer: 'armor' },
+  shirt_67: { bg: '#2a355f', fg: '#7cf6ff', accent: '#ffd84d', world: 'shirt', equipped: 'shirt', layer: 'body' },
   sneakers_67: { bg: '#2a355f', fg: '#e8eefc', accent: '#ffd84d', world: 'shoes', equipped: 'shoes', layer: 'feet' },
   enzotella_big: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
   enzotella_medium: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
   enzotella_small: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
   headphone: { bg: '#243044', fg: '#8fd3ff', accent: '#d7f2ff', world: 'headphone', equipped: 'headphone', layer: 'head' },
-  flying_cape: { bg: '#7a2f3a', fg: '#d85a5a', accent: '#ffd36a', world: 'cape', equipped: 'cape', layer: 'armor' },
+  flying_cape: { bg: '#7a2f3a', fg: '#d85a5a', accent: '#ffd36a', world: 'cape', equipped: 'cape', layer: 'body' },
 };
 
 function loadContract() {

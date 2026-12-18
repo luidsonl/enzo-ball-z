@@ -121,8 +121,8 @@ pub enum Text {
 
     // Janela de equipamentos
     EquipmentTitle,
-    WeaponSlot,
-    ArmorSlot,
+    HandsSlot,
+    BodySlot,
     AccessorySlot,
     NoItem,
 
@@ -154,7 +154,7 @@ pub enum Text {
     // Itens
     ItemSword,
     ItemBow,
-    ItemArmor,
+    ItemBodyArmor,
     ItemAmulet,
     ItemPotion,
     ItemNutellaGun,
@@ -341,10 +341,10 @@ impl I18n {
             // Equipamentos
             (Language::PtBr, Text::EquipmentTitle) => "EQUIPAMENTOS",
             (Language::English, Text::EquipmentTitle) => "EQUIPMENT",
-            (Language::PtBr, Text::WeaponSlot) => "Arma",
-            (Language::English, Text::WeaponSlot) => "Weapon",
-            (Language::PtBr, Text::ArmorSlot) => "Armadura",
-            (Language::English, Text::ArmorSlot) => "Armor",
+            (Language::PtBr, Text::HandsSlot) => "Mãos",
+            (Language::English, Text::HandsSlot) => "Hands",
+            (Language::PtBr, Text::BodySlot) => "Corpo",
+            (Language::English, Text::BodySlot) => "Body",
             (Language::PtBr, Text::AccessorySlot) => "Acessório",
             (Language::English, Text::AccessorySlot) => "Accessory",
             (Language::PtBr, Text::NoItem) => "Nenhum item equipado",
@@ -403,8 +403,8 @@ impl I18n {
             (Language::English, Text::ItemSword) => "Sword",
             (Language::PtBr, Text::ItemBow) => "Arco",
             (Language::English, Text::ItemBow) => "Bow",
-            (Language::PtBr, Text::ItemArmor) => "Armadura",
-            (Language::English, Text::ItemArmor) => "Armor",
+            (Language::PtBr, Text::ItemBodyArmor) => "Corpo",
+            (Language::English, Text::ItemBodyArmor) => "Body",
             (Language::PtBr, Text::ItemAmulet) => "Amuleto",
             (Language::English, Text::ItemAmulet) => "Amulet",
             (Language::PtBr, Text::ItemPotion) => "Poção",
@@ -512,7 +512,7 @@ impl I18n {
         match kind {
             ItemKind::Sword => self.t(Text::ItemSword),
             ItemKind::Bow => self.t(Text::ItemBow),
-            ItemKind::Armor => self.t(Text::ItemArmor),
+            ItemKind::BodyArmor => self.t(Text::ItemBodyArmor),
             ItemKind::Amulet => self.t(Text::ItemAmulet),
             ItemKind::Potion => self.t(Text::ItemPotion),
             ItemKind::NutellaGun => self.t(Text::ItemNutellaGun),
@@ -593,8 +593,8 @@ impl I18n {
 
     pub fn equip_slot(self, slot: EquipSlot) -> &'static str {
         match slot {
-            EquipSlot::Weapon => self.t(Text::WeaponSlot),
-            EquipSlot::Armor => self.t(Text::ArmorSlot),
+            EquipSlot::Hands => self.t(Text::HandsSlot),
+            EquipSlot::Body => self.t(Text::BodySlot),
             EquipSlot::Accessory => self.t(Text::AccessorySlot),
             EquipSlot::Head => match self.language() {
                 Language::PtBr => "Cabeça",
@@ -677,8 +677,8 @@ mod tests {
         Text::SpendHint,
         Text::BackToGame,
         Text::EquipmentTitle,
-        Text::WeaponSlot,
-        Text::ArmorSlot,
+        Text::HandsSlot,
+        Text::BodySlot,
         Text::AccessorySlot,
         Text::NoItem,
         Text::SkillsTitle,
@@ -700,7 +700,7 @@ mod tests {
         Text::SkillLocked,
         Text::ItemSword,
         Text::ItemBow,
-        Text::ItemArmor,
+        Text::ItemBodyArmor,
         Text::ItemAmulet,
         Text::ItemPotion,
         Text::ItemNutellaGun,
@@ -746,7 +746,7 @@ mod tests {
         assert_eq!(i18n.attribute(Attribute::Speed), "Speed");
         assert_eq!(i18n.item(ItemKind::Sword), "Sword");
         assert_eq!(i18n.skill(SkillId::Mogging), "Mogging");
-        assert_eq!(i18n.equip_slot(EquipSlot::Weapon), "Weapon");
+        assert_eq!(i18n.equip_slot(EquipSlot::Hands), "Hands");
     }
 
     #[test]

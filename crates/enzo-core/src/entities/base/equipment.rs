@@ -60,8 +60,8 @@ impl EquipmentTags {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum EquipSlot {
-    Weapon,
-    Armor,
+    Hands,
+    Body,
     Accessory,
     Head,
     Feet,
@@ -70,8 +70,8 @@ pub enum EquipSlot {
 impl EquipSlot {
     pub const COUNT: usize = 5;
     pub const ALL: [Self; Self::COUNT] = [
-        Self::Weapon,
-        Self::Armor,
+        Self::Hands,
+        Self::Body,
         Self::Accessory,
         Self::Head,
         Self::Feet,
@@ -79,8 +79,8 @@ impl EquipSlot {
 
     pub const fn index(self) -> usize {
         match self {
-            Self::Weapon => 0,
-            Self::Armor => 1,
+            Self::Hands => 0,
+            Self::Body => 1,
             Self::Accessory => 2,
             Self::Head => 3,
             Self::Feet => 4,
@@ -187,14 +187,14 @@ mod tests {
     #[test]
     fn equipped_items_aggregate_by_slot() {
         let mut items = [None; EquipSlot::COUNT];
-        items[EquipSlot::Weapon.index()] = Some(EquippedItem {
-            slot: EquipSlot::Weapon,
+        items[EquipSlot::Hands.index()] = Some(EquippedItem {
+            slot: EquipSlot::Hands,
             kind: ItemKind::Sword,
             equipment: Equipment::sword(),
         });
-        items[EquipSlot::Armor.index()] = Some(EquippedItem {
-            slot: EquipSlot::Armor,
-            kind: ItemKind::Armor,
+        items[EquipSlot::Body.index()] = Some(EquippedItem {
+            slot: EquipSlot::Body,
+            kind: ItemKind::BodyArmor,
             equipment: Equipment {
                 tags: EquipmentTags::NONE,
                 modifiers: AttributeSet::ZERO.with(AttributeId::HEALTH, 1),

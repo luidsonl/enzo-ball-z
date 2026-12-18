@@ -319,7 +319,7 @@ mod tests {
         }
 
         store.equip(player, &ItemData::SWORD).unwrap();
-        store.equip(player, &ItemData::ARMOR).unwrap();
+        store.equip(player, &ItemData::BODY).unwrap();
         store.equip(player, &ItemData::BOW).unwrap_err(); // falta velocidade
 
         let entity = store.get(player).unwrap();
@@ -330,9 +330,9 @@ mod tests {
         let removed = store
             .get_mut(player)
             .unwrap()
-            .unequip(EquipSlot::Weapon)
+            .unequip(EquipSlot::Hands)
             .unwrap();
-        assert_eq!(removed.slot, EquipSlot::Weapon);
+        assert_eq!(removed.slot, EquipSlot::Hands);
         let entity = store.get(player).unwrap();
         assert!(!entity.equipment.has(EquipmentTags::SWORD));
         assert_eq!(entity.equipment.modifiers.get(AttributeId::MELEE), 0);

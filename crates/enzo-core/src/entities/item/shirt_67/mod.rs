@@ -11,7 +11,7 @@ use crate::entities::{AttributeId, AttributeSet, Equipment, EquipmentTags};
 impl ItemData {
     pub const SHIRT_67: Self = Self {
         kind: ItemKind::Shirt67,
-        category: ItemCategory::Armor,
+        category: ItemCategory::Body,
         equipment: Equipment {
             tags: EquipmentTags::SIXSEVEN,
             modifiers: AttributeSet::ZERO.with(AttributeId::HEALTH, 1),

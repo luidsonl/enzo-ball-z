@@ -39,7 +39,7 @@ function gameState(overrides = {}) {
         { skill: 4, name: "Mogging", available: true, category: "Attack", equipped_slot: 3, aura_cost: 25, cooldown_max: 0.35 },
         { skill: 5, name: "Nutella", available: false, category: "Attack", equipped_slot: null, aura_cost: 0, cooldown_max: 0.25 },
       ],
-      equipment_slots: [{ slot: "weapon", slot_label: "Weapon", item: null }],
+      equipment_slots: [{ slot: "hands", slot_label: "Hands", item: null }],
     },
     ...overrides,
   };

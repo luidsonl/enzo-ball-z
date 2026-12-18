@@ -1,4 +1,4 @@
-//! Bow: active weapon that requires Speed.
+//! Bow: active hands item that requires Speed.
 
 use crate::skills::EntityType;
 
@@ -11,7 +11,7 @@ use crate::entities::{AttributeId, AttributeSet, Equipment, EquipmentTags};
 impl ItemData {
     pub const BOW: Self = Self {
         kind: ItemKind::Bow,
-        category: ItemCategory::Weapon,
+        category: ItemCategory::Hands,
         equipment: Equipment {
             tags: EquipmentTags::BOW,
             modifiers: AttributeSet::ZERO.with(AttributeId::RANGED, 1),
