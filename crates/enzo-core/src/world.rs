@@ -365,9 +365,34 @@ impl World {
             if let Some((stand, crouch)) = crouch_sizes {
                 apply_crouch_posture(entity, level, stand, crouch);
             }
+            let fly_was_active = entity.skills.fly.active;
             entity
                 .skills
                 .apply_intent(command, &entity.body, entity.skill_context());
+            if !fly_was_active && entity.skills.fly.active {
+                let fly = crate::skills::SkillId::Fly;
+                let can_fly = entity.skills.has(fly)
+                    && fly.availability(entity.skill_context()).is_ok()
+                    && entity.aura() > 0.0;
+                if !can_fly {
+                    let slot = entity
+                        .skills
+                        .loadout
+                        .slot_of(fly)
+                        .unwrap_or(crate::input::ActionSlot::Slot1);
+                    entity.skills.fly.active = false;
+                    entity.skills.fly.horizontal_intent = 0;
+                    entity.skills.fly.vertical_intent = 0;
+                    if entity.aura() <= 0.0 {
+                        events.push(GameEvent::SkillRejected {
+                            player: entity.id,
+                            slot,
+                            skill: fly,
+                            reason: crate::events::SkillRejectReason::NoAura,
+                        });
+                    }
+                }
+            }
             let mut speed_factor = entity.locomotion.speed_factor();
             if entity.locomotion.crouching && (entity.body.on_ground || entity.locomotion.swimming)
             {
@@ -388,6 +413,8 @@ impl World {
             }
 
             let skill_ctx = entity.skill_context();
+            let dash_pending_before = entity.skills.dash.pending;
+            let dash_was_active = entity.skills.dash.is_active();
             let mut aura = entity.aura();
             entity.skills.step_physics(
                 &mut entity.body,
@@ -399,6 +426,20 @@ impl World {
                 skill_ctx,
                 &mut aura,
             );
+            if dash_pending_before && !dash_was_active && !entity.skills.dash.is_active() {
+                let dash = crate::skills::SkillId::Dash;
+                let cost = dash.effective_aura_cost(entity.skill_context());
+                if entity.skills.cooldown(dash) <= 0.0 && aura < cost {
+                    if let Some(slot) = entity.skills.loadout.slot_of(dash) {
+                        events.push(GameEvent::SkillRejected {
+                            player: entity.id,
+                            slot,
+                            skill: dash,
+                            reason: SkillRejectReason::NoAura,
+                        });
+                    }
+                }
+            }
             if let Some(player) = entity.player_mut() {
                 player.aura = aura;
             };
