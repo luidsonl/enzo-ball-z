@@ -183,7 +183,7 @@ impl Stats {
 
     /// Damage dealt by a single melee punch.
     pub fn melee_damage(&self) -> f32 {
-        1.0 + self.strength
+        3.0 + (self.strength / 2.0).floor()
     }
 }
 

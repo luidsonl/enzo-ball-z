@@ -530,14 +530,22 @@ mod tests {
     #[test]
     fn allocating_strength_raises_melee_damage() {
         let mut entity = player();
-        entity.player_mut().unwrap().points = 1;
+        {
+            let player = entity.player_mut().unwrap();
+            player.points = 2;
+        }
         let mut events = Vec::new();
         assert!(allocate_point(
             &mut entity,
             Attribute::Strength,
             &mut events
         ));
-        assert_eq!(entity.stats.melee_damage(), 2.0);
+        assert!(allocate_point(
+            &mut entity,
+            Attribute::Strength,
+            &mut events
+        ));
+        assert_eq!(entity.stats.melee_damage(), 4.0);
     }
 
     #[test]
