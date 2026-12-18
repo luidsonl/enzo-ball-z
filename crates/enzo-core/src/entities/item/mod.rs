@@ -16,6 +16,7 @@ pub mod enzotella;
 pub mod enzotella_gun;
 pub mod flying_cape;
 pub mod headphone;
+pub mod mogger_gun;
 pub mod smart_watch;
 pub mod sneakers_67;
 
@@ -86,10 +87,11 @@ pub enum ItemKind {
     Headphone,
     FlyingCape,
     SmartWatch,
+    MoggerGun,
 }
 
 impl ItemKind {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::EnzotellaGun,
         Self::Sneakers67,
         Self::EnzotellaBig,
@@ -98,6 +100,7 @@ impl ItemKind {
         Self::Headphone,
         Self::FlyingCape,
         Self::SmartWatch,
+        Self::MoggerGun,
     ];
 
     pub const fn code(self) -> u8 {
@@ -118,6 +121,7 @@ impl ItemKind {
             Self::Headphone => "Headphone",
             Self::FlyingCape => "Flying Cape",
             Self::SmartWatch => "Smart Watch",
+            Self::MoggerGun => "Mogger Gun",
         }
     }
 
@@ -131,6 +135,7 @@ impl ItemKind {
             Self::Headphone => "headphone",
             Self::FlyingCape => "flying_cape",
             Self::SmartWatch => "smart_watch",
+            Self::MoggerGun => "mogger_gun",
         }
     }
 
@@ -151,6 +156,7 @@ impl ItemKind {
             Self::Headphone => headphone::visual::ICON,
             Self::FlyingCape => flying_cape::visual::ICON,
             Self::SmartWatch => smart_watch::visual::ICON,
+            Self::MoggerGun => mogger_gun::visual::ICON,
         }
     }
 
@@ -169,6 +175,7 @@ impl ItemKind {
             Self::Headphone => ItemData::HEADPHONE,
             Self::FlyingCape => ItemData::FLYING_CAPE,
             Self::SmartWatch => ItemData::SMART_WATCH,
+            Self::MoggerGun => ItemData::MOGGER_GUN,
         }
     }
 

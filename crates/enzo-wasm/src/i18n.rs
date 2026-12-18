@@ -152,6 +152,7 @@ pub enum Text {
 
     // Itens
     ItemEnzotellaGun,
+    ItemMoggerGun,
 
     // Overlays de fase
     PhaseBanner,
@@ -393,6 +394,8 @@ impl I18n {
             // Itens
             (Language::PtBr, Text::ItemEnzotellaGun) => "Arma de Enzotella",
             (Language::English, Text::ItemEnzotellaGun) => "Enzotella Gun",
+            (Language::PtBr, Text::ItemMoggerGun) => "Arma Mogadora",
+            (Language::English, Text::ItemMoggerGun) => "Mogger Gun",
 
             // Overlays
             (Language::PtBr, Text::PhaseBanner) => "FASE 1  ·  CHEGUE À BANDEIRA",
@@ -493,6 +496,7 @@ impl I18n {
     pub fn item(self, kind: ItemKind) -> &'static str {
         match kind {
             ItemKind::EnzotellaGun => self.t(Text::ItemEnzotellaGun),
+            ItemKind::MoggerGun => self.t(Text::ItemMoggerGun),
             ItemKind::Sneakers67 => match self.language() {
                 Language::PtBr => "Tênis 67",
                 Language::English => "67 Sneakers",
@@ -666,6 +670,7 @@ mod tests {
         Text::SkillCooldown,
         Text::SkillLocked,
         Text::ItemEnzotellaGun,
+        Text::ItemMoggerGun,
         Text::PhaseBanner,
         Text::ControlsLine1,
         Text::ControlsLine2,

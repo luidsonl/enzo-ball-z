@@ -23,6 +23,7 @@ impl EquipmentTags {
     pub const ENZOTELLA_GUN: Self = Self(1 << 2);
     pub const SIXSEVEN: Self = Self(1 << 3);
     pub const CAPE: Self = Self(1 << 4);
+    pub const MOGGER_GUN: Self = Self(1 << 5);
 
     pub const fn new(bits: u16) -> Self {
         Self(bits)

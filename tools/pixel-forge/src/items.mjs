@@ -26,6 +26,7 @@ const VISUAL_HINTS = {
   body: { bg: '#555b66', fg: '#cfd8e6', world: 'plate', equipped: 'plate', layer: 'body' },
   amulet: { bg: '#2f5a4a', fg: '#8fffd8', world: 'gem', equipped: 'gem', layer: 'accessory' },
   enzotella_gun: { bg: '#2d3a2a', fg: '#7a5a3a', accent: '#b8a27a', world: 'enzotella_gun', equipped: 'enzotella_gun', layer: 'hands' },
+  mogger_gun: { bg: '#1f2a3a', fg: '#d8e4f0', accent: '#7cf6ff', world: 'mogger_gun', equipped: 'mogger_gun', layer: 'hands' },
   sword_67: { bg: '#2a355f', fg: '#7cf6ff', accent: '#ffd84d', world: 'blade67', equipped: 'blade67', layer: 'hands' },
   cap_67: { bg: '#2a355f', fg: '#ffd84d', accent: '#7cf6ff', world: 'cap', equipped: 'cap', layer: 'head' },
   shirt_67: { bg: '#2a355f', fg: '#7cf6ff', accent: '#ffd84d', world: 'shirt', equipped: 'shirt', layer: 'body' },
@@ -221,6 +222,38 @@ function drawGunAK47(c, x, y, opts = {}) {
   c.rect(x + 13, y + 2, 1, 2, chocLight);
 }
 
+function drawMoggerGun(c, x, y, opts = {}) {
+  // Mogger Gun: simplified futuristic side view pointing to +x. Anchor (x,y) is top-left of body.
+  const body = opts.wood || '#d7dde6';
+  const bodyLight = opts.woodLight || '#ffffff';
+  const bodyDark = opts.metalDark || '#7f8a97';
+  const metal = opts.metal || '#4f5966';
+  const glow = opts.accent || '#7cf6ff';
+  const dark = '#2a313a';
+
+  // Main body (tinted by equipment color 1)
+  c.rect(x + 0, y + 2, 10, 3, body);
+  c.rect(x + 0, y + 2, 10, 1, bodyLight);
+  c.rect(x + 0, y + 4, 10, 1, bodyDark);
+  // Rear cap
+  c.rect(x + 0, y + 1, 2, 4, metal);
+  c.rect(x + 0, y + 2, 1, 2, glow);
+  // Grip
+  c.rect(x + 6, y + 5, 2, 3, dark);
+  c.rect(x + 6, y + 5, 1, 2, metal);
+  // Energy core
+  c.rect(x + 2, y + 0, 5, 2, dark);
+  c.rect(x + 2, y + 0, 5, 1, metal);
+  c.rect(x + 3, y + 1, 3, 1, glow);
+  c.rect(x + 2, y - 1, 5, 1, bodyDark);
+  // Barrel
+  c.rect(x + 10, y + 2, 5, 2, metal);
+  c.rect(x + 10, y + 2, 5, 1, bodyDark);
+  c.rect(x + 14, y + 2, 1, 2, glow);
+  // Under rail
+  c.rect(x + 9, y + 4, 3, 1, dark);
+}
+
 function icon(bg, fg, accent = null, worldKind = null) {
   const c = new Canvas(32, 32);
   if (worldKind !== 'watch_icon') {
@@ -290,8 +323,10 @@ function worldSprite(kind, fg, accent = null) {
   } else if (kind === 'bottle') {
     c.rect(8, 7, 4, 9, fg); c.rect(9, 4, 2, 3, '#d8f0ff'); c.rect(8, 6, 4, 2, P.outline); c.rect(9, 9, 2, 5, '#ffffff44');
   } else if (kind === 'gun' || kind === 'enzotella_gun') {
-    // AK-47-like world sprite
+    // Enzotella gun world sprite
     drawGunAK47(c, 0, 6);
+  } else if (kind === 'mogger_gun') {
+    drawMoggerGun(c, 0, 6, { accent: accent || '#7cf6ff' });
   } else if (kind === 'cap') {
     c.rect(4, 10, 12, 4, fg); c.rect(6, 7, 8, 4, fg); c.rect(13, 11, 4, 2, accent || '#ffffff88');
   } else if (kind === 'headphone') {
@@ -338,13 +373,14 @@ function drawEquippedAt(c, ox, frame, kind, fg, accent = null) {
     if (kind === 'blade67' && accent) c.rect(ox + armX - 1, bodyY + 2, 4, 2, accent);
   } else if (kind === 'bow') {
     c.rect(ox + armX, bodyY, 2, 14, P.wood); c.rect(ox + armX + 2, bodyY + 2, 2, 2, P.woodLight); c.rect(ox + armX + 2, bodyY + 10, 2, 2, P.woodLight);
-  } else if (kind === 'gun' || kind === 'enzotella_gun') {
+  } else if (kind === 'gun' || kind === 'enzotella_gun' || kind === 'mogger_gun') {
+    const drawGun = (gx, gy) => (kind === 'mogger_gun' ? drawMoggerGun(c, gx, gy, { accent: accent || '#7cf6ff' }) : drawGunAK47(c, gx, gy));
     if (attack) {
-      drawGunAK47(c, ox + armX - 6, bodyY - 1);
+      drawGun(ox + armX - 6, bodyY - 1);
     } else if (p.crouch) {
-      drawGunAK47(c, ox + 12 + (p.lean || 0), bodyY - 2);
+      drawGun(ox + 12 + (p.lean || 0), bodyY - 2);
     } else {
-      drawGunAK47(c, ox + 12 + (p.lean || 0), bodyY - 1);
+      drawGun(ox + 12 + (p.lean || 0), bodyY - 1);
     }
   } else if (kind === 'cap') {
     c.rect(ox + 9, headY, 14, 4, fg); c.rect(ox + 7, headY + 3, 18, 3, fg);
@@ -606,14 +642,15 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
           c.rect(dx + 23, bodyY + 4, 2, 1, fg);
         }
       }
-    } else if (kind === 'gun' || kind === 'enzotella_gun') {
+    } else if (kind === 'gun' || kind === 'enzotella_gun' || kind === 'mogger_gun') {
       if (frameName !== 'dying_0' && frameName !== 'dead_0') {
+        const drawGun = (gx, gy) => (kind === 'mogger_gun' ? drawMoggerGun(c, gx, gy, { accent: accent || '#7cf6ff' }) : drawGunAK47(c, gx, gy));
         if (crawl) {
           // Hanging above shirt/back while crawling.
-          drawGunAK47(c, dx + 16, bodyY - 2);
+          drawGun(dx + 16, bodyY - 2);
         } else {
           // Hanging above shirt while crouching.
-          drawGunAK47(c, dx + 16, bodyY - 1);
+          drawGun(dx + 16, bodyY - 1);
         }
       }
     }
@@ -671,21 +708,20 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
     if (kind === 'blade67' && accent) c.rect(dx + armX - 1, dy + bodyY + 2, 4, 2, accent);
   } else if (kind === 'bow') {
     c.rect(dx + armX, dy + bodyY, 2, 14, P.wood); c.rect(dx + armX + 2, dy + bodyY + 2, 2, 2, P.woodLight); c.rect(dx + armX + 2, dy + bodyY + 10, 2, 2, P.woodLight);
-  } else if (kind === 'gun' || kind === 'enzotella_gun') {
+  } else if (kind === 'gun' || kind === 'enzotella_gun' || kind === 'mogger_gun') {
     if (frameName !== 'dying_0' && frameName !== 'dead_0') {
+      const drawGun = (gx, gy) => (kind === 'mogger_gun' ? drawMoggerGun(c, gx, gy, { accent: accent || '#7cf6ff' }) : drawGunAK47(c, gx, gy));
       if (attack) {
         // Shooting uses punch frame: gun moves to the hand and covers the arm.
-        const gunX = dx + armX - 6;
-        const gunY = dy + bodyY - 1;
-        drawGunAK47(c, gunX, gunY);
+        drawGun(dx + armX - 6, dy + bodyY - 1);
       } else if (crawl) {
-        drawGunAK47(c, dx + 24, dy + bodyY - 1);
+        drawGun(dx + 24, dy + bodyY - 1);
       } else if (crouch) {
         // Hanging above shirt on crouched body.
-        drawGunAK47(c, dx + 12 + lean, dy + bodyY - 2);
+        drawGun(dx + 12 + lean, dy + bodyY - 2);
       } else {
         // Hanging above shirt/chest when not shooting.
-        drawGunAK47(c, dx + 12 + lean, dy + bodyY - 1);
+        drawGun(dx + 12 + lean, dy + bodyY - 1);
       }
     }
   } else if (kind === 'cap') {

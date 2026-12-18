@@ -389,7 +389,7 @@ impl Sprites {
                     ItemKind::Headphone => {
                         crate::rig::detail_tint(profile.outfit_top_detail1, tint)
                     }
-                    ItemKind::SmartWatch | ItemKind::EnzotellaGun => {
+                    ItemKind::SmartWatch | ItemKind::EnzotellaGun | ItemKind::MoggerGun => {
                         crate::rig::detail_tint(profile.shoes, tint)
                     }
                     _ => tint,
