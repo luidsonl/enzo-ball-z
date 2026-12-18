@@ -6,10 +6,9 @@ use macroquad::prelude::*;
 
 use crate::sprites::Sprites;
 
-const DRAW_ORDER: [EquipSlot; 5] = [
+const DRAW_ORDER: [EquipSlot; 4] = [
     EquipSlot::Feet,
     EquipSlot::Body,
-    EquipSlot::Accessory,
     EquipSlot::Head,
     EquipSlot::Hands,
 ];

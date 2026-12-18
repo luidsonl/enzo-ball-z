@@ -46,7 +46,6 @@ pub enum ItemUsage {
 pub enum ItemCategory {
     Hands,
     Body,
-    Accessory,
     Headgear,
     Footwear,
     Consumable,
@@ -56,7 +55,7 @@ impl ItemCategory {
     pub fn usage(self) -> ItemUsage {
         match self {
             Self::Hands | Self::Consumable => ItemUsage::Active,
-            Self::Body | Self::Accessory | Self::Headgear | Self::Footwear => ItemUsage::Passive,
+            Self::Body | Self::Headgear | Self::Footwear => ItemUsage::Passive,
         }
     }
 
@@ -64,7 +63,6 @@ impl ItemCategory {
         match self {
             Self::Hands => Some(EquipSlot::Hands),
             Self::Body => Some(EquipSlot::Body),
-            Self::Accessory => Some(EquipSlot::Accessory),
             Self::Headgear => Some(EquipSlot::Head),
             Self::Footwear => Some(EquipSlot::Feet),
             Self::Consumable => None,
@@ -461,12 +459,12 @@ mod tests {
     }
 
     #[test]
-    fn potion_is_consumable_and_not_equippable() {
-        let potion = ItemData::ENZOTELLA_SMALL;
-        assert!(potion.is_consumable());
-        assert_eq!(potion.slot(), None);
+    fn consumable_item_is_not_equippable() {
+        let item = ItemData::ENZOTELLA_SMALL;
+        assert!(item.is_consumable());
+        assert_eq!(item.slot(), None);
         assert_eq!(
-            potion.can_be_equipped_by(
+            item.can_be_equipped_by(
                 EntityType::Playable,
                 AttributeSet::ZERO.with(AttributeId::AURA, 1),
             ),

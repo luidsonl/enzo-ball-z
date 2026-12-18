@@ -123,7 +123,6 @@ pub enum Text {
     EquipmentTitle,
     HandsSlot,
     BodySlot,
-    AccessorySlot,
     NoItem,
 
     // Janela de skills
@@ -340,8 +339,6 @@ impl I18n {
             (Language::English, Text::HandsSlot) => "Hands",
             (Language::PtBr, Text::BodySlot) => "Corpo",
             (Language::English, Text::BodySlot) => "Body",
-            (Language::PtBr, Text::AccessorySlot) => "Acessório",
-            (Language::English, Text::AccessorySlot) => "Accessory",
             (Language::PtBr, Text::NoItem) => "Nenhum item equipado",
             (Language::English, Text::NoItem) => "No item equipped",
 
@@ -567,7 +564,6 @@ impl I18n {
         match slot {
             EquipSlot::Hands => self.t(Text::HandsSlot),
             EquipSlot::Body => self.t(Text::BodySlot),
-            EquipSlot::Accessory => self.t(Text::AccessorySlot),
             EquipSlot::Head => match self.language() {
                 Language::PtBr => "Cabeça",
                 Language::English => "Head",
@@ -585,7 +581,7 @@ mod tests {
     use super::*;
 
     /// List of keys for coverage testing. Keep in sync with the enum.
-    const ALL_TEXT: [Text; 105] = [
+    const ALL_TEXT: [Text; 104] = [
         Text::MenuSubtitle,
         Text::Play,
         Text::Resume,
@@ -651,7 +647,6 @@ mod tests {
         Text::EquipmentTitle,
         Text::HandsSlot,
         Text::BodySlot,
-        Text::AccessorySlot,
         Text::NoItem,
         Text::SkillsTitle,
         Text::Movements,

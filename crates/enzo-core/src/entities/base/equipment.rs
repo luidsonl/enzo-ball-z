@@ -62,28 +62,20 @@ impl EquipmentTags {
 pub enum EquipSlot {
     Hands,
     Body,
-    Accessory,
     Head,
     Feet,
 }
 
 impl EquipSlot {
-    pub const COUNT: usize = 5;
-    pub const ALL: [Self; Self::COUNT] = [
-        Self::Hands,
-        Self::Body,
-        Self::Accessory,
-        Self::Head,
-        Self::Feet,
-    ];
+    pub const COUNT: usize = 4;
+    pub const ALL: [Self; Self::COUNT] = [Self::Hands, Self::Body, Self::Head, Self::Feet];
 
     pub const fn index(self) -> usize {
         match self {
             Self::Hands => 0,
             Self::Body => 1,
-            Self::Accessory => 2,
-            Self::Head => 3,
-            Self::Feet => 4,
+            Self::Head => 2,
+            Self::Feet => 3,
         }
     }
 

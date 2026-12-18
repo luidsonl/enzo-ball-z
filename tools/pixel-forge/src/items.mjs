@@ -25,7 +25,6 @@ const VISUAL_HINTS = {
   bow: { bg: '#5a3a22', fg: P.woodLight, world: 'bow', equipped: 'bow', layer: 'hands' },
   body: { bg: '#555b66', fg: '#cfd8e6', world: 'plate', equipped: 'plate', layer: 'body' },
   amulet: { bg: '#2f5a4a', fg: '#8fffd8', world: 'gem', equipped: 'gem', layer: 'accessory' },
-  potion: { bg: '#6b1f3a', fg: '#ff8fb8', world: 'bottle', equipped: 'bottle', layer: null },
   nutella_gun: { bg: P.crateDark, fg: P.woodLight, world: 'gun', equipped: 'gun', layer: 'hands' },
   sword_67: { bg: '#2a355f', fg: '#7cf6ff', accent: '#ffd84d', world: 'blade67', equipped: 'blade67', layer: 'hands' },
   cap_67: { bg: '#2a355f', fg: '#ffd84d', accent: '#7cf6ff', world: 'cap', equipped: 'cap', layer: 'head' },
@@ -36,7 +35,7 @@ const VISUAL_HINTS = {
   enzotella_small: { bg: '#4a2a16', fg: '#7a4a2a', world: 'enzotella_pot', equipped: 'enzotella_pot', layer: null },
   headphone: { bg: '#243044', fg: '#8fd3ff', accent: '#d7f2ff', world: 'headphone', equipped: 'headphone', layer: 'head' },
   flying_cape: { bg: '#7a2f3a', fg: '#d85a5a', accent: '#ffd36a', world: 'cape', equipped: 'cape', layer: 'body' },
-  smart_watch: { bg: '#2b3a4a', fg: '#d8e4f0', accent: '#7cf6ff', world: 'watch', equipped: 'watch', layer: 'accessory', icon: 'custom', iconWorld: 'watch_icon' },
+  smart_watch: { bg: '#2b3a4a', fg: '#d8e4f0', accent: '#7cf6ff', world: 'watch', equipped: 'watch', layer: 'hands', icon: 'custom', iconWorld: 'watch_icon' },
 };
 
 function loadContract() {

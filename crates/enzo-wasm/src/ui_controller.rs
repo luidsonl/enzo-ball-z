@@ -594,7 +594,6 @@ fn equip_slot_code(slot: EquipSlot) -> &'static str {
     match slot {
         EquipSlot::Hands => "hands",
         EquipSlot::Body => "body",
-        EquipSlot::Accessory => "accessory",
         EquipSlot::Head => "head",
         EquipSlot::Feet => "feet",
     }

@@ -1,4 +1,4 @@
-//! Smart Watch: accessory that grants a punch level.
+//! Smart Watch: hands item that grants a punch level.
 
 use crate::skills::EntityType;
 
@@ -11,7 +11,7 @@ use crate::entities::{AttributeSet, Equipment, EquipmentTags};
 impl ItemData {
     pub const SMART_WATCH: Self = Self {
         kind: ItemKind::SmartWatch,
-        category: ItemCategory::Accessory,
+        category: ItemCategory::Hands,
         equipment: Equipment {
             tags: EquipmentTags::NONE,
             modifiers: AttributeSet::ZERO,
@@ -29,7 +29,7 @@ impl ItemData {
 pub mod visual {
     pub const ID: &str = "smart_watch";
     pub const DISPLAY_NAME: &str = "Smart Watch";
-    pub const VISUAL_SLOT: &str = "accessory";
+    pub const VISUAL_SLOT: &str = "hands";
     pub const ICON: &str = "assets/items/smart_watch/icon.png";
     pub const WORLD_SPRITE: &str = "assets/items/smart_watch/world.png";
 }
@@ -41,11 +41,11 @@ mod tests {
     use crate::skills::{skill_level, SkillId};
 
     #[test]
-    fn smart_watch_is_accessory_that_grants_punch_level() {
+    fn smart_watch_is_hands_item_that_grants_punch_level() {
         let item = ItemKind::SmartWatch.data();
         assert_eq!(item.kind, ItemKind::SmartWatch);
-        assert_eq!(item.category, ItemCategory::Accessory);
-        assert_eq!(item.slot(), Some(EquipSlot::Accessory));
+        assert_eq!(item.category, ItemCategory::Hands);
+        assert_eq!(item.slot(), Some(EquipSlot::Hands));
         assert_eq!(skill_level(&item.equipment.skill_levels, SkillId::Melee), 1);
     }
 }
