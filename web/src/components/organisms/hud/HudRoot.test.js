@@ -37,7 +37,7 @@ function gameState(overrides = {}) {
       catalog: [
         { skill: 0, name: "Jump", available: true, category: "Movement", equipped_slot: 0, aura_cost: 0, cooldown_max: 0 },
         { skill: 4, name: "Mogging", available: true, category: "Attack", equipped_slot: 3, aura_cost: 25, cooldown_max: 0.35 },
-        { skill: 5, name: "Nutella", available: false, category: "Attack", equipped_slot: null, aura_cost: 0, cooldown_max: 0.25 },
+        { skill: 5, name: "Enzotella", available: false, category: "Attack", equipped_slot: null, aura_cost: 0, cooldown_max: 0.25 },
       ],
       equipment_slots: [{ slot: "hands", slot_label: "Hands", item: null }],
     },
@@ -70,7 +70,7 @@ describe("HudRoot", () => {
 
     expect(wrapper.text()).toContain("Jump");
     expect(wrapper.text()).toContain("Mogging");
-    expect(wrapper.text()).not.toContain("Nutella");
+    expect(wrapper.text()).not.toContain("Enzotella");
 
     const assignButtons = wrapper.findAll("button").filter((b) => b.text() === "Assign");
     expect(assignButtons.length, wrapper.text()).toBeGreaterThan(0);

@@ -4,11 +4,11 @@
 //! [`Loadout`]. Andar e SixSeven ficam em [`crate::mechanics`], fora dos slots.
 
 pub mod dash;
+pub mod enzotella_shot;
 pub mod fly;
 pub mod jump;
 pub mod loadout;
 pub mod mogging;
-pub mod nutella_shot;
 pub mod punch;
 pub mod registry;
 pub mod requirements;
@@ -34,7 +34,7 @@ pub enum SkillId {
     Fly,
     Melee,
     Mogging,
-    NutellaShot,
+    EnzotellaShot,
     Shout,
 }
 
@@ -156,8 +156,8 @@ pub fn damage_preview(
             let damage = stats.mogging_damage + ego * params.damage_bonus_ego;
             vec![damage.max(0.0)]
         }
-        SkillId::NutellaShot => {
-            let damage = (nutella_shot::DAMAGE + (ego / 2.0).floor()).max(1.0);
+        SkillId::EnzotellaShot => {
+            let damage = (enzotella_shot::DAMAGE + (ego / 2.0).floor()).max(1.0);
             vec![damage]
         }
         SkillId::Shout => {
@@ -302,11 +302,11 @@ pub fn calc_info(
                 knockback: Some("Knockback\n- Total: none".to_owned()),
             }
         }
-        SkillId::NutellaShot => {
-            let base_damage = nutella_shot::DAMAGE;
+        SkillId::EnzotellaShot => {
+            let base_damage = enzotella_shot::DAMAGE;
             let ego_bonus = (ego / 2.0).floor();
             let total = (base_damage + ego_bonus).max(1.0);
-            let approx_range = nutella_shot::SPEED * nutella_shot::LIFETIME;
+            let approx_range = enzotella_shot::SPEED * enzotella_shot::LIFETIME;
 
             let mut damage_lines = vec![
                 "Damage".to_owned(),
@@ -504,7 +504,7 @@ pub struct Skills {
     pub fly: fly::State,
     pub punch: punch::State,
     pub mogging: mogging::State,
-    pub nutella_shot: nutella_shot::State,
+    pub enzotella_shot: enzotella_shot::State,
     pub shout: shout::State,
     up_jump_prev: bool,
 }
@@ -596,7 +596,7 @@ impl Skills {
             SkillId::Fly => self.fly.active,
             SkillId::Melee => self.punch.anim_timer > 0.0,
             SkillId::Mogging => false,
-            SkillId::NutellaShot => false,
+            SkillId::EnzotellaShot => false,
             SkillId::Shout => self.shout.anim_timer > 0.0,
         }
     }
@@ -868,7 +868,7 @@ impl Skills {
         self.dash.tick_timers(dt);
         self.punch.tick(dt);
         self.mogging.tick(dt);
-        self.nutella_shot.tick(dt);
+        self.enzotella_shot.tick(dt);
         self.shout.tick(dt);
     }
 

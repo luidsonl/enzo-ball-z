@@ -12,7 +12,7 @@ pub fn draw_projectile(sprites: &Sprites, entity: &EntitySnapshot, pos: Vec2, ti
     let pulse = 0.5 + 0.5 * (time * 18.0).sin();
     let tint = Color::from_rgba(255, 245, 235, (200.0 + pulse * 55.0) as u8);
     sprites.draw_skill_fx(
-        skill_fx::NUTELLA_PROJECTILE,
+        skill_fx::ENZOTELLA_PROJECTILE,
         Rect::new(center.x - 12.0, center.y - 12.0, 24.0, 24.0),
         entity.vel.x < 0.0,
         tint,

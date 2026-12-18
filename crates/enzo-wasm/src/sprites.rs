@@ -28,7 +28,7 @@ pub const SLIME_SHEET_PATH: &str = "assets/entities/slime/sheet.png";
 pub mod skill_fx {
     pub const MOGGING_PROJECTILE: &str = "assets/skills/mogging/projectile.png";
     pub const MELEE_IMPACT: &str = "assets/skills/melee/impact.png";
-    pub const NUTELLA_PROJECTILE: &str = "assets/skills/nutella_shot/projectile.png";
+    pub const ENZOTELLA_PROJECTILE: &str = "assets/skills/enzotella_shot/projectile.png";
     pub const SHOUT_WAVE: &str = "assets/skills/shout/wave.png";
     pub const JUMP_DUST: &str = "assets/skills/jump/dust.png";
     pub const DASH_TRAIL: &str = "assets/skills/dash/trail.png";
@@ -389,7 +389,7 @@ impl Sprites {
                     ItemKind::Headphone => {
                         crate::rig::detail_tint(profile.outfit_top_detail1, tint)
                     }
-                    ItemKind::SmartWatch | ItemKind::NutellaGun => {
+                    ItemKind::SmartWatch | ItemKind::EnzotellaGun => {
                         crate::rig::detail_tint(profile.shoes, tint)
                     }
                     _ => tint,

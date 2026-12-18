@@ -2,8 +2,8 @@
 //!
 //! `render/world.rs` orquestra; cada skill decide como desenhar seus efeitos.
 
+pub mod enzotella_shot;
 pub mod mogging;
-pub mod nutella_shot;
 pub mod punch;
 
 use enzo_core::skills::SkillId;
@@ -19,7 +19,7 @@ pub fn draw_projectile(sprites: &Sprites, entity: &EntitySnapshot, pos: Vec2, ti
     };
     match proj.skill {
         SkillId::Mogging => mogging::draw_projectile(sprites, entity, pos, time),
-        SkillId::NutellaShot => nutella_shot::draw_projectile(sprites, entity, pos, time),
+        SkillId::EnzotellaShot => enzotella_shot::draw_projectile(sprites, entity, pos, time),
         _ => mogging::draw_projectile(sprites, entity, pos, time), // fallback
     }
 }

@@ -148,7 +148,7 @@ intent and as a jump press trigger for slot 1.
 - AABB collision against tiles; resolve X, then Y.
 
 Walking, SixSeven, and crouch are mechanics outside skill slots. Jump, Dash,
-Fly, Melee, Mogging, Nutella Shot, Shout, and Kick are skill modules with
+Fly, Melee, Mogging, Enzotella Shot, Shout, and Kick are skill modules with
 requirements and typed state (Shout/Kick are planned additions).
 
 ## 7. Aura and SixSeven
@@ -215,8 +215,8 @@ requirements and typed state (Shout/Kick are planned additions).
 
 ### 8.4 Placeholder skills
 
-- **Nutella Shot** exists as a skill module/placeholder and may require specific
-  equipment/tags (e.g., `NUTELLA_GUN`). Its balance and visuals are not final.
+- **Enzotella Shot** exists as a skill module/placeholder and may require specific
+  equipment/tags (e.g., `ENZOTELLA_GUN`). Its balance and visuals are not final.
 
 ## 9. Enemy: Slime
 
@@ -395,7 +395,7 @@ Items below are not fully implemented unless stated above:
 5. **HTML UI over canvas:** canvas draws the world; HUD/menus/mobile controls
    move to DOM and communicate via action/loadout exports and `UiState`. HTML
    must not calculate rules or read/write saves.
-6. **Finalized placeholder skills:** Nutella Shot/Shout balance, visuals, and
+6. **Finalized placeholder skills:** Enzotella Shot/Shout balance, visuals, and
    gameplay integration.
 7. **Sandbox/debug mode (QA):** secret `67` menu unlock (runtime-only, re-enter
    after reload/SPA close), isolated sandbox session with a unique flat map,

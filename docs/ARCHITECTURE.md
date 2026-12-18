@@ -198,7 +198,7 @@ Order is part of the contract: changing it changes replay/network behavior.
 3. **skills pre-physics**: walk intent, jump buffer, dash request, fly vertical
    intent, and other pre-physics skill behavior.
 4. **physics**: integrate bodies and resolve tile collisions (X, then Y).
-5. **skills post-physics**: melee, Mogging, Nutella shot, shout, and other
+5. **skills post-physics**: melee, Mogging, Enzotella shot, shout, and other
    post-physics skills (hitboxes/projectiles use integrated positions).
 6. **projectiles**: move projectiles and resolve tile/enemy collisions.
 7. **ai**: patrol and enemy intent.

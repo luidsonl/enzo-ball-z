@@ -137,7 +137,7 @@ pub enum Text {
     MoveSixSeven,
     MoveMelee,
     MoveMogging,
-    SkillNutellaShot,
+    SkillEnzotellaShot,
     SkillShout,
     SkillEmpty,
     SkillNoAura,
@@ -151,7 +151,7 @@ pub enum Text {
     SkillAuraCost,
 
     // Itens
-    ItemNutellaGun,
+    ItemEnzotellaGun,
 
     // Overlays de fase
     PhaseBanner,
@@ -365,8 +365,8 @@ impl I18n {
             (Language::English, Text::MoveMelee) => "Punch (Soco)",
             (Language::PtBr, Text::MoveMogging) => "Mogada",
             (Language::English, Text::MoveMogging) => "Mogging",
-            (Language::PtBr, Text::SkillNutellaShot) => "Tiro de Enzotella",
-            (Language::English, Text::SkillNutellaShot) => "Enzotella Shot",
+            (Language::PtBr, Text::SkillEnzotellaShot) => "Tiro de Enzotella",
+            (Language::English, Text::SkillEnzotellaShot) => "Enzotella Shot",
             (Language::PtBr, Text::SkillShout) => "Grito",
             (Language::English, Text::SkillShout) => "Shout",
             (Language::PtBr, Text::SkillEmpty) => "Vazio",
@@ -391,8 +391,8 @@ impl I18n {
             (Language::English, Text::SkillAuraCost) => "Aura cost",
 
             // Itens
-            (Language::PtBr, Text::ItemNutellaGun) => "Arma de Enzotella",
-            (Language::English, Text::ItemNutellaGun) => "Enzotella Gun",
+            (Language::PtBr, Text::ItemEnzotellaGun) => "Arma de Enzotella",
+            (Language::English, Text::ItemEnzotellaGun) => "Enzotella Gun",
 
             // Overlays
             (Language::PtBr, Text::PhaseBanner) => "FASE 1  ·  CHEGUE À BANDEIRA",
@@ -492,7 +492,7 @@ impl I18n {
 
     pub fn item(self, kind: ItemKind) -> &'static str {
         match kind {
-            ItemKind::NutellaGun => self.t(Text::ItemNutellaGun),
+            ItemKind::EnzotellaGun => self.t(Text::ItemEnzotellaGun),
             ItemKind::Sneakers67 => match self.language() {
                 Language::PtBr => "Tênis 67",
                 Language::English => "67 Sneakers",
@@ -531,7 +531,7 @@ impl I18n {
             SkillId::Fly => self.t(Text::MoveFly),
             SkillId::Melee => self.t(Text::MoveMelee),
             SkillId::Mogging => self.t(Text::MoveMogging),
-            SkillId::NutellaShot => self.t(Text::SkillNutellaShot),
+            SkillId::EnzotellaShot => self.t(Text::SkillEnzotellaShot),
             SkillId::Shout => self.t(Text::SkillShout),
         }
     }
@@ -548,8 +548,8 @@ impl I18n {
             (Language::English, SkillId::Melee) => "Simple punch with cooldown. Each punch uses a random animation frame and damage scales with strength, ego, and equipment.",
             (Language::PtBr, SkillId::Mogging) => "Dispara um projétil de aura que atravessa inimigos. Dano baseado em aura, ego e tier da habilidade.",
             (Language::English, SkillId::Mogging) => "Fires an aura projectile that pierces enemies. Damage is based on aura, ego, and skill tier.",
-            (Language::PtBr, SkillId::NutellaShot) => "Disparo de projétil concedido por equipamento. Dano escala com ego e nível da habilidade.",
-            (Language::English, SkillId::NutellaShot) => "Equipment-granted projectile shot. Damage scales with ego and skill level.",
+            (Language::PtBr, SkillId::EnzotellaShot) => "Disparo de projétil concedido por equipamento. Dano escala com ego e nível da habilidade.",
+            (Language::English, SkillId::EnzotellaShot) => "Equipment-granted projectile shot. Damage scales with ego and skill level.",
             (Language::PtBr, SkillId::Shout) => "Grito em área que causa dano e empurra inimigos. Dano/alcance escalam com ego e nível da habilidade.",
             (Language::English, SkillId::Shout) => "Area shout that deals damage and knocks enemies back. Damage/range scale with ego and skill level.",
         }
@@ -659,13 +659,13 @@ mod tests {
         Text::MoveSixSeven,
         Text::MoveMelee,
         Text::MoveMogging,
-        Text::SkillNutellaShot,
+        Text::SkillEnzotellaShot,
         Text::SkillShout,
         Text::SkillEmpty,
         Text::SkillNoAura,
         Text::SkillCooldown,
         Text::SkillLocked,
-        Text::ItemNutellaGun,
+        Text::ItemEnzotellaGun,
         Text::PhaseBanner,
         Text::ControlsLine1,
         Text::ControlsLine2,
@@ -706,7 +706,7 @@ mod tests {
         i18n.set_language(Language::English);
         assert_eq!(i18n.t(Text::Play), "Play");
         assert_eq!(i18n.attribute(Attribute::Speed), "Speed");
-        assert_eq!(i18n.item(ItemKind::NutellaGun), "Enzotella Gun");
+        assert_eq!(i18n.item(ItemKind::EnzotellaGun), "Enzotella Gun");
         assert_eq!(i18n.skill(SkillId::Mogging), "Mogging");
         assert_eq!(i18n.equip_slot(EquipSlot::Hands), "Hands");
     }

@@ -283,7 +283,7 @@ mod tests {
     fn items_are_stored_but_not_actors() {
         let mut store = EntityStore::new();
         let item = store.spawn(EntitySpec::item(
-            ItemData::NUTELLA_GUN,
+            ItemData::ENZOTELLA_GUN,
             Vec2::new(10.0, 10.0),
         ));
         assert_eq!(store.items().count(), 1);
@@ -296,10 +296,10 @@ mod tests {
         let mut store = EntityStore::new();
         let player = store.spawn(EntitySpec::player(0, Vec2::ZERO));
 
-        store.equip(player, &ItemData::NUTELLA_GUN).unwrap();
+        store.equip(player, &ItemData::ENZOTELLA_GUN).unwrap();
 
         let entity = store.get(player).unwrap();
-        assert!(entity.equipment.has(EquipmentTags::NUTELLA_GUN));
+        assert!(entity.equipment.has(EquipmentTags::ENZOTELLA_GUN));
     }
 
     #[test]
@@ -312,11 +312,11 @@ mod tests {
             entity.attributes.health = 2;
         }
 
-        store.equip(player, &ItemData::NUTELLA_GUN).unwrap();
+        store.equip(player, &ItemData::ENZOTELLA_GUN).unwrap();
         store.equip(player, &ItemData::FLYING_CAPE).unwrap();
 
         let entity = store.get(player).unwrap();
-        assert!(entity.equipment.has(EquipmentTags::NUTELLA_GUN));
+        assert!(entity.equipment.has(EquipmentTags::ENZOTELLA_GUN));
         assert!(entity.equipment.has(EquipmentTags::CAPE));
 
         let removed = store
@@ -326,7 +326,7 @@ mod tests {
             .unwrap();
         assert_eq!(removed.slot, EquipSlot::Hands);
         let entity = store.get(player).unwrap();
-        assert!(!entity.equipment.has(EquipmentTags::NUTELLA_GUN));
+        assert!(!entity.equipment.has(EquipmentTags::ENZOTELLA_GUN));
     }
 
     #[test]
@@ -338,7 +338,7 @@ mod tests {
             ..Attributes::ZERO
         };
         assert!(matches!(
-            store.equip(slime, &ItemData::NUTELLA_GUN),
+            store.equip(slime, &ItemData::ENZOTELLA_GUN),
             Err(EquipError::WrongEntityType { .. })
         ));
     }

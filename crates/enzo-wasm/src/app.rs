@@ -1174,7 +1174,7 @@ impl GameSession {
                         if let Some(pos) = entity_center(&self.current, target) {
                             let color = match skill {
                                 SkillId::Melee => AURA,
-                                SkillId::Mogging | SkillId::NutellaShot => PURPLE,
+                                SkillId::Mogging | SkillId::EnzotellaShot => PURPLE,
                                 _ => STEEL,
                             };
                             self.effects.sparks(pos, color, 6);
@@ -1193,7 +1193,7 @@ impl GameSession {
                     GameEvent::SkillProjectileSpawned { owner, skill, .. } => {
                         if let Some(pos) = entity_center(&self.current, owner) {
                             self.effects.sparks(pos, PURPLE, 10);
-                            if !matches!(skill, SkillId::NutellaShot) {
+                            if !matches!(skill, SkillId::EnzotellaShot) {
                                 let label = self.i18n.skill(skill);
                                 self.messages.spawn_floating(
                                     label.to_owned(),

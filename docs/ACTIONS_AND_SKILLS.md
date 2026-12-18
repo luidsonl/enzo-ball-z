@@ -24,7 +24,7 @@
 | Functional loadout-editing UI | **Partial** | DOM HUD/Skills panel can select a slot and assign/clear **unlocked** skills via `loadoutAssign`/`loadoutClear` (core-authoritative). Full UX remains pending: requirement lock reasons/toasts in editor, swap/move clarity in all flows, polish, and pause/loadout-edit flow integration. |
 | `KeyBindings` persistence + rebind UI | **Not done** | Defaults are hardcoded; no `enzoballz.bindings.v1` model/UI yet. |
 | HTML/mobile/DOM bridge (`UiState`, exports, touch) | **Partial** | Implemented in parts: Rust `ui_bridge`/`ui_controller` export `UiState` JSON and semantic actions (`enzo_ui_action`, `enzo_loadout_assign/clear`, `enzo_action_down/up`); `web/ui/*` renders DOM menus, HUD tabs/panels (Status point distribution, Skills, Equipment, Items), and mobile controls. Remaining/planned: full HTML-bridge packaging as originally scoped, broader touch UX polish, and eventual migration of DOM UI implementation to Vue/Vite if adopted. |
-| Placeholder skills finalized (`NutellaShot`, `Shout`, `Kick`) | **Partial / Planned** | `NutellaShot`/`Shout` placeholders exist; **Kick** is a planned new slot skill. Balance, ranges, visuals, particles, icons, and gameplay integration need implementation/refinement. |
+| Placeholder skills finalized (`EnzotellaShot`, `Shout`, `Kick`) | **Partial / Planned** | `EnzotellaShot`/`Shout` placeholders exist; **Kick** is a planned new slot skill. Balance, ranges, visuals, particles, icons, and gameplay integration need implementation/refinement. |
 | Crouch mechanic + new combat animations | **Planned** | Add crouch mechanic (not a skill slot) with crouch animation frames and body/collision height halved while crouching; add shout and kick animation frames and wire combat animations (including Mogging triggering punch animation). |
 | Unified stat/damage rebalancing (Ego as intelligence) | **Planned** | Keep/clarify **Ego** as intelligence status attribute (Aura = mana). Rebalance scale so base health/aura `100 -> 10` and equalize point effects with damage/aura/health values; Slime contact damage target `2–4`; rebalance melee/skill damage and aura costs accordingly. |
 | Expanded slot/loadout/save/determinism scenario tests | **Partial** | Core tests pass; targeted slot/loadout/cooldown/lock/save migration scenario coverage should be expanded (see plan). |
@@ -46,7 +46,7 @@ The target separates four things that were mixed together:
 3. **Equipped slot** (core rule): which `SkillId` is in slot 1–4.
 4. **Skill** (core module): requirements, state, activation, cost, and assets.
 
-This lets the player swap jump, dash, punch, Mogging, fly, Nutella shot, or
+This lets the player swap jump, dash, punch, Mogging, fly, Enzotella shot, or
 shout between slots without the keyboard, HUD, or network knowing the skill.
 
 ## 2. Decisions
@@ -402,7 +402,7 @@ Rules:
   does not activate, even if the client requests it.
 - Level-up and equipment changes can unlock or lock skills. The loadout does not
   change by itself; the slot becomes locked and the menu shows the reason.
-- Item-granted skills (e.g., Nutella Gun) use an equipment tag. While the item is
+- Item-granted skills (e.g., Enzotella Gun) use an equipment tag. While the item is
   equipped, the skill is available; when unequipped, it remains in the slot but
   locked.
 - The skills menu should list all `SkillId`s, with lock/reason for unavailable
@@ -514,13 +514,13 @@ Module rules:
 | Fly (`Fly`) | Movement | Hold | playable, level 5, Aura 5 | 0 | 0 | Pre-physics | Implemented (core) |
 | Melee (`Melee`) | Attack | Press | playable, level 1 | 0 | 0.30 s | Post-physics | Implemented (core, simple punch) |
 | Mogging (`Mogging`) | Attack | Press | playable, level 1 | 25 | 0.35 s | Post-physics | Implemented (core) |
-| Nutella Shot (`NutellaShot`) | Attack | Press | playable, level 1, `NUTELLA_GUN` | 0 | 0.25 s | Post-physics | Placeholder (core) |
+| Enzotella Shot (`EnzotellaShot`) | Attack | Press | playable, level 1, `ENZOTELLA_GUN` | 0 | 0.25 s | Post-physics | Placeholder (core) |
 | Shout (`Shout`) | Attack | Press | playable, level 1 | 4 (aura) | 2.0s (base, tier-scaled) | Post-physics | Implemented (area damage + knockback) |
 | Kick (`Kick`) | Attack | Press | playable, level 1 (TBD) | TBD | TBD | Post-physics | Planned |
 
 Notes:
 
-- Nutella Shot/Shout/Kick numbers are placeholders; balancing comes later and
+- Enzotella Shot/Shout/Kick numbers are placeholders; balancing comes later and
   must follow the planned unified stat/damage rebalance.
 - `Melee` is the current punch skill. Internal name remains `Melee`; UI may
   display “Punch”. It is implemented as a simple single-hit attack (no combo
@@ -597,7 +597,7 @@ skill pipeline while keeping the rest:
 4. **physics**: integrate body and resolve tile collisions. Dash overrides
    horizontal velocity; fly overrides gravity behavior as specified; SixSeven
    applies slowdown.
-5. **skills post-physics**: melee, Mogging, Nutella shot, shout, and any
+5. **skills post-physics**: melee, Mogging, Enzotella shot, shout, and any
    `PostPhysics` skill. Hitboxes/projectiles use the integrated position.
 6. **projectiles**: move projectiles and resolve tile/enemy collisions.
 7. **ai**: patrol and enemy intent.
@@ -634,7 +634,7 @@ assets/
     │   ├── icon.png
     │   ├── projectile.png    # spawned entity
     │   └── impact.png
-    ├── nutella_shot/
+    ├── enzotella_shot/
     │   ├── icon.png
     │   ├── projectile.png
     │   └── splash.png
@@ -807,7 +807,7 @@ Modal overlay opened by `OpenSkills` (or the HUD skills dot):
 Details:
 
 - Unavailable skills show a lock, reduced opacity, and reason (e.g., “Level 5”,
-  “Aura 5”, “Requires Nutella Gun”).
+  “Aura 5”, “Requires Enzotella Gun”).
 - Already-equipped skills show an “Slot N” badge; clicking with another slot
   selected swaps/moves.
 - Catalog is grouped by `SkillCategory` (Movement/Attack/Utility), but any skill
@@ -909,7 +909,7 @@ crates/enzo-core/src/
 │   ├── fly.rs
 │   ├── melee.rs
 │   ├── mogging.rs
-│   ├── nutella_shot.rs
+│   ├── enzotella_shot.rs
 │   └── shout.rs
 ├── entities/
 │   ├── entity.rs            # Entity { locomotion, skills, ... }

@@ -21,11 +21,11 @@ pub const REQUIREMENTS: Requirements = Requirements {
     min_level: 1,
     min_skill_level: 1,
     min_attributes: AttributeSet::ZERO,
-    required_equipment: EquipmentTags::NUTELLA_GUN,
+    required_equipment: EquipmentTags::ENZOTELLA_GUN,
 };
 
 pub static DEF: SkillDef = SkillDef {
-    id: SkillId::NutellaShot,
+    id: SkillId::EnzotellaShot,
     category: SkillCategory::Attack,
     source: SkillSource::Equipment,
     activation: Activation::Press,
@@ -38,17 +38,17 @@ pub static DEF: SkillDef = SkillDef {
     timing: SkillTiming::PostPhysics,
     can_use_underwater: true,
     assets: SkillAssets {
-        icon: "assets/skills/nutella_shot/icon.png",
-        entity: Some("assets/skills/nutella_shot/projectile.png"),
-        particles: Some("assets/skills/nutella_shot/splash.png"),
+        icon: "assets/skills/enzotella_shot/icon.png",
+        entity: Some("assets/skills/enzotella_shot/projectile.png"),
+        particles: Some("assets/skills/enzotella_shot/splash.png"),
     },
 };
 
 /// Visual/animation metadata co-located with the skill module.
 pub mod visual {
-    pub const ICON: &str = "assets/skills/nutella_shot/icon.png";
-    pub const PROJECTILE: &str = "assets/skills/nutella_shot/projectile.png";
-    pub const SPLASH: &str = "assets/skills/nutella_shot/splash.png";
+    pub const ICON: &str = "assets/skills/enzotella_shot/icon.png";
+    pub const PROJECTILE: &str = "assets/skills/enzotella_shot/projectile.png";
+    pub const SPLASH: &str = "assets/skills/enzotella_shot/splash.png";
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -72,7 +72,7 @@ pub fn activate(
         .map(|entity| {
             let ctx = entity.skill_context();
             (
-                SkillId::NutellaShot.tier_steps(ctx).max(0) as f32,
+                SkillId::EnzotellaShot.tier_steps(ctx).max(0) as f32,
                 entity.attributes.ego as f32,
             )
         })
@@ -91,7 +91,7 @@ pub fn activate(
         act.rect.y + (act.rect.h - SIZE.y) * 0.5,
     );
     let projectile = store.spawn(EntitySpec::projectile(
-        SkillId::NutellaShot,
+        SkillId::EnzotellaShot,
         act.entity_id,
         pos,
         facing,
@@ -116,13 +116,13 @@ pub fn activate(
 
     events.push(GameEvent::SkillProjectileSpawned {
         owner: act.entity_id,
-        skill: SkillId::NutellaShot,
+        skill: SkillId::EnzotellaShot,
         projectile,
     });
     events.push(GameEvent::SkillActivated {
         player: act.entity_id,
         slot: act.slot,
-        skill: SkillId::NutellaShot,
+        skill: SkillId::EnzotellaShot,
     });
     SkillResult::Started
 }

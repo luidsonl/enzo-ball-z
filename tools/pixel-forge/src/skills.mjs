@@ -23,7 +23,7 @@ const VISUAL_HINTS = {
   Fly: { icon: ['#3a7bd5', '#b8f7ff'], particles: 'aura' },
   Melee: { icon: [P.dirtDark, P.gold], particles: 'impact' },
   Mogging: { icon: ['#2f3f8f', '#5ef2ff'], entity: '#8aefff', particles: 'impact' },
-  NutellaShot: { icon: [P.crateDark, P.woodLight], entity: P.crate, particles: 'splash' },
+  EnzotellaShot: { icon: [P.crateDark, P.woodLight], entity: P.crate, particles: 'splash' },
   Shout: { icon: ['#5b3a8a', P.white], particles: 'wave' },
   Kick: { icon: ['#6b4a2a', P.gold], particles: 'impact' },
 };

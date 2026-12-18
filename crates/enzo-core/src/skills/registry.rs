@@ -1,4 +1,4 @@
-use super::{dash, fly, jump, mogging, nutella_shot, punch, shout, SkillDef, SkillId};
+use super::{dash, enzotella_shot, fly, jump, mogging, punch, shout, SkillDef, SkillId};
 
 impl SkillId {
     pub const ALL: [SkillId; 7] = [
@@ -7,7 +7,7 @@ impl SkillId {
         SkillId::Fly,
         SkillId::Melee,
         SkillId::Mogging,
-        SkillId::NutellaShot,
+        SkillId::EnzotellaShot,
         SkillId::Shout,
     ];
 
@@ -20,7 +20,7 @@ impl SkillId {
             SkillId::Fly => 2,
             SkillId::Melee => 3,
             SkillId::Mogging => 4,
-            SkillId::NutellaShot => 5,
+            SkillId::EnzotellaShot => 5,
             SkillId::Shout => 6,
         }
     }
@@ -36,7 +36,7 @@ impl SkillId {
             2 => Some(SkillId::Fly),
             3 => Some(SkillId::Melee),
             4 => Some(SkillId::Mogging),
-            5 => Some(SkillId::NutellaShot),
+            5 => Some(SkillId::EnzotellaShot),
             6 => Some(SkillId::Shout),
             _ => None,
         }
@@ -49,7 +49,7 @@ impl SkillId {
             SkillId::Fly => &fly::DEF,
             SkillId::Melee => &punch::DEF,
             SkillId::Mogging => &mogging::DEF,
-            SkillId::NutellaShot => &nutella_shot::DEF,
+            SkillId::EnzotellaShot => &enzotella_shot::DEF,
             SkillId::Shout => &shout::DEF,
         }
     }

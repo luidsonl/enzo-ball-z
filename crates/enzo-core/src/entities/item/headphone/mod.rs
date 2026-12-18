@@ -15,7 +15,7 @@ impl ItemData {
         equipment: Equipment {
             tags: EquipmentTags::NONE,
             modifiers: AttributeSet::ZERO.with(AttributeId::SCREAMING, 1),
-            // Jump, Dash, Fly, Melee, Mogging, NutellaShot, Shout
+            // Jump, Dash, Fly, Melee, Mogging, EnzotellaShot, Shout
             skill_levels: [0, 0, 0, 0, 0, 0, 1],
         },
         requirements: ItemRequirements::new(&[EntityType::Playable], AttributeSet::ZERO),

@@ -234,7 +234,7 @@ rules (`AGENTS.md`): assets must be original and not copied from existing works.
 
 This section defines a concrete, scalable contract for appearance customization:
 skin color, hair, facial expressions/variations, clothing colors, and equipment
-(hats, shirts/clothes, pants, shoes, weapons/accessories such as a Nutella gun,
+(hats, shirts/clothes, pants, shoes, weapons/accessories such as a Enzotella Gun,
 fidget spinner, amoeba-themed item, etc.).
 
 ### 9.1 Viability
@@ -262,7 +262,7 @@ Define stable visual slots. Slots can be cosmetic, equipment-backed, or both.
 | `head_base` | Base head if separated | Optional; some rigs keep head in base body. |
 | `hair_front` | Hair visible in front | Can be hidden/replaced by hats/helmets depending on rules. |
 | `headgear` | Cap, hat, helmet | May hide hair or select a `hair_under_hat` variant. |
-| `weapon` | Nutella gun, fidget spinner, melee weapon, amoeba container/wand | Held/equipped visual; may be clip-dependent (idle vs attack/cast). |
+| `weapon` | Enzotella Gun, fidget spinner, melee weapon, amoeba container/wand | Held/equipped visual; may be clip-dependent (idle vs attack/cast). |
 | `back` | Cape, backpack | Optional. |
 | `front_fx` | Local cosmetic glow | Presentation only; gameplay VFX/projectiles are separate. |
 
@@ -295,7 +295,7 @@ index/clip mapping.
 - `headgear.hides_hair_front = true` → skip `hair_front` or load an alternate
   hair variant.
 - `expression = hurt` when hurt state/timer is active; fallback to `idle`.
-- `weapon` overlay may change by clip (`Idle`, `Cast_Nutella`, `Melee`), or a
+- `weapon` overlay may change by clip (`Idle`, `Cast_Enzotella`, `Melee`), or a
   skill may spawn a separate projectile entity instead of relying only on an
   overlay.
 
@@ -303,8 +303,8 @@ index/clip mapping.
 
 | Visual/gameplay case | Representation |
 |---|---|
-| Nutella gun equipped in hand | `weapon`/equipment visual layer + cast/attack animation pose. |
-| Nutella shot fired | **Gameplay projectile entity** from `enzo-core` snapshot/event; rendered by skill render module with its own sprite/VFX. |
+| Enzotella Gun equipped in hand | `weapon`/equipment visual layer + cast/attack animation pose. |
+| Enzotella shot fired | **Gameplay projectile entity** from `enzo-core` snapshot/event; rendered by skill render module with its own sprite/VFX. |
 | Fidget spinner equipped/used | Visual layer/animation + optional local VFX; if it has gameplay hitboxes/projectiles, those are core entities/events. |
 | Amoeba | Depends on design: cosmetic accessory/layer, held item, summoned companion entity, or projectile. If it affects gameplay, model it in `enzo-core` and render from snapshot/state. |
 
@@ -371,7 +371,7 @@ Use a generated/versioned manifest to avoid scattered hardcoded paths.
     "weapon": { "order": 120 }
   },
   "visuals": {
-    "weapon.nutella_gun": "assets/sprites/equipment/weapon/nutella_gun.png",
+    "weapon.enzotella_gun": "assets/sprites/equipment/weapon/enzotella_gun.png",
     "headgear.cap_red": "assets/sprites/equipment/head/cap_red.png"
   }
 }

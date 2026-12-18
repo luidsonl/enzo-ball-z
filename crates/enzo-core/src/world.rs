@@ -17,7 +17,7 @@ use crate::math::Vec2;
 use crate::mechanics::{self, Locomotion};
 use crate::progression::{self, SaveData};
 use crate::skills::{
-    mogging, nutella_shot, punch, shout, LoadoutChange, LoadoutError, LoadoutRequest,
+    enzotella_shot, mogging, punch, shout, LoadoutChange, LoadoutError, LoadoutRequest,
     SkillActivation, SkillId, SkillResult, SkillTiming,
 };
 use crate::snapshot::WorldSnapshot;
@@ -734,14 +734,14 @@ impl World {
                     }
                     r
                 }
-                SkillId::NutellaShot => {
+                SkillId::EnzotellaShot => {
                     let Some(entity) = self.store.get_mut(entity_id) else {
                         return;
                     };
-                    let mut state = entity.skills.nutella_shot;
-                    let r = nutella_shot::activate(&mut state, act, &mut self.store, events);
+                    let mut state = entity.skills.enzotella_shot;
+                    let r = enzotella_shot::activate(&mut state, act, &mut self.store, events);
                     if let Some(entity) = self.store.get_mut(entity_id) {
-                        entity.skills.nutella_shot = state;
+                        entity.skills.enzotella_shot = state;
                     }
                     r
                 }
@@ -1504,15 +1504,15 @@ mod tests {
     #[test]
     fn unequip_clears_unavailable_skill_from_loadout() {
         let mut world = World::new(LEVEL_1).unwrap();
-        world.equip(0, &ItemKind::NutellaGun.data()).unwrap();
+        world.equip(0, &ItemKind::EnzotellaGun.data()).unwrap();
         let player = world.store_mut().player_mut(0).unwrap();
         player
             .skills
             .loadout
-            .assign(ActionSlot::Slot2, SkillId::NutellaShot);
+            .assign(ActionSlot::Slot2, SkillId::EnzotellaShot);
         assert_eq!(
             player.skills.loadout.get(ActionSlot::Slot2),
-            Some(SkillId::NutellaShot)
+            Some(SkillId::EnzotellaShot)
         );
 
         assert!(world.unequip_slot(0, EquipSlot::Hands));
@@ -1613,7 +1613,7 @@ mod tests {
 
         let item_count_before = world.store().items().count();
         assert!(world
-            .sandbox_spawn_item(ItemKind::NutellaGun, crate::math::Vec2::new(240.0, 100.0))
+            .sandbox_spawn_item(ItemKind::EnzotellaGun, crate::math::Vec2::new(240.0, 100.0))
             .is_some());
         assert_eq!(world.store().items().count(), item_count_before + 1);
     }
@@ -1623,7 +1623,7 @@ mod tests {
         let mut world = World::new_sandbox(crate::levels::SANDBOX_LEVEL).unwrap();
         let pos = crate::math::Vec2::new(240.0, 120.0);
         let falling = world
-            .sandbox_spawn_item(ItemKind::NutellaGun, pos)
+            .sandbox_spawn_item(ItemKind::EnzotellaGun, pos)
             .expect("sword item");
         let floating = world
             .sandbox_spawn_item(ItemKind::EnzotellaSmall, pos)

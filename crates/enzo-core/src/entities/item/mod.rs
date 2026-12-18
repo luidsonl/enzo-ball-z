@@ -13,9 +13,9 @@
 //! o componente genérico e a construção da entidade-item no mundo.
 
 pub mod enzotella;
+pub mod enzotella_gun;
 pub mod flying_cape;
 pub mod headphone;
-pub mod nutella_gun;
 pub mod smart_watch;
 pub mod sneakers_67;
 
@@ -78,7 +78,7 @@ impl ItemCategory {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum ItemKind {
-    NutellaGun,
+    EnzotellaGun,
     Sneakers67,
     EnzotellaBig,
     EnzotellaMedium,
@@ -90,7 +90,7 @@ pub enum ItemKind {
 
 impl ItemKind {
     pub const ALL: [Self; 8] = [
-        Self::NutellaGun,
+        Self::EnzotellaGun,
         Self::Sneakers67,
         Self::EnzotellaBig,
         Self::EnzotellaMedium,
@@ -110,7 +110,7 @@ impl ItemKind {
 
     pub const fn display_name(self) -> &'static str {
         match self {
-            Self::NutellaGun => "Enzotella Gun",
+            Self::EnzotellaGun => "Enzotella Gun",
             Self::Sneakers67 => "67 Sneakers",
             Self::EnzotellaBig => "Big Enzotella",
             Self::EnzotellaMedium => "Medium Enzotella",
@@ -123,7 +123,7 @@ impl ItemKind {
 
     pub const fn id(self) -> &'static str {
         match self {
-            Self::NutellaGun => "nutella_gun",
+            Self::EnzotellaGun => "enzotella_gun",
             Self::Sneakers67 => "sneakers_67",
             Self::EnzotellaBig => "enzotella_big",
             Self::EnzotellaMedium => "enzotella_medium",
@@ -143,7 +143,7 @@ impl ItemKind {
 
     pub const fn icon_path(self) -> &'static str {
         match self {
-            Self::NutellaGun => nutella_gun::visual::ICON,
+            Self::EnzotellaGun => enzotella_gun::visual::ICON,
             Self::Sneakers67 => sneakers_67::visual::ICON,
             Self::EnzotellaBig | Self::EnzotellaMedium | Self::EnzotellaSmall => {
                 enzotella::visual::ICON
@@ -161,7 +161,7 @@ impl ItemKind {
 
     pub fn data(self) -> ItemData {
         match self {
-            Self::NutellaGun => ItemData::NUTELLA_GUN,
+            Self::EnzotellaGun => ItemData::ENZOTELLA_GUN,
             Self::Sneakers67 => ItemData::SNEAKERS_67,
             Self::EnzotellaBig => ItemData::ENZOTELLA_BIG,
             Self::EnzotellaMedium => ItemData::ENZOTELLA_MEDIUM,
@@ -475,7 +475,7 @@ mod tests {
     #[test]
     fn enemies_cannot_equip_playable_items() {
         assert!(matches!(
-            ItemData::NUTELLA_GUN.can_be_equipped_by(EntityType::Enemy, strong()),
+            ItemData::ENZOTELLA_GUN.can_be_equipped_by(EntityType::Enemy, strong()),
             Err(EquipError::WrongEntityType {
                 current: EntityType::Enemy,
                 ..

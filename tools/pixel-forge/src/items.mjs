@@ -25,7 +25,7 @@ const VISUAL_HINTS = {
   bow: { bg: '#5a3a22', fg: P.woodLight, world: 'bow', equipped: 'bow', layer: 'hands' },
   body: { bg: '#555b66', fg: '#cfd8e6', world: 'plate', equipped: 'plate', layer: 'body' },
   amulet: { bg: '#2f5a4a', fg: '#8fffd8', world: 'gem', equipped: 'gem', layer: 'accessory' },
-  nutella_gun: { bg: '#2d3a2a', fg: '#7a5a3a', accent: '#b8a27a', world: 'enzotella_gun', equipped: 'enzotella_gun', layer: 'hands' },
+  enzotella_gun: { bg: '#2d3a2a', fg: '#7a5a3a', accent: '#b8a27a', world: 'enzotella_gun', equipped: 'enzotella_gun', layer: 'hands' },
   sword_67: { bg: '#2a355f', fg: '#7cf6ff', accent: '#ffd84d', world: 'blade67', equipped: 'blade67', layer: 'hands' },
   cap_67: { bg: '#2a355f', fg: '#ffd84d', accent: '#7cf6ff', world: 'cap', equipped: 'cap', layer: 'head' },
   shirt_67: { bg: '#2a355f', fg: '#7cf6ff', accent: '#ffd84d', world: 'shirt', equipped: 'shirt', layer: 'body' },
@@ -922,8 +922,8 @@ export function buildItemAssets(opts = {}) {
     const iconAbs = join(ROOT, iconRel);
     writePngIfChanged(iconAbs, iconCanvas, stats, encodePng);
 
-    // Generate world sprite (pickup). Nutella gun uses explicit AK47 world sprite.
-    if (item.id === 'nutella_gun') {
+    // Generate world sprite (pickup). Enzotella Gun uses explicit AK47 world sprite.
+    if (item.id === 'enzotella_gun') {
       const worldRel = visual.world || `assets/items/${item.id}/world.png`;
       const worldAbs = join(ROOT, worldRel);
       const worldCanvas = worldSprite(hint.world, hint.fg, hint.accent || null);

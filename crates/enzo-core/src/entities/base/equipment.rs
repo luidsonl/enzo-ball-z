@@ -20,7 +20,7 @@ impl EquipmentTags {
     pub const NONE: Self = Self(0);
     pub const SWORD: Self = Self(1 << 0);
     pub const BOW: Self = Self(1 << 1);
-    pub const NUTELLA_GUN: Self = Self(1 << 2);
+    pub const ENZOTELLA_GUN: Self = Self(1 << 2);
     pub const SIXSEVEN: Self = Self(1 << 3);
     pub const CAPE: Self = Self(1 << 4);
 
@@ -160,21 +160,21 @@ mod tests {
     #[test]
     fn equipment_from_item_has_tags() {
         let gun = Equipment {
-            tags: EquipmentTags::NUTELLA_GUN,
+            tags: EquipmentTags::ENZOTELLA_GUN,
             modifiers: AttributeSet::ZERO,
             skill_levels: crate::skills::NO_SKILL_LEVELS,
         };
-        assert!(gun.has(EquipmentTags::NUTELLA_GUN));
+        assert!(gun.has(EquipmentTags::ENZOTELLA_GUN));
         assert!(!gun.has(EquipmentTags::CAPE));
     }
 
     #[test]
     fn tags_require_all_bits() {
-        let tags = EquipmentTags::NUTELLA_GUN.with(EquipmentTags::CAPE);
-        assert!(tags.contains(EquipmentTags::NUTELLA_GUN));
+        let tags = EquipmentTags::ENZOTELLA_GUN.with(EquipmentTags::CAPE);
+        assert!(tags.contains(EquipmentTags::ENZOTELLA_GUN));
         assert!(tags.contains(EquipmentTags::CAPE));
-        assert!(tags.contains(EquipmentTags::NUTELLA_GUN.with(EquipmentTags::CAPE)));
-        assert!(!EquipmentTags::NUTELLA_GUN.contains(EquipmentTags::CAPE));
+        assert!(tags.contains(EquipmentTags::ENZOTELLA_GUN.with(EquipmentTags::CAPE)));
+        assert!(!EquipmentTags::ENZOTELLA_GUN.contains(EquipmentTags::CAPE));
         assert!(EquipmentTags::NONE.is_empty());
     }
 
@@ -183,9 +183,9 @@ mod tests {
         let mut items = [None; EquipSlot::COUNT];
         items[EquipSlot::Hands.index()] = Some(EquippedItem {
             slot: EquipSlot::Hands,
-            kind: ItemKind::NutellaGun,
+            kind: ItemKind::EnzotellaGun,
             equipment: Equipment {
-                tags: EquipmentTags::NUTELLA_GUN,
+                tags: EquipmentTags::ENZOTELLA_GUN,
                 modifiers: AttributeSet::ZERO,
                 skill_levels: crate::skills::NO_SKILL_LEVELS,
             },
@@ -201,7 +201,7 @@ mod tests {
         });
 
         let total = Equipment::from_equipped(&items);
-        assert!(total.has(EquipmentTags::NUTELLA_GUN));
+        assert!(total.has(EquipmentTags::ENZOTELLA_GUN));
         assert!(total.has(EquipmentTags::CAPE));
         assert_eq!(total.modifiers.get(AttributeId::HEALTH), 1);
     }

@@ -110,7 +110,7 @@ A rig defines how all character layers align:
 - `slots`: draw order and composition rules (`order`, `hiddenBy`, required,
   fallback behavior).
 - `anchors` (optional): hand/muzzle/fx points per clip/frame (useful for
-  Nutella gun, SixSeven hand poses, held items).
+  Enzotella Gun, SixSeven hand poses, held items).
 
 All layers for the same rig must share compatible grid/frame mapping.
 
@@ -135,14 +135,14 @@ Rules are explicit and data-driven:
 - `headgear` may hide `hair_front` or select an alternate variant.
 - `expression` is chosen from gameplay/visual state (`hurt`, `attack`, `cast`,
   `idle`) with fallback.
-- `weapon` visuals can vary by clip; gameplay projectiles (e.g. Nutella shot)
+- `weapon` visuals can vary by clip; gameplay projectiles (e.g. Enzotella shot)
   remain separate entities/sprites.
 
 ### 4.5 Visual definition
 
 A visual definition binds a stable ID to a rig/slot/source:
 
-- `id`: `weapon.nutella_gun`, `headgear.cap_red`, `expression.hurt`
+- `id`: `weapon.enzotella_gun`, `headgear.cap_red`, `expression.hurt`
 - `rig`: `enzo_32`
 - `slot`: `weapon`
 - `covers`: clips covered by this visual
@@ -210,8 +210,8 @@ module generators, but aligned with EnzoBallZ contracts:
 
 ```bash
 pixel-forge generate block crate --symbol D --solid --hits 3
-pixel-forge generate skill nutella-shot --category attack --source equipment
-pixel-forge generate visual weapon.nutella_gun --rig enzo_32 --slot weapon
+pixel-forge generate skill enzotella-shot --category attack --source equipment
+pixel-forge generate visual weapon.enzotella_gun --rig enzo_32 --slot weapon
 pixel-forge generate rig enzo_32 --cell 32 --clips idle,run,jump,sixseven_a
 ```
 

@@ -151,8 +151,8 @@ fn items() -> Vec<ItemOut> {
             if et.contains(enzo_core::entities::EquipmentTags::BOW) {
                 tags.push("bow".to_owned());
             }
-            if et.contains(enzo_core::entities::EquipmentTags::NUTELLA_GUN) {
-                tags.push("nutella_gun".to_owned());
+            if et.contains(enzo_core::entities::EquipmentTags::ENZOTELLA_GUN) {
+                tags.push("enzotella_gun".to_owned());
             }
             if et.contains(enzo_core::entities::EquipmentTags::SIXSEVEN) {
                 tags.push("sixseven".to_owned());

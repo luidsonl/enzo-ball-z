@@ -194,7 +194,7 @@ pub fn update_projectiles(
         let mut vel = entity.body.vel;
         let size = entity.body.size;
 
-        if skill == SkillId::NutellaShot {
+        if skill == SkillId::EnzotellaShot {
             // Gentle fall so the shot arcs slightly before hitting the ground.
             vel.y = (vel.y + 220.0 * dt).min(crate::physics::MAX_FALL_SPEED);
         }

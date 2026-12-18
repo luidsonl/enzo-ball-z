@@ -52,7 +52,7 @@ export function translateSkillCalc(text, lang = "en") {
     if (line === "Range") return "Alcance";
     if (line === "Knockback") return "Repulsão";
 
-    if (line === "- Requires: Nutella Gun (equipment)") return "- Requer: Arma de Nutella (equipamento)";
+    if (line === "- Requires: Enzotella Gun (equipment)") return "- Requer: Arma de Enzotella (equipamento)";
     if (line === "- Upward lift: yes") return "- Elevação para cima: sim";
     if (line === "- Total: fixed knockback") return "- Total: repulsão fixa";
     if (line === "- Total: none") return "- Total: nenhum";
