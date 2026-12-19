@@ -156,7 +156,7 @@ pub fn update(
                 patrol_air(entity, &mut state);
             }
         }
-        BetabotKind::Enzotella | BetabotKind::Mogger | BetabotKind::Screamer => {
+        BetabotKind::Enzotella | BetabotKind::Mogger => {
             match state.mode {
                 BotMode::Chase => {
                     shooter_chase(entity, level, &mut state, target, dir_to_target);
@@ -174,9 +174,27 @@ pub fn update(
                 ai.wants_skill = Some(match state.kind {
                     BetabotKind::Enzotella => SkillId::EnzotellaShot,
                     BetabotKind::Mogger => SkillId::Mogging,
-                    BetabotKind::Screamer => SkillId::Shout,
                     _ => SkillId::Melee,
                 });
+                state.action_cooldown = SHOOT_INTERVAL_TICKS;
+            }
+        }
+        BetabotKind::Screamer => {
+            match state.mode {
+                BotMode::Chase => {
+                    screamer_chase(entity, level, &mut state, target, dir_to_target);
+                }
+                BotMode::ReturnHome => return_home(entity, level, &mut state),
+                BotMode::Patrol => patrol_ground(entity, level, &mut state),
+            }
+            tick_cooldown(&mut state.action_cooldown);
+            let aimed = target.is_some_and(|t| is_aimed_at(entity, state.kind, t));
+            if aimed && state.action_cooldown == 0 {
+                if let Some(dir) = dir_to_target.filter(|d| *d != 0) {
+                    entity.body.facing = dir;
+                    state.patrol_dir = dir;
+                }
+                ai.wants_skill = Some(SkillId::Shout);
                 state.action_cooldown = SHOOT_INTERVAL_TICKS;
             }
         }
@@ -313,6 +331,32 @@ fn shooter_chase(
         }
         entity.body.facing = dir_to_player;
     } else if abs_dx > SHOOT_KEEP_DISTANCE {
+        chase_or_patrol(entity, level, state, Some(dir_to_player));
+        entity.body.facing = dir_to_player;
+    } else {
+        entity.locomotion.walk.intent_x = 0;
+        entity.body.facing = dir_to_player;
+        state.patrol_dir = dir_to_player;
+    }
+}
+
+fn screamer_chase(
+    entity: &mut Entity,
+    level: &Level,
+    state: &mut BetabotAi,
+    target: Option<Vec2>,
+    _dir_to_target: Option<i8>,
+) {
+    let Some(target) = target else {
+        entity.locomotion.walk.intent_x = 0;
+        return;
+    };
+    let dx = target.x - entity.body.center().x;
+    let abs_dx = dx.abs();
+    let dir_to_player = if dx >= 0.0 { 1 } else { -1 };
+
+    // Get close enough to cast shout (aim range is ~96px).
+    if abs_dx > 72.0 {
         chase_or_patrol(entity, level, state, Some(dir_to_player));
         entity.body.facing = dir_to_player;
     } else {
