@@ -17,7 +17,7 @@ pub const LIFETIME: f32 = 2.2;
 pub const DAMAGE: f32 = 2.0;
 
 pub const REQUIREMENTS: Requirements = Requirements {
-    entity_types: &[EntityType::Playable],
+    entity_types: &[EntityType::Playable, EntityType::Enemy],
     min_level: 1,
     min_skill_level: 1,
     min_attributes: AttributeSet::ZERO,

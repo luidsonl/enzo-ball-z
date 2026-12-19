@@ -15,7 +15,7 @@ pub const FLY_ACCEL: f32 = 900.0;
 pub const AURA_PER_SECOND: f32 = 2.0;
 
 pub const REQUIREMENTS: Requirements = Requirements::new(
-    &[EntityType::Playable],
+    &[EntityType::Playable, EntityType::Enemy],
     1,
     AttributeSet::ZERO,
     EquipmentTags::NONE,

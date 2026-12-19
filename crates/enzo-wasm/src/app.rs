@@ -906,6 +906,30 @@ impl GameSession {
                 // Spawn selected enemy centered on the cursor world position.
                 let (kind, size) = match self.sandbox_tool.selected_enemy {
                     1 => ("giant_slime", enzo_core::entities::GIANT_SLIME_SIZE),
+                    2 => (
+                        "betabot_jumper",
+                        enzo_core::entities::actors::betabot::BETABOT_SIZE,
+                    ),
+                    3 => (
+                        "betabot_puncher",
+                        enzo_core::entities::actors::betabot::BETABOT_SIZE,
+                    ),
+                    4 => (
+                        "betabot_flyer",
+                        enzo_core::entities::actors::betabot::BETABOT_FLYER_SIZE,
+                    ),
+                    5 => (
+                        "betabot_enzotella",
+                        enzo_core::entities::actors::betabot::BETABOT_SIZE,
+                    ),
+                    6 => (
+                        "betabot_mogger",
+                        enzo_core::entities::actors::betabot::BETABOT_SIZE,
+                    ),
+                    7 => (
+                        "betabot_screamer",
+                        enzo_core::entities::actors::betabot::BETABOT_SIZE,
+                    ),
                     _ => ("slime", enzo_core::entities::SLIME_SIZE),
                 };
                 let spawn_pos = enzo_core::math::Vec2::new(

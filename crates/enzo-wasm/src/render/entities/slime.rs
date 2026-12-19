@@ -93,6 +93,7 @@ mod tests {
                 species: enzo_core::entities::EnemySpecies::Slime,
                 patrol_dir: 1,
                 stun,
+                attack_flash: 0.0,
             }),
             projectile: None,
             item: None,

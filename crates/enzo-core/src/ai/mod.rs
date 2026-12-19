@@ -7,19 +7,23 @@
 //! Para adicionar um inimigo novo: crie `ai/<especie>.rs`, adicione uma variante
 //! em [`AiBehavior`], um construtor em [`Ai`] e ligue no `EntitySpec`.
 
+pub mod betabot;
 pub mod slime;
 
+pub use betabot::{BetabotAi, BetabotKind};
 pub use slime::SlimeAi;
 
 use crate::entities::{EntityId, EntityStore};
 use crate::map::Level;
+use crate::skills::SkillId;
 
 /// Comportamentos conhecidos. Cada variante carrega o estado do comportamento,
 /// então dois inimigos da mesma espécie não compartilham memória.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub enum AiBehavior {
     Slime(SlimeAi),
+    Betabot(BetabotAi),
 }
 
 impl AiBehavior {
@@ -27,16 +31,21 @@ impl AiBehavior {
     pub fn patrol_dir(self) -> i8 {
         match self {
             Self::Slime(state) => state.patrol_dir,
+            Self::Betabot(state) => state.patrol_dir,
         }
     }
 }
 
 /// Componente de IA anexado a entidades não-jogáveis.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct Ai {
     pub behavior: AiBehavior,
     pub enabled: bool,
+    /// One-tick jump request consumed by world movement/physics step.
+    pub wants_jump: bool,
+    /// One-tick skill request consumed by world skill resolution.
+    pub wants_skill: Option<SkillId>,
 }
 
 impl Ai {
@@ -44,6 +53,8 @@ impl Ai {
         Self {
             behavior,
             enabled: true,
+            wants_jump: false,
+            wants_skill: None,
         }
     }
 
@@ -53,6 +64,10 @@ impl Ai {
 
     pub fn slime_with_dir(patrol_dir: i8) -> Self {
         Self::new(AiBehavior::Slime(SlimeAi::new(patrol_dir)))
+    }
+
+    pub fn betabot(kind: BetabotKind, home: crate::math::Vec2) -> Self {
+        Self::new(AiBehavior::Betabot(BetabotAi::new(kind, home)))
     }
 
     pub fn patrol_dir(self) -> i8 {
@@ -68,6 +83,9 @@ pub fn update(store: &mut EntityStore, level: &Level) {
         .map(|entity| entity.id)
         .collect();
 
+    // Player target (MVP: player 0 center).
+    let player_center = store.player(0).map(|p| p.body.center());
+
     for id in ids {
         let Some(entity) = store.get_mut(id) else {
             continue;
@@ -76,13 +94,26 @@ pub fn update(store: &mut EntityStore, level: &Level) {
             continue;
         };
 
+        ai.wants_jump = false;
+        ai.wants_skill = None;
+
         if !ai.enabled || !entity.health.is_alive() {
             entity.locomotion.walk.intent_x = 0;
+            if let Some(slot) = entity.ai_mut() {
+                *slot = ai;
+            }
             continue;
         }
 
         ai.behavior = match ai.behavior {
             AiBehavior::Slime(state) => AiBehavior::Slime(slime::update(entity, level, state)),
+            AiBehavior::Betabot(state) => AiBehavior::Betabot(betabot::update(
+                entity,
+                level,
+                state,
+                player_center,
+                &mut ai,
+            )),
         };
         if let Some(slot) = entity.ai_mut() {
             *slot = ai;

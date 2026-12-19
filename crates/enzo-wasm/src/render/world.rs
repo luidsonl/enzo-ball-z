@@ -106,6 +106,13 @@ fn draw_enemies(
                 interpolate_pos(previous, entity, alpha),
                 time,
             );
+        } else if is_betabot(entity) {
+            entities::betabot::draw(
+                sprites,
+                entity,
+                interpolate_pos(previous, entity, alpha),
+                time,
+            );
         } else {
             entities::slime::draw(
                 sprites,
@@ -115,6 +122,18 @@ fn draw_enemies(
             );
         }
     }
+}
+
+fn is_betabot(entity: &EntitySnapshot) -> bool {
+    matches!(
+        entity.enemy.as_ref().map(|e| e.species),
+        Some(enzo_core::entities::EnemySpecies::BetabotJumper)
+            | Some(enzo_core::entities::EnemySpecies::BetabotPuncher)
+            | Some(enzo_core::entities::EnemySpecies::BetabotFlyer)
+            | Some(enzo_core::entities::EnemySpecies::BetabotEnzotella)
+            | Some(enzo_core::entities::EnemySpecies::BetabotMogger)
+            | Some(enzo_core::entities::EnemySpecies::BetabotScreamer)
+    )
 }
 
 fn draw_projectiles(

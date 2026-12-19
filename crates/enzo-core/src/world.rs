@@ -514,6 +514,7 @@ impl World {
 
         // 7. AI
         ai::update(&mut self.store, &self.level);
+        self.resolve_enemy_ai_actions(events);
 
         // 8. Colisões
         mechanics::combat::contact_damage(&mut self.store, events);
@@ -551,11 +552,19 @@ impl World {
         // 11. Limpeza
         let mut dead_to_despawn = Vec::new();
         let mut split_spawns: Vec<Vec2> = Vec::new();
+        let mut drop_spawns: Vec<(ItemKind, Vec2)> = Vec::new();
+        for entity in self.store.enemies_mut() {
+            if let Some(enemy) = entity.enemy_mut() {
+                if enemy.attack_flash > 0.0 {
+                    enemy.attack_flash = (enemy.attack_flash - DT).max(0.0);
+                }
+            }
+        }
         for entity in self.store.enemies_mut() {
             if entity.health.is_alive() {
                 continue;
             }
-            let (species, timer_ready) = {
+            let (species, timer_ready, drop, drop_awarded) = {
                 let Some(enemy) = entity.enemy_mut() else {
                     continue;
                 };
@@ -564,7 +573,12 @@ impl World {
                 } else {
                     enemy.death_timer = (enemy.death_timer - DT).max(0.0);
                 }
-                (enemy.species, enemy.death_timer <= 0.0)
+                (
+                    enemy.species,
+                    enemy.death_timer <= 0.0,
+                    enemy.drop,
+                    enemy.drop_awarded,
+                )
             };
             if timer_ready {
                 if species == EnemySpecies::GiantSlime {
@@ -577,6 +591,19 @@ impl World {
                         ));
                     }
                 }
+                if let Some(kind) = drop {
+                    if !drop_awarded {
+                        if let Some(enemy) = entity.enemy_mut() {
+                            enemy.drop_awarded = true;
+                        }
+                        let size = kind.data().world_physics.collision_size;
+                        let pos = Vec2::new(
+                            entity.body.center().x - size.x * 0.5,
+                            entity.body.bottom() - size.y,
+                        );
+                        drop_spawns.push((kind, pos));
+                    }
+                }
                 dead_to_despawn.push(entity.id);
             }
         }
@@ -585,6 +612,9 @@ impl World {
         }
         for pos in split_spawns {
             spawn_enemy(&mut self.store, "slime", pos);
+        }
+        for (kind, pos) in drop_spawns {
+            self.store.spawn(EntitySpec::item(kind.data(), pos));
         }
 
         let dead_players: Vec<EntityId> = self
@@ -768,6 +798,147 @@ impl World {
                     }
                     if cooldown > 0.0 {
                         entity.skills.cooldowns[skill.index()] = cooldown + DT;
+                    }
+                }
+            }
+        }
+    }
+
+    fn resolve_enemy_ai_actions(&mut self, events: &mut Vec<GameEvent>) {
+        let ids: Vec<EntityId> = self
+            .store
+            .iter()
+            .filter(|e| e.is_enemy() && e.health.is_alive())
+            .map(|e| e.id)
+            .collect();
+
+        for entity_id in ids {
+            let (wants_jump, wants_skill, on_ground, jump_speed, stats, rect, facing, team) = {
+                let Some(entity) = self.store.get(entity_id) else {
+                    continue;
+                };
+                let Some(ai) = entity.ai().copied() else {
+                    continue;
+                };
+                (
+                    ai.wants_jump,
+                    ai.wants_skill,
+                    entity.body.on_ground,
+                    entity.stats.jump_speed,
+                    entity.stats,
+                    entity.body.rect(),
+                    entity.body.facing,
+                    entity.team,
+                )
+            };
+
+            if wants_jump && on_ground {
+                if let Some(entity) = self.store.get_mut(entity_id) {
+                    entity.body.vel.y = -jump_speed;
+                    entity.body.on_ground = false;
+                }
+            }
+
+            let Some(skill) = wants_skill else {
+                continue;
+            };
+            // Enemies use direct skill activation (simple deterministic bot behavior).
+            let cooldown = {
+                let Some(entity) = self.store.get(entity_id) else {
+                    continue;
+                };
+                entity.skills.cooldowns[skill.index()]
+            };
+            if cooldown > 0.0 {
+                continue;
+            }
+
+            let aura = {
+                let Some(entity) = self.store.get(entity_id) else {
+                    continue;
+                };
+                entity.max_aura()
+            };
+            let context = {
+                let Some(entity) = self.store.get(entity_id) else {
+                    continue;
+                };
+                entity.skill_context()
+            };
+            if skill.availability(context).is_err() {
+                continue;
+            }
+
+            let act = crate::skills::SkillActivation {
+                entity_id,
+                slot: crate::input::ActionSlot::Slot1,
+                input: crate::input::SlotInput::pressed(),
+                move_x: 0,
+                move_y: 0,
+                rect,
+                facing,
+                aura,
+                stats: &stats,
+                team,
+                tick: self.tick,
+            };
+
+            let result = match skill {
+                SkillId::Melee => {
+                    let Some(entity) = self.store.get_mut(entity_id) else {
+                        continue;
+                    };
+                    let mut state = entity.skills.punch;
+                    let r = punch::activate(&mut state, act, &mut self.store, events);
+                    if let Some(entity) = self.store.get_mut(entity_id) {
+                        entity.skills.punch = state;
+                    }
+                    r
+                }
+                SkillId::Mogging => {
+                    let Some(entity) = self.store.get_mut(entity_id) else {
+                        continue;
+                    };
+                    let mut state = entity.skills.mogging;
+                    let r = mogging::activate(&mut state, act, &mut self.store, events);
+                    if let Some(entity) = self.store.get_mut(entity_id) {
+                        entity.skills.mogging = state;
+                    }
+                    r
+                }
+                SkillId::EnzotellaShot => {
+                    let Some(entity) = self.store.get_mut(entity_id) else {
+                        continue;
+                    };
+                    let mut state = entity.skills.enzotella_shot;
+                    let r = enzotella_shot::activate(&mut state, act, &mut self.store, events);
+                    if let Some(entity) = self.store.get_mut(entity_id) {
+                        entity.skills.enzotella_shot = state;
+                    }
+                    r
+                }
+                SkillId::Shout => {
+                    let Some(entity) = self.store.get_mut(entity_id) else {
+                        continue;
+                    };
+                    let mut state = entity.skills.shout;
+                    let r = shout::activate(&mut state, act, &mut self.store, events);
+                    if let Some(entity) = self.store.get_mut(entity_id) {
+                        entity.skills.shout = state;
+                    }
+                    r
+                }
+                _ => crate::skills::SkillResult::Idle,
+            };
+
+            if matches!(result, crate::skills::SkillResult::Started) {
+                let cooldown = skill.effective_cooldown(context);
+                if let Some(entity) = self.store.get_mut(entity_id) {
+                    if cooldown > 0.0 {
+                        entity.skills.cooldowns[skill.index()] = cooldown + DT;
+                    }
+                    if let Some(enemy) = entity.enemy_mut() {
+                        enemy.attack_flash = 0.25;
                     }
                 }
             }
@@ -1272,6 +1443,12 @@ impl World {
         let id = match kind {
             "slime" | "" => self.store.spawn(EntitySpec::slime(pos)),
             "giant_slime" => self.store.spawn(EntitySpec::giant_slime(pos)),
+            "betabot_jumper" => self.store.spawn(EntitySpec::betabot_jumper(pos)),
+            "betabot_puncher" => self.store.spawn(EntitySpec::betabot_puncher(pos)),
+            "betabot_flyer" => self.store.spawn(EntitySpec::betabot_flyer(pos)),
+            "betabot_enzotella" => self.store.spawn(EntitySpec::betabot_enzotella(pos)),
+            "betabot_mogger" => self.store.spawn(EntitySpec::betabot_mogger(pos)),
+            "betabot_screamer" => self.store.spawn(EntitySpec::betabot_screamer(pos)),
             _ => return None,
         };
         Some(id)
@@ -1356,6 +1533,9 @@ fn enemy_anchor(tile: (usize, usize), kind: &str) -> Vec2 {
     let size = match kind {
         "slime" | "" => SLIME_SIZE,
         "giant_slime" => GIANT_SLIME_SIZE,
+        "betabot_jumper" | "betabot_puncher" | "betabot_enzotella" | "betabot_mogger"
+        | "betabot_screamer" => crate::entities::actors::betabot::BETABOT_SIZE,
+        "betabot_flyer" => crate::entities::actors::betabot::BETABOT_FLYER_SIZE,
         _ => SLIME_SIZE,
     };
     Vec2::new(
@@ -1371,6 +1551,24 @@ fn spawn_enemy(store: &mut EntityStore, kind: &str, pos: Vec2) {
         }
         "giant_slime" => {
             store.spawn(EntitySpec::giant_slime(pos));
+        }
+        "betabot_jumper" => {
+            store.spawn(EntitySpec::betabot_jumper(pos));
+        }
+        "betabot_puncher" => {
+            store.spawn(EntitySpec::betabot_puncher(pos));
+        }
+        "betabot_flyer" => {
+            store.spawn(EntitySpec::betabot_flyer(pos));
+        }
+        "betabot_enzotella" => {
+            store.spawn(EntitySpec::betabot_enzotella(pos));
+        }
+        "betabot_mogger" => {
+            store.spawn(EntitySpec::betabot_mogger(pos));
+        }
+        "betabot_screamer" => {
+            store.spawn(EntitySpec::betabot_screamer(pos));
         }
         _ => {
             store.spawn(EntitySpec::slime(pos));

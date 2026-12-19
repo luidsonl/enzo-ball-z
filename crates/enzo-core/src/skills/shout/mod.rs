@@ -17,7 +17,7 @@ pub const KNOCKBACK: f32 = 260.0;
 pub const ANIM_TIME: f32 = 0.25;
 
 pub const REQUIREMENTS: Requirements = Requirements::new(
-    &[EntityType::Playable],
+    &[EntityType::Playable, EntityType::Enemy],
     1,
     AttributeSet::ZERO.with(AttributeId::SCREAMING, 1),
     EquipmentTags::NONE,

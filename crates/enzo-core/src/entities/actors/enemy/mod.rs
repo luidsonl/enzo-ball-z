@@ -7,6 +7,8 @@
 //! O comportamento de IA não fica aqui: ele é o componente
 //! [`crate::ai::Ai`], com um módulo por comportamento.
 
+use crate::entities::item::ItemKind;
+
 /// Espécies conhecidas pelo core. Cada variante deve ter um módulo concreto em
 /// `entities/` e um comportamento em `ai/`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -14,6 +16,12 @@
 pub enum EnemySpecies {
     Slime,
     GiantSlime,
+    BetabotJumper,
+    BetabotPuncher,
+    BetabotFlyer,
+    BetabotEnzotella,
+    BetabotMogger,
+    BetabotScreamer,
 }
 
 /// Estado comum a qualquer inimigo. A intenção de patrulha fica no componente
@@ -31,6 +39,12 @@ pub struct EnemyData {
     /// Remaining time for the dying/despawn animation after health reaches zero.
     /// While > 0, the entity stays in the world for rendering but is inactive.
     pub death_timer: f32,
+    /// Optional item dropped once when the enemy dies.
+    pub drop: Option<ItemKind>,
+    /// Guards one-time drop spawning.
+    pub drop_awarded: bool,
+    /// Short visual timer for attack telegraph/state.
+    pub attack_flash: f32,
 }
 
 #[cfg(test)]
@@ -46,6 +60,9 @@ mod tests {
             vulnerable_to_jump_damage: true,
             xp_awarded: false,
             death_timer: 0.0,
+            drop: None,
+            drop_awarded: false,
+            attack_flash: 0.0,
         };
         assert_eq!(data.species, EnemySpecies::Slime);
         assert_eq!(data.xp_reward, 10.0);

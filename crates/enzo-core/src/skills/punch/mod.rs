@@ -18,7 +18,7 @@ pub const PUNCH_KNOCKBACK_SPEED: f32 = 220.0;
 pub const PUNCH_KNOCKBACK_STUN: f32 = 0.18;
 
 pub const REQUIREMENTS: Requirements = Requirements::new(
-    &[EntityType::Playable],
+    &[EntityType::Playable, EntityType::Enemy],
     1,
     AttributeSet::ZERO,
     EquipmentTags::NONE,

@@ -43,6 +43,30 @@ pub mod slime {
     pub const DYING_B: usize = 5;
 }
 
+pub mod betabot {
+    pub const IDLE_A: usize = 0;
+    pub const IDLE_B: usize = 1;
+    pub const WALK_A: usize = 2;
+    pub const WALK_B: usize = 3;
+    pub const HURT: usize = 4;
+    pub const DYING_A: usize = 5;
+    pub const DYING_B: usize = 6;
+    pub const ATTACK_A: usize = 7;
+}
+
+pub fn betabot_sheet_path(species: enzo_core::entities::EnemySpecies) -> &'static str {
+    use enzo_core::entities::EnemySpecies;
+    match species {
+        EnemySpecies::BetabotJumper => "assets/entities/betabot_jumper/sheet.png",
+        EnemySpecies::BetabotPuncher => "assets/entities/betabot_puncher/sheet.png",
+        EnemySpecies::BetabotFlyer => "assets/entities/betabot_flyer/sheet.png",
+        EnemySpecies::BetabotEnzotella => "assets/entities/betabot_enzotella/sheet.png",
+        EnemySpecies::BetabotMogger => "assets/entities/betabot_mogger/sheet.png",
+        EnemySpecies::BetabotScreamer => "assets/entities/betabot_screamer/sheet.png",
+        _ => SLIME_SHEET_PATH,
+    }
+}
+
 pub mod tile {
     pub const GROUND_TOP: usize = 0;
     pub const GROUND_FILL: usize = 1;
@@ -318,6 +342,25 @@ impl Sprites {
         draw_lazy(
             &self.assets,
             SLIME_SHEET_PATH,
+            Some(source),
+            dest,
+            flip_x,
+            tint,
+        );
+    }
+
+    pub fn draw_betabot(
+        &self,
+        species: enzo_core::entities::EnemySpecies,
+        frame: usize,
+        dest: Rect,
+        flip_x: bool,
+        tint: Color,
+    ) {
+        let source = Rect::new(frame as f32 * ACTOR_CELL, 0.0, ACTOR_CELL, ACTOR_CELL);
+        draw_lazy(
+            &self.assets,
+            betabot_sheet_path(species),
             Some(source),
             dest,
             flip_x,

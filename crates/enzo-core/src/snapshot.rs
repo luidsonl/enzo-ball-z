@@ -156,6 +156,8 @@ pub struct EnemySnapshot {
     pub species: EnemySpecies,
     pub patrol_dir: i8,
     pub stun: f32,
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub attack_flash: f32,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -260,6 +262,7 @@ impl EntitySnapshot {
                     .map(|ai| ai.patrol_dir())
                     .unwrap_or(if entity.body.facing >= 0 { 1 } else { -1 }),
                 stun: entity.impact.stun,
+                attack_flash: enemy.attack_flash,
             }),
             projectile: entity.projectile().map(|projectile| ProjectileSnapshot {
                 owner: projectile.owner,

@@ -275,7 +275,9 @@ impl Entity {
     }
 
     pub fn aura(&self) -> f32 {
-        self.player().map(|player| player.aura).unwrap_or(0.0)
+        self.player()
+            .map(|player| player.aura)
+            .unwrap_or(self.stats.max_aura)
     }
 
     pub fn rect(&self) -> Rect {
