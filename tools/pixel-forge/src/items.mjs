@@ -769,8 +769,8 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
         // Hanging above shirt on crouched body.
         drawGun(dx + 12 + lean, dy + bodyY - 2);
       } else {
-        // Hanging above shirt/chest when not shooting.
-        drawGun(dx + 12 + lean, dy + bodyY - 1);
+        // Hanging above shirt/chest when not shooting (standing).
+        drawGun(dx + 12 + lean, dy + bodyY + 3);
       }
     }
   } else if (kind === 'cap') {
