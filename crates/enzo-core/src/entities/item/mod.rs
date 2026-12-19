@@ -19,6 +19,7 @@ pub mod headphone;
 pub mod mogger_gun;
 pub mod smart_watch;
 pub mod sneakers_67;
+pub mod wine_cup;
 
 use crate::math::Vec2;
 use crate::mechanics::Locomotion;
@@ -88,10 +89,11 @@ pub enum ItemKind {
     FlyingCape,
     SmartWatch,
     MoggerGun,
+    WineCup,
 }
 
 impl ItemKind {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::EnzotellaGun,
         Self::Sneakers67,
         Self::EnzotellaBig,
@@ -101,6 +103,7 @@ impl ItemKind {
         Self::FlyingCape,
         Self::SmartWatch,
         Self::MoggerGun,
+        Self::WineCup,
     ];
 
     pub const fn code(self) -> u8 {
@@ -122,6 +125,7 @@ impl ItemKind {
             Self::FlyingCape => "Flying Cape",
             Self::SmartWatch => "Smart Watch",
             Self::MoggerGun => "Mogger Gun",
+            Self::WineCup => "Wine Cup",
         }
     }
 
@@ -136,6 +140,7 @@ impl ItemKind {
             Self::FlyingCape => "flying_cape",
             Self::SmartWatch => "smart_watch",
             Self::MoggerGun => "mogger_gun",
+            Self::WineCup => "wine_cup",
         }
     }
 
@@ -157,6 +162,7 @@ impl ItemKind {
             Self::FlyingCape => flying_cape::visual::ICON,
             Self::SmartWatch => smart_watch::visual::ICON,
             Self::MoggerGun => mogger_gun::visual::ICON,
+            Self::WineCup => wine_cup::visual::ICON,
         }
     }
 
@@ -176,6 +182,7 @@ impl ItemKind {
             Self::FlyingCape => ItemData::FLYING_CAPE,
             Self::SmartWatch => ItemData::SMART_WATCH,
             Self::MoggerGun => ItemData::MOGGER_GUN,
+            Self::WineCup => ItemData::WINE_CUP,
         }
     }
 
@@ -309,6 +316,8 @@ pub enum ItemConsumableEffect {
     HealFixed(f32),
     /// Heals a fraction of max HP (e.g. 0.25 = 1/4). Not consumed if HP is full.
     HealFractionOfMaxHealth(f32),
+    /// Restores a fraction of max aura. Not consumed if aura is full.
+    RestoreAuraFractionOfMax(f32),
 }
 
 impl ItemConsumableEffect {
@@ -318,9 +327,9 @@ impl ItemConsumableEffect {
             return 0.0;
         }
         let raw = match self {
-            Self::None => 0.0,
             Self::HealFixed(amount) => amount,
             Self::HealFractionOfMaxHealth(fraction) => max_health * fraction,
+            Self::None | Self::RestoreAuraFractionOfMax(_) => 0.0,
         };
         if raw <= 0.0 {
             0.0
@@ -329,13 +338,36 @@ impl ItemConsumableEffect {
         }
     }
 
+    /// Returns the aura amount that can be applied now (clamped to missing aura).
+    pub fn resolve_aura(self, current_aura: f32, max_aura: f32) -> f32 {
+        if max_aura <= 0.0 || current_aura >= max_aura {
+            return 0.0;
+        }
+        let raw = match self {
+            Self::RestoreAuraFractionOfMax(fraction) => max_aura * fraction,
+            Self::None | Self::HealFixed(_) | Self::HealFractionOfMaxHealth(_) => 0.0,
+        };
+        if raw <= 0.0 {
+            0.0
+        } else {
+            raw.min((max_aura - current_aura).max(0.0))
+        }
+    }
+
     /// Whether consuming this effect should be allowed now.
-    pub fn can_apply(self, current_health: f32, max_health: f32) -> bool {
+    pub fn can_apply(
+        self,
+        current_health: f32,
+        max_health: f32,
+        current_aura: f32,
+        max_aura: f32,
+    ) -> bool {
         match self {
             Self::None => false,
             Self::HealFixed(_) | Self::HealFractionOfMaxHealth(_) => {
                 self.resolve_heal(current_health, max_health) > 0.0
             }
+            Self::RestoreAuraFractionOfMax(_) => self.resolve_aura(current_aura, max_aura) > 0.0,
         }
     }
 }

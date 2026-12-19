@@ -168,6 +168,9 @@ fn items() -> Vec<ItemOut> {
                 ItemConsumableEffect::HealFractionOfMaxHealth(v) => {
                     serde_json::json!({"type": "heal_fraction_of_max_health", "fraction": v})
                 }
+                ItemConsumableEffect::RestoreAuraFractionOfMax(v) => {
+                    serde_json::json!({"type": "restore_aura_fraction_of_max", "fraction": v})
+                }
             };
             ItemOut {
                 id: kind.id().to_owned(),

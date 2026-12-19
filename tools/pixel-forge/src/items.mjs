@@ -37,6 +37,7 @@ const VISUAL_HINTS = {
   headphone: { bg: '#243044', fg: '#8fd3ff', accent: '#d7f2ff', world: 'headphone', equipped: 'headphone', layer: 'head' },
   flying_cape: { bg: '#7a2f3a', fg: '#d85a5a', accent: '#ffd36a', world: 'cape', equipped: 'cape', layer: 'body' },
   smart_watch: { bg: '#2b3a4a', fg: '#d8e4f0', accent: '#7cf6ff', world: 'watch', equipped: 'watch', layer: 'hands', icon: 'custom', iconWorld: 'watch_icon' },
+  wine_cup: { bg: '#2a1a2a', fg: '#d4c8b8', accent: '#8a1e4a', world: 'wine_cup', equipped: 'wine_cup', layer: null },
 };
 
 function loadContract() {
@@ -125,6 +126,65 @@ function pose(frame) {
   if (frame.startsWith('swim_')) return { y: -1, step: frame==='swim_1'?1:-1, crouch:false };
   if (frame === 'dying_0' || frame === 'dead_0') return { y: 2, step: 0, crouch:true };
   return { y: 0, step: 0, crouch:false };
+}
+
+function drawWineCup(c, x, y, w, h) {
+  // Simple wine cup: clean pixel shapes.
+  const base = 20;
+  const scale = Math.max(1, Math.floor(Math.min(w, h) / base));
+  const ox = Math.round(x + (w - base * scale) / 2);
+  const oy = Math.round(y + (h - base * scale) / 2);
+  const px = (dx, dy, col) => c.rect(ox + dx * scale, oy + dy * scale, scale, scale, col);
+
+  const outline = '#5a2a2a';
+  const glass = '#e8ddd2';
+  const wine = '#a02040';
+  const wineDark = '#7a1830';
+  const shine = '#ffffff';
+
+  // Bowl
+  const rows = [
+    [2, 5, 14],
+    [3, 5, 14],
+    [4, 5, 14],
+    [5, 5, 14],
+    [6, 6, 13],
+    [7, 6, 13],
+    [8, 7, 12],
+    [9, 7, 12],
+    [10, 8, 11],
+    [11, 8, 11],
+    [12, 9, 10],
+  ];
+  for (const [yy, l, r] of rows) {
+    px(l - 1, yy, outline);
+    px(r + 1, yy, outline);
+    for (let xx = l; xx <= r; xx++) {
+      if (yy <= 3) px(xx, yy, glass);
+      else if (xx === r || (xx === r - 1 && yy >= 7)) px(xx, yy, wineDark);
+      else px(xx, yy, wine);
+    }
+  }
+  // Rim top
+  for (let xx = 4; xx <= 15; xx++) px(xx, 2, outline);
+  // Bowl bottom
+  px(9, 13, outline);
+  px(10, 13, outline);
+
+  // Reflection
+  px(7, 5, shine);
+  px(7, 6, shine);
+  px(7, 7, shine);
+  px(7, 8, shine);
+
+  // Stem
+  px(9, 14, outline); px(10, 14, outline);
+  px(9, 15, outline); px(10, 15, outline);
+  px(9, 16, outline); px(10, 16, outline);
+
+  // Base (small foot)
+  for (let xx = 7; xx <= 12; xx++) px(xx, 17, outline);
+  for (let xx = 8; xx <= 11; xx++) px(xx, 17, glass);
 }
 
 function drawChocolatePot(c, x, y, w, h) {
@@ -238,11 +298,13 @@ function drawMoggerGun(c, x, y, opts = {}) {
 
 function icon(bg, fg, accent = null, worldKind = null) {
   const c = new Canvas(32, 32);
-  if (worldKind !== 'watch_icon' && worldKind !== 'enzotella_pot') {
+  if (worldKind !== 'watch_icon' && worldKind !== 'enzotella_pot' && worldKind !== 'wine_cup') {
     c.rect(0, 0, 32, 32, P.outline); c.rect(1, 1, 30, 30, bg); c.rect(2, 2, 28, 2, '#ffffff33');
   }
   if (worldKind === 'enzotella_pot') {
     drawChocolatePot(c, 0, 0, 32, 32);
+  } else if (worldKind === 'wine_cup') {
+    drawWineCup(c, 0, 0, 32, 32);
   } else if (worldKind === 'headphone') {
     // Headband
     c.rect(10, 8, 12, 2, fg);
@@ -282,7 +344,7 @@ function icon(bg, fg, accent = null, worldKind = null) {
   } else {
     c.rect(10, 8, 12, 16, fg); c.rect(12, 10, 8, 12, bg); c.rect(15, 6, 2, 20, '#ffffff55');
   }
-  if (accent && worldKind !== 'headphone' && worldKind !== 'watch_icon') draw67Mark(c, 11, 22, fg, accent);
+  if (accent && worldKind !== 'headphone' && worldKind !== 'watch_icon' && worldKind !== 'wine_cup' && worldKind !== 'enzotella_gun' && worldKind !== 'mogger_gun') draw67Mark(c, 11, 22, fg, accent);
   return c;
 }
 
@@ -290,6 +352,11 @@ function worldSprite(kind, fg, accent = null) {
   if (kind === 'enzotella_pot') {
     const c = new Canvas(16, 16);
     drawChocolatePot(c, 0, 0, 16, 16);
+    return c;
+  }
+  if (kind === 'wine_cup') {
+    const c = new Canvas(20, 20);
+    drawWineCup(c, 0, 0, 20, 20);
     return c;
   }
   const c = new Canvas(20, 20);

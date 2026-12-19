@@ -918,14 +918,24 @@ impl World {
                 let Some(player) = self.store.get_mut(player_eid) else {
                     return;
                 };
-                let current = player.health.current;
-                let max = player.stats.max_health;
-                let heal = item_data.consumable_effect.resolve_heal(current, max);
+                let hp = player.health.current;
+                let max_hp = player.stats.max_health;
+                let aura = player.aura();
+                let max_aura = player.stats.max_aura;
+                let heal = item_data.consumable_effect.resolve_heal(hp, max_hp);
+                let aura_gain = item_data.consumable_effect.resolve_aura(aura, max_aura);
                 if heal > 0.0 {
-                    player.health.current = (current + heal).min(max);
+                    player.health.current = (hp + heal).min(max_hp);
+                    true
+                } else if aura_gain > 0.0 {
+                    if let Some(p) = player.player_mut() {
+                        p.aura = (aura + aura_gain).min(max_aura);
+                    }
                     true
                 } else {
-                    item_data.consumable_effect.can_apply(current, max)
+                    item_data
+                        .consumable_effect
+                        .can_apply(hp, max_hp, aura, max_aura)
                 }
             };
             if applied {
