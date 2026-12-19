@@ -127,69 +127,51 @@ function pose(frame) {
   return { y: 0, step: 0, crouch:false };
 }
 
-function drawChocolatePot16(c, ox = 0, oy = 0) {
-  // 16x16 chocolate pot with "67" on label
-  // lid
-  c.rect(ox + 3, oy + 1, 10, 3, '#c7373d');
-  c.rect(ox + 4, oy + 1, 8, 1, '#e85a5f');
-  c.rect(ox + 3, oy + 3, 10, 1, '#8f1f24');
-  // neck
-  c.rect(ox + 4, oy + 4, 8, 1, '#9b5b34');
-  // pot body
-  c.rect(ox + 3, oy + 5, 10, 9, '#6b3a1c');
-  c.rect(ox + 4, oy + 5, 8, 8, '#7a4422');
-  c.rect(ox + 3, oy + 13, 10, 1, '#4a2812');
-  c.rect(ox + 3, oy + 5, 1, 8, '#4a2812');
-  c.rect(ox + 12, oy + 5, 1, 8, '#4a2812');
-  // chocolate at top inside
-  c.rect(ox + 4, oy + 5, 8, 2, '#4a2814');
-  c.rect(ox + 5, oy + 6, 6, 1, '#5a3118');
-  // label
-  c.rect(ox + 4, oy + 8, 8, 4, '#f3e7d3');
-  c.rect(ox + 4, oy + 8, 8, 1, '#ffffff');
-  c.rect(ox + 4, oy + 11, 8, 1, '#cdbb9b');
-  // "67"
-  // 6
-  c.rect(ox + 5, oy + 9, 1, 2, '#5a2f18');
-  c.rect(ox + 6, oy + 9, 1, 1, '#5a2f18');
-  c.rect(ox + 6, oy + 10, 1, 1, '#c83a3a');
-  // 7
-  c.rect(ox + 8, oy + 9, 3, 1, '#5a2f18');
-  c.rect(ox + 10, oy + 10, 1, 1, '#5a2f18');
-  c.rect(ox + 8, oy + 10, 1, 1, '#c83a3a');
-  // highlight/shadow
-  c.rect(ox + 4, oy + 7, 2, 5, '#8b533044');
-}
-
 function drawChocolatePot(c, x, y, w, h) {
-  if (w <= 16 && h <= 16) {
-    drawChocolatePot16(c, Math.round(x), Math.round(y));
-    return;
-  }
-  if (w <= 20 && h <= 20) {
-    // draw centered 16x16 pot in small canvases
-    drawChocolatePot16(c, Math.round(x + (w - 16) / 2), Math.round(y + (h - 16) / 2));
-    return;
-  }
-  // larger canvases: draw scaled 16x16 pixel art for crisp reuse
-  const scale = Math.max(1, Math.floor(Math.min(w, h) / 16));
-  const sprite = new Canvas(16, 16);
-  drawChocolatePot16(sprite, 0, 0);
-  const sw = 16 * scale;
-  const sh = 16 * scale;
+  // User-designed Enzotella sprite (32x32 base), scaled to requested size.
+  const base = 32;
+  const scale = Math.max(1, Math.floor(Math.min(w, h) / base));
+  const sw = base * scale;
+  const sh = base * scale;
   const ox = Math.round(x + (w - sw) / 2);
   const oy = Math.round(y + (h - sh) / 2);
-  for (let py = 0; py < 16; py += 1) {
-    for (let px = 0; px < 16; px += 1) {
-      const i = (py * 16 + px) * 4;
-      const a = sprite.data[i + 3];
-      if (a === 0) continue;
-      c.rect(ox + px * scale, oy + py * scale, scale, scale, [
-        sprite.data[i],
-        sprite.data[i + 1],
-        sprite.data[i + 2],
-        a,
-      ]);
+  const px = [
+    [],
+    [],
+    [[6,2,"#c7373d"],[8,16,"#e85a5f"],[24,2,"#c7373d"]],
+    [[6,2,"#c7373d"],[8,16,"#e85a5f"],[24,2,"#c7373d"]],
+    [[6,20,"#c7373d"]],
+    [[6,20,"#c7373d"]],
+    [[6,20,"#8f1f24"]],
+    [[6,20,"#8f1f24"]],
+    [[5,1,"#4a2812"],[6,2,"#4a2a16"],[8,16,"#9b5b34"],[24,2,"#4a2a16"],[26,1,"#4a2812"]],
+    [[5,1,"#4a2812"],[6,2,"#4a2a16"],[8,16,"#9b5b34"],[24,2,"#4a2a16"],[26,1,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,16,"#6b3a1c"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,16,"#6b3a1c"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,16,"#4a2814"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,16,"#4a2814"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,16,"#4a2a16"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,16,"#4a2a16"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,16,"#ffffff"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,16,"#ffffff"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,2,"#f3e7d3"],[10,4,"#5a2f18"],[14,2,"#f3e7d3"],[16,6,"#5a2f18"],[22,2,"#f3e7d3"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,2,"#f3e7d3"],[10,4,"#5a2f18"],[14,2,"#f3e7d3"],[16,6,"#5a2f18"],[22,2,"#f3e7d3"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,2,"#f3e7d3"],[10,2,"#5a2f18"],[12,2,"#c83a3a"],[14,2,"#f3e7d3"],[16,2,"#c83a3a"],[18,2,"#f3e7d3"],[20,2,"#5a2f18"],[22,2,"#f3e7d3"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,2,"#f3e7d3"],[10,2,"#5a2f18"],[12,2,"#c83a3a"],[14,2,"#f3e7d3"],[16,2,"#c83a3a"],[18,2,"#f3e7d3"],[20,2,"#5a2f18"],[22,2,"#f3e7d3"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,16,"#cdbb9b"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,16,"#cdbb9b"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,16,"#4a2a16"],[24,3,"#4a2812"]],
+    [[5,3,"#4a2812"],[8,16,"#4a2a16"],[24,3,"#4a2812"]],
+    [[5,22,"#4a2812"]],
+    [[5,22,"#4a2812"]],
+    [[5,1,"#4a2812"],[6,20,"#4a2a16"],[26,1,"#4a2812"]],
+    [[5,1,"#4a2812"],[6,20,"#4a2a16"],[26,1,"#4a2812"]],
+    [[5,1,"#4a2812"],[6,20,"#4a2a16"],[26,1,"#4a2812"]],
+    [],
+  ];
+  for (let py = 0; py < px.length; py++) {
+    for (const [rx, rw, col] of px[py]) {
+      c.rect(ox + rx * scale, oy + py * scale, rw * scale, scale, col);
     }
   }
 }
@@ -256,7 +238,7 @@ function drawMoggerGun(c, x, y, opts = {}) {
 
 function icon(bg, fg, accent = null, worldKind = null) {
   const c = new Canvas(32, 32);
-  if (worldKind !== 'watch_icon') {
+  if (worldKind !== 'watch_icon' && worldKind !== 'enzotella_pot') {
     c.rect(0, 0, 32, 32, P.outline); c.rect(1, 1, 30, 30, bg); c.rect(2, 2, 28, 2, '#ffffff33');
   }
   if (worldKind === 'enzotella_pot') {
