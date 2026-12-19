@@ -330,21 +330,17 @@ pub fn calc_info(
             let base_damage = shout::DAMAGE;
             let scaled_base = base_damage * scale;
             let damage_scaling_bonus = scaled_base - base_damage;
-            let ego_bonus = ego * 0.5 * (1.0 + 0.25 * steps_f);
+            let ego_bonus = ego * 0.35 * (1.0 + 0.2 * steps_f);
             let total = (scaled_base + ego_bonus).round().max(1.0);
 
-            let base_range = shout::RANGE;
-            let scaled_range = base_range * scale;
-            let range_scaling_bonus = scaled_range - base_range;
-            let range_ego_bonus = ego * 2.0 * scale;
-            let range = scaled_range + range_ego_bonus;
-
-            let base_kb = shout::KNOCKBACK;
-            let kb = base_kb * scale;
-            let kb_bonus = kb - base_kb;
+            let base_speed = shout::WAVE_SPEED;
+            let speed = base_speed * (1.0 + 0.05 * steps_f);
+            let base_life = shout::WAVE_LIFETIME;
+            let life = base_life + 0.04 * steps_f;
+            let range = speed * life;
 
             let mut damage_lines = vec![
-                "Damage".to_owned(),
+                "Damage (per wave)".to_owned(),
                 format!("- Base: {}", fmt_num(base_damage)),
             ];
             if !is_zero(damage_scaling_bonus) {
@@ -361,42 +357,19 @@ pub fn calc_info(
                 ));
             }
             damage_lines.push(format!("- Total: {}", fmt_num(total)));
+            damage_lines.push("- Burst: 7 wave projectiles".to_owned());
 
-            let mut range_lines = vec![
+            let range_lines = [
                 "Range".to_owned(),
-                format!("- Base: {} px", fmt_num(base_range)),
+                format!("- Speed: {} px/s", fmt_num(speed)),
+                format!("- Lifetime: {} s", fmt_num(life)),
+                format!("- Total: ~{} px", fmt_num(range)),
             ];
-            if !is_zero(range_scaling_bonus) {
-                range_lines.push(format!(
-                    "- Skill level: eff. {effective_level} (tier {tier_text}, includes item bonuses) -> +{} px",
-                    fmt_num(range_scaling_bonus)
-                ));
-            }
-            if !is_zero(range_ego_bonus) {
-                range_lines.push(format!(
-                    "- Ego: {} pts -> +{} px",
-                    fmt_num(ego),
-                    fmt_num(range_ego_bonus)
-                ));
-            }
-            range_lines.push(format!("- Total: {} px", fmt_num(range)));
-
-            let mut knockback_lines = vec![
-                "Knockback".to_owned(),
-                format!("- Base push: {} px/s", fmt_num(base_kb)),
-            ];
-            if !is_zero(kb_bonus) {
-                knockback_lines.push(format!(
-                    "- Skill level: eff. {effective_level} (tier {tier_text}, includes item bonuses) -> +{} px/s",
-                    fmt_num(kb_bonus)
-                ));
-            }
-            knockback_lines.push(format!("- Total: {} px/s push + upward lift", fmt_num(kb)));
 
             SkillCalcInfo {
                 damage: Some(damage_lines.join("\n")),
                 range: Some(range_lines.join("\n")),
-                knockback: Some(knockback_lines.join("\n")),
+                knockback: Some("Knockback\n- Total: none".to_owned()),
             }
         }
         _ => SkillCalcInfo::default(),

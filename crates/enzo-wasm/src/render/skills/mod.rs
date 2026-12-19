@@ -5,6 +5,7 @@
 pub mod enzotella_shot;
 pub mod mogging;
 pub mod punch;
+pub mod shout;
 
 use enzo_core::skills::SkillId;
 use enzo_core::snapshot::{EntitySnapshot, PlayerSnapshot};
@@ -20,6 +21,7 @@ pub fn draw_projectile(sprites: &Sprites, entity: &EntitySnapshot, pos: Vec2, ti
     match proj.skill {
         SkillId::Mogging => mogging::draw_projectile(sprites, entity, pos, time),
         SkillId::EnzotellaShot => enzotella_shot::draw_projectile(sprites, entity, pos, time),
+        SkillId::Shout => shout::draw_projectile(sprites, entity, pos, time),
         _ => mogging::draw_projectile(sprites, entity, pos, time), // fallback
     }
 }
@@ -32,5 +34,4 @@ pub fn draw_player_overlays(
     center: Vec2,
 ) {
     punch::draw_overlay(sprites, entity, player, center);
-    // Shout/outros overlays podem entrar aqui.
 }

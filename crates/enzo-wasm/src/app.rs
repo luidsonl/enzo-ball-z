@@ -1036,21 +1036,7 @@ impl GameSession {
         open_menu
     }
 
-    fn emit_continuous_particles(&mut self) {
-        use enzo_core::entities::ActionPose;
-        use enzo_core::snapshot::SnapshotKind;
-
-        for entity in &self.current.entities {
-            if entity.kind != SnapshotKind::Player {
-                continue;
-            }
-            let center = to_vec2(entity.pos) + to_vec2(entity.size) * 0.5;
-            let anim = entity.animation;
-            if matches!(anim.action, ActionPose::Shout) {
-                self.effects.emit_shout(center, entity.facing);
-            }
-        }
-    }
+    fn emit_continuous_particles(&mut self) {}
 
     /// Consome o tempo acumulado em ticks fixos. O primeiro tick do frame pode
     /// usar edges; os extras só repetem estados contínuos.
@@ -1217,7 +1203,10 @@ impl GameSession {
                     GameEvent::SkillProjectileSpawned { owner, skill, .. } => {
                         if let Some(pos) = entity_center(&self.current, owner) {
                             self.effects.sparks(pos, PURPLE, 10);
-                            if !matches!(skill, SkillId::EnzotellaShot | SkillId::Mogging) {
+                            if !matches!(
+                                skill,
+                                SkillId::EnzotellaShot | SkillId::Mogging | SkillId::Shout
+                            ) {
                                 let label = self.i18n.skill(skill);
                                 self.messages.spawn_floating(
                                     label.to_owned(),

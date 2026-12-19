@@ -241,6 +241,12 @@ pub fn update_projectiles(
                 .map(|target| target.health.damage(damage))
                 .unwrap_or(0.0);
             if applied <= 0.0 {
+                if damage <= 0.0 {
+                    if let Some(data) = store.get_mut(id).and_then(|entity| entity.projectile_mut())
+                    {
+                        data.hits.push(target_id);
+                    }
+                }
                 continue;
             }
             if let Some(data) = store.get_mut(id).and_then(|entity| entity.projectile_mut()) {

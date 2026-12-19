@@ -1,8 +1,8 @@
-//! Shout: area knockback utility (placeholder).
+//! Shout: launches a short-range burst of sound-wave projectiles.
 
-use crate::entities::{AttributeId, AttributeSet, EntityId, EntityStore, EquipmentTags};
+use crate::entities::{AttributeId, AttributeSet, EntitySpec, EntityStore, EquipmentTags};
 use crate::events::GameEvent;
-use crate::math::Rect;
+use crate::math::Vec2;
 
 use super::{
     Activation, EntityType, Requirements, SkillActivation, SkillAssets, SkillCategory, SkillDef,
@@ -11,9 +11,10 @@ use super::{
 
 pub const COST: f32 = 4.0;
 pub const COOLDOWN: f32 = 2.0;
-pub const RANGE: f32 = 72.0;
-pub const DAMAGE: f32 = 4.0;
-pub const KNOCKBACK: f32 = 260.0;
+pub const DAMAGE: f32 = 2.0;
+pub const WAVE_SIZE: Vec2 = Vec2::new(12.0, 10.0);
+pub const WAVE_SPEED: f32 = 320.0;
+pub const WAVE_LIFETIME: f32 = 0.45;
 pub const ANIM_TIME: f32 = 0.25;
 
 pub const REQUIREMENTS: Requirements = Requirements::new(
@@ -81,47 +82,57 @@ pub fn activate(
         })
         .unwrap_or((0.0, 0.0));
     let scale = 1.0 + 0.10 * steps;
-    let range = RANGE * scale + ego * 2.0 * scale;
-    let damage = (DAMAGE * scale + ego * 0.5 * (1.0 + 0.25 * steps))
+    let damage = (DAMAGE * scale + ego * 0.35 * (1.0 + 0.2 * steps))
         .round()
         .max(1.0);
+    let speed = WAVE_SPEED * (1.0 + 0.05 * steps);
+    let lifetime = WAVE_LIFETIME + 0.04 * steps;
+
     state.anim_timer = ANIM_TIME;
-    let hitbox = Rect::new(
-        act.rect.x - range,
-        act.rect.y - 8.0 * scale,
-        act.rect.w + range * 2.0,
-        act.rect.h + 16.0 * scale,
-    );
-    let targets: Vec<EntityId> = store
-        .hostiles_in_rect(hitbox, act.team)
-        .into_iter()
-        .filter(|id| *id != act.entity_id)
-        .filter(|id| store.get(*id).is_some_and(|entity| entity.is_actor()))
-        .collect();
-    for target_id in targets {
-        let Some(target) = store.get_mut(target_id) else {
-            continue;
-        };
-        if target.player().is_some_and(|p| p.sigma.is_active()) {
-            continue;
-        }
-        let dir = if target.center().x >= act.rect.center().x {
-            1.0
-        } else {
-            -1.0
-        };
-        let applied = target.health.damage(damage);
-        if applied > 0.0 {
-            crate::mechanics::apply_knockback(&mut target.body, dir, KNOCKBACK * scale, 120.0);
-            events.push(GameEvent::SkillHit {
-                attacker: act.entity_id,
-                target: target_id,
-                skill: SkillId::Shout,
-                damage: applied,
-                combo: 0,
-            });
-        }
+
+    let facing = if act.facing >= 0 { 1 } else { -1 };
+    let base_x = if facing > 0 {
+        act.rect.right() + 2.0
+    } else {
+        act.rect.x - WAVE_SIZE.x - 2.0
+    };
+    let center_y = act.rect.y + act.rect.h * 0.5;
+
+    // A wide burst of small wave projectiles.
+    let offsets: [(f32, f32); 7] = [
+        (-18.0, -90.0),
+        (-12.0, -55.0),
+        (-6.0, -25.0),
+        (0.0, 0.0),
+        (6.0, 25.0),
+        (12.0, 55.0),
+        (18.0, 90.0),
+    ];
+    for (idx, (y_off, vy)) in offsets.into_iter().enumerate() {
+        let pos = Vec2::new(base_x, center_y + y_off - WAVE_SIZE.y * 0.5);
+        // Only the center wave applies damage/hit feedback.
+        let projectile_damage = if idx == 3 { damage } else { 0.0 };
+        let projectile = store.spawn(
+            EntitySpec::projectile(
+                SkillId::Shout,
+                act.entity_id,
+                pos,
+                facing,
+                projectile_damage,
+                act.team,
+                WAVE_SIZE,
+                speed,
+                lifetime,
+            )
+            .with_velocity(Vec2::new(facing as f32 * speed, vy)),
+        );
+        events.push(GameEvent::SkillProjectileSpawned {
+            owner: act.entity_id,
+            skill: SkillId::Shout,
+            projectile,
+        });
     }
+
     events.push(GameEvent::SkillActivated {
         player: act.entity_id,
         slot: act.slot,
