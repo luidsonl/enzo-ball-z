@@ -214,6 +214,7 @@ impl App {
                             session.game_toast_text(),
                             Some(&session.input.bindings),
                             sandbox,
+                            session.pickup_available(),
                         );
                     }
                     Scene::MenuOverGame { menu, game } => {
@@ -230,6 +231,7 @@ impl App {
                             game.game_toast_text(),
                             Some(&game.input.bindings),
                             sandbox,
+                            false,
                         );
                     }
                 }
@@ -1478,6 +1480,10 @@ impl GameSession {
 
     fn game_toast_text(&self) -> Option<&str> {
         self.save_toast.as_ref().map(|(text, _)| text.as_str())
+    }
+
+    fn pickup_available(&self) -> bool {
+        self.pickup_prompt_text.is_some()
     }
 }
 

@@ -535,6 +535,7 @@ pub struct UiState {
     pub controls: Vec<UiControlBinding>,
     pub supported_keys: Vec<UiSupportedKey>,
     pub sandbox: Option<UiSandboxState>,
+    pub pickup_available: bool,
 }
 
 // --- State building ---
@@ -734,6 +735,7 @@ fn player_state(entity: &EntitySnapshot, i18n: I18n) -> Option<UiPlayerState> {
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn build_state(
     scene: &str,
     snapshot: Option<&WorldSnapshot>,
@@ -742,6 +744,7 @@ pub fn build_state(
     game_toast: Option<&str>,
     bindings: Option<&KeyBindings>,
     sandbox: Option<UiSandboxState>,
+    pickup_available: bool,
 ) -> UiState {
     let (phase, mut player) = if let Some(snapshot) = snapshot {
         (
@@ -786,6 +789,7 @@ pub fn build_state(
             })
             .collect(),
         sandbox,
+        pickup_available,
     }
 }
 
@@ -797,9 +801,12 @@ pub fn publish(
     game_toast: Option<&str>,
     bindings: Option<&KeyBindings>,
 ) {
-    publish_with_sandbox(scene, snapshot, menu, i18n, game_toast, bindings, None);
+    publish_with_sandbox(
+        scene, snapshot, menu, i18n, game_toast, bindings, None, false,
+    );
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn publish_with_sandbox(
     scene: &str,
     snapshot: Option<&WorldSnapshot>,
@@ -808,8 +815,18 @@ pub fn publish_with_sandbox(
     game_toast: Option<&str>,
     bindings: Option<&KeyBindings>,
     sandbox: Option<UiSandboxState>,
+    pickup_available: bool,
 ) {
-    let state = build_state(scene, snapshot, menu, i18n, game_toast, bindings, sandbox);
+    let state = build_state(
+        scene,
+        snapshot,
+        menu,
+        i18n,
+        game_toast,
+        bindings,
+        sandbox,
+        pickup_available,
+    );
     if let Ok(json) = serde_json::to_string(&state) {
         crate::ui_bridge::set_ui_state_json(json);
     }

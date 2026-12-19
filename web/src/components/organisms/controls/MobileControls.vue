@@ -53,6 +53,8 @@ const activeClasses = reactive({});
 
 const visible = computed(() => mobileControlsVisible(props.state?.settings, props.state?.scene));
 const slots = computed(() => props.state?.player?.slots || []);
+const pickupAvailable = computed(() => !!props.state?.pickup_available);
+const interactControl = { id: "interact", label: "!", actions: [Action.Interact], x: 128, y: 224, size: 48, anchor: "bottom-left" };
 
 function anchorClass(anchor) {
   if (anchor === "bottom-right" || anchor === "top-left" || anchor === "top-right") return `anchor-${anchor}`;
@@ -313,5 +315,20 @@ onBeforeUnmount(() => {
         @pointerleave="release(control, $event)"
       />
     </template>
+
+    <MobileActionButton
+      v-if="pickupAvailable"
+      :control="interactControl"
+      :active="!!activeClasses[interactControl.id]"
+      :anchor-class="anchorClass(interactControl.anchor)"
+      :layout-vars="layoutVars(interactControl)"
+      :extra-classes="{ 'ui-btn--interact': true }"
+      :slot-info="null"
+      slot-skill-name=""
+      @pointerdown="press(interactControl, $event)"
+      @pointerup="release(interactControl, $event)"
+      @pointercancel="release(interactControl, $event)"
+      @pointerleave="release(interactControl, $event)"
+    />
   </div>
 </template>

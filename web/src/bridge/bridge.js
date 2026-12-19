@@ -20,6 +20,7 @@ export const Action = Object.freeze({
   OpenMenu: 16,
   OpenSkills: 17,
   AllocateEgo: 18,
+  Interact: 19,
 });
 
 export const MobileMode = Object.freeze({ Off: 0, On: 1, Auto: 2 });
