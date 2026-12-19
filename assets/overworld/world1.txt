@@ -1,0 +1,39 @@
+name: World 1
+world: green_hills
+
+[legend]
+. = ow:grass
+p = ow:path
+r = ow:street
+d = ow:dirt
+w = ow:water
+o = ow:stone
+m = ow:mountain
+t = ow:tree
+h = ow:house
+S = ow:stage
+
+[stages]
+2,5: id=level1 level=assets/levels/level1.txt name=1 unlock=
+4,5: id=level2 level=assets/levels/level2.txt name=2 unlock=level1
+6,5: id=level3 level=assets/levels/level3.txt name=3 unlock=level2
+8,5: id=level4 level=assets/levels/level4.txt name=4 unlock=level3
+10,5: id=level5 level=assets/levels/level5.txt name=5 unlock=level4
+12,5: id=level6 level=assets/levels/level6.txt name=6 unlock=level5
+14,5: id=level7 level=assets/levels/level7.txt name=7 unlock=level6
+16,5: id=level8 level=assets/levels/level8.txt name=8 unlock=level7
+
+[map]
+....................
+....mmm....mmm......
+...mmmmm..mmmmm.....
+....mmm....mmm......
+..t..............t..
+.hSpSpSpSpSpSpSpSh..
+..t..............t..
+.....d..rr..d.......
+..d..rrrrrrrr..d....
+..dd.rrrrrrrr.dd....
+.wwww........wwww...
+.wwww........wwww...
+....................

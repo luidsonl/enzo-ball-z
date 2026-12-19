@@ -12,6 +12,7 @@ pub mod levels;
 pub mod map;
 pub mod math;
 pub mod mechanics;
+pub mod overworld;
 pub mod physics;
 pub mod progression;
 pub mod rng;
