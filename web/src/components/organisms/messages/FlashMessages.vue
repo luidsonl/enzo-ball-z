@@ -42,6 +42,11 @@ function doAction(msg, action) {
     dismissMessage(msg.id);
     return;
   }
+  if (a === "open_status") {
+    try { window.dispatchEvent(new CustomEvent("enzoballz:open-hud-panel", { detail: { panel: "status" } })); } catch (_) {}
+    dismissMessage(msg.id);
+    return;
+  }
   if (a === "close_menu") {
     uiAction(UiAction.MenuResume);
     focusGameCanvas();

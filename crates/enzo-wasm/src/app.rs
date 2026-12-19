@@ -1304,6 +1304,17 @@ impl GameSession {
                             );
                             self.effects.sparks(pos, GOLD, 18);
                         }
+                        self.messages.spawn_flash(
+                            self.i18n.t(Text::LevelUpTitle),
+                            self.i18n.t(Text::PointsToSpend),
+                            vec![crate::messages::FlashAction {
+                                id: "open_status".to_owned(),
+                                label: self.i18n.t(Text::Status).to_owned(),
+                                action: "open_status".to_owned(),
+                            }],
+                            true,
+                            0.0,
+                        );
                         self.effects.aura_flash = 0.7;
                         self.trigger_screen_shake(ScreenShakeEvent::LevelChanged);
                     }

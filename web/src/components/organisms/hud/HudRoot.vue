@@ -98,18 +98,26 @@ function onHudKeyDown(e) {
   closePanel();
 }
 
+function onOpenHudPanel(e) {
+  const panel = e?.detail?.panel;
+  if (!panel || !showHud.value) return;
+  openPanel.value = panel;
+}
+
 onMounted(() => {
   syncFullscreen();
   document.addEventListener("fullscreenchange", syncFullscreen);
   document.addEventListener("webkitfullscreenchange", syncFullscreen);
   window.addEventListener("keydown", onHudKeyDown, true);
   window.addEventListener("pointerdown", onSandboxCanvasClick, true);
+  window.addEventListener("enzoballz:open-hud-panel", onOpenHudPanel);
 });
 onBeforeUnmount(() => {
   document.removeEventListener("fullscreenchange", syncFullscreen);
   document.removeEventListener("webkitfullscreenchange", syncFullscreen);
   window.removeEventListener("keydown", onHudKeyDown, true);
   window.removeEventListener("pointerdown", onSandboxCanvasClick, true);
+  window.removeEventListener("enzoballz:open-hud-panel", onOpenHudPanel);
 });
 
 function act(code, a = 0, b = 0, c = 0) { uiAction(code, a, b, c); }
