@@ -49,14 +49,25 @@ const STEEL: Color = Color::new(0.82, 0.86, 0.94, 1.0);
 
 enum Scene {
     Menu(Menu),
+    Overworld(Box<OverworldSession>),
     Game(Box<GameSession>),
     MenuOverGame { menu: Menu, game: Box<GameSession> },
 }
 
 enum Transition {
     None,
-    Start { slot: usize, save: Option<SaveData> },
+    Start {
+        slot: usize,
+        save: Option<SaveData>,
+    },
     StartSandbox,
+    EnterStage {
+        slot: usize,
+        save: Option<SaveData>,
+        stage_id: String,
+        level_source: String,
+        overworld: enzo_core::overworld::OverworldSaveData,
+    },
     OpenMenu,
     Resume,
 }
@@ -111,7 +122,7 @@ impl App {
             let ui_actions = ui_bridge::drain_ui_actions();
             let had_ui_actions = !ui_actions.is_empty();
             if had_ui_actions {
-                self.handle_ui_actions(ui_actions);
+                self.handle_ui_actions(ui_actions).await;
             }
 
             // Safety: prevent black flashes when assets load or draw paths miss.
@@ -141,13 +152,16 @@ impl App {
                         None => Transition::None,
                     }
                 }
+                Scene::Overworld(session) => {
+                    session.i18n = self.i18n;
+                    let tr =
+                        session.update(frame_dt, (screen_width(), screen_height()), &self.pointer);
+                    session.draw(&self.sprites, self.time);
+                    tr
+                }
                 Scene::Game(session) => {
                     session.i18n = self.i18n;
-                    if session.frame(frame_dt, self.pointer, &self.sprites) {
-                        Transition::OpenMenu
-                    } else {
-                        Transition::None
-                    }
+                    session.frame(frame_dt, self.pointer, &self.sprites)
                 }
                 Scene::MenuOverGame { menu, game } => {
                     game.i18n = self.i18n;
@@ -184,7 +198,7 @@ impl App {
                 ui_bridge::clear_character_preview();
             }
 
-            self.apply_transition(transition);
+            self.apply_transition(transition).await;
 
             // Publish UI state at a reduced rate to avoid JSON/DOM overhead every frame.
             // Menus are stable; HUD cooldowns/bars update smoothly enough at ~15 Hz.
@@ -199,6 +213,14 @@ impl App {
                         self.i18n,
                         None,
                         Some(&menu.bindings),
+                    ),
+                    Scene::Overworld(session) => ui_controller::publish(
+                        "overworld",
+                        None,
+                        None,
+                        self.i18n,
+                        None,
+                        Some(&session.input.bindings),
                     ),
                     Scene::Game(session) => {
                         let sandbox = if session.is_sandbox {
@@ -243,22 +265,44 @@ impl App {
         }
     }
 
-    fn apply_transition(&mut self, transition: Transition) {
+    async fn apply_transition(&mut self, transition: Transition) {
         match transition {
             Transition::None => {}
             Transition::Start { slot, save } => {
-                match GameSession::new(
+                // Go to overworld (character state comes from save; overworld state from overworld save).
+                match OverworldSession::new(slot, save, self.i18n, self.bindings.clone()).await {
+                    Ok(session) => {
+                        self.scene = Scene::Overworld(Box::new(session));
+                    }
+                    Err(err) => {
+                        if let Scene::Menu(menu) = &mut self.scene {
+                            menu.notify(format!("{}: {err}", self.i18n.t(Text::LevelLoadFailed)));
+                        }
+                    }
+                }
+            }
+            Transition::EnterStage {
+                slot,
+                save,
+                stage_id,
+                level_source,
+                overworld,
+            } => {
+                match GameSession::new_for_stage(
                     slot,
                     save,
                     self.sprites.assets.clone(),
                     self.i18n,
                     self.bindings.clone(),
+                    stage_id,
+                    level_source,
+                    overworld,
                 ) {
                     Ok(session) => {
-                        // New games inherit the character editor draft; loaded saves keep their data.
                         self.scene = Scene::Game(Box::new(session));
                     }
                     Err(err) => {
+                        self.scene = Scene::Menu(Menu::new());
                         if let Scene::Menu(menu) = &mut self.scene {
                             menu.notify(format!("{}: {err}", self.i18n.t(Text::LevelLoadFailed)));
                         }
@@ -277,6 +321,7 @@ impl App {
                         .store()
                         .player(0)
                         .and_then(|e| e.player().map(|p| (p.character, p.visual_profile))),
+                    Scene::Overworld(_) => None,
                     Scene::Menu(_) => None,
                 };
                 match GameSession::new_sandbox(
@@ -296,6 +341,7 @@ impl App {
                             menu.notify(format!("{}: {err}", self.i18n.t(Text::LevelLoadFailed)));
                         }
                         Scene::Game(_) => {}
+                        Scene::Overworld(_) => {}
                     },
                 }
             }
@@ -390,7 +436,7 @@ impl App {
         }
     }
 
-    fn handle_ui_actions(&mut self, actions: Vec<ui_bridge::UiAction>) {
+    async fn handle_ui_actions(&mut self, actions: Vec<ui_bridge::UiAction>) {
         use ui_bridge::UiAction;
         let mut transition = Transition::None;
         for action in actions {
@@ -410,6 +456,7 @@ impl App {
                     }
                 }
                 Scene::Game(_) => {}
+                Scene::Overworld(_) => {}
             }
             match &mut self.scene {
                 Scene::Menu(menu) => {
@@ -431,7 +478,15 @@ impl App {
                             session.pending_allocate = Some(attr);
                         }
                     }
-                    UiAction::HudRestart => session.pending_restart = true,
+                    UiAction::HudRestart => {
+                        if session.world.phase() == enzo_core::world::GamePhase::Victory
+                            && session.stage_id.is_some()
+                        {
+                            session.pending_return_overworld = true;
+                        } else {
+                            session.pending_restart = true;
+                        }
+                    }
                     UiAction::HudOpenMenu => {
                         session.persist(Text::SaveReasonProgress);
                         transition = Transition::OpenMenu;
@@ -501,7 +556,13 @@ impl App {
                         }
                     }
                     UiAction::HudRestart => {
-                        game.pending_restart = true;
+                        if game.world.phase() == enzo_core::world::GamePhase::Victory
+                            && game.stage_id.is_some()
+                        {
+                            game.pending_return_overworld = true;
+                        } else {
+                            game.pending_restart = true;
+                        }
                         transition = Transition::Resume;
                     }
                     action if game.handle_sandbox_action(action) => {}
@@ -577,6 +638,7 @@ impl App {
                         }
                     }
                 },
+                Scene::Overworld(_) => {}
             }
             if !matches!(transition, Transition::None) {
                 break;
@@ -587,7 +649,7 @@ impl App {
             game.i18n = self.i18n;
         }
 
-        self.apply_transition(transition);
+        self.apply_transition(transition).await;
     }
 }
 
@@ -656,6 +718,351 @@ impl ScreenShakeEvent {
     }
 }
 
+struct OverworldSession {
+    slot: usize,
+    save: Option<SaveData>,
+    overworld_save: enzo_core::overworld::OverworldSaveData,
+    map: enzo_core::overworld::OverworldMap,
+    state: enzo_core::overworld::OverworldState,
+    move_cooldown: f32,
+    input: InputState,
+    i18n: I18n,
+    character: enzo_core::entities::PlayableCharacter,
+    profile: enzo_core::entities::VisualProfile,
+    tex_grass: Option<Texture2D>,
+    tex_dirt: Option<Texture2D>,
+    tex_water: Option<Texture2D>,
+    tex_stone: Option<Texture2D>,
+    tex_mountain: Option<Texture2D>,
+    tex_tree: Option<Texture2D>,
+    tex_house: Option<Texture2D>,
+    tex_path: Option<Texture2D>,
+    tex_street: Option<Texture2D>,
+    tex_stage: Option<Texture2D>,
+    tex_stage_locked: Option<Texture2D>,
+    tex_stage_cleared: Option<Texture2D>,
+}
+
+impl OverworldSession {
+    async fn new(
+        slot: usize,
+        save: Option<SaveData>,
+        i18n: I18n,
+        bindings: crate::input::KeyBindings,
+    ) -> Result<Self, String> {
+        let map = enzo_core::overworld::OverworldMap::parse(enzo_core::overworld::WORLD_1)
+            .map_err(|e| e.to_string())?;
+        let mut overworld_save = crate::save::load_overworld_slot(slot);
+        let mut cursor = (
+            overworld_save.cursor_col as usize,
+            overworld_save.cursor_row as usize,
+        );
+        if cursor.0 >= map.width()
+            || cursor.1 >= map.height()
+            || !map.def_at(cursor.0, cursor.1).walkable
+        {
+            cursor = map.start;
+        }
+        let mut state = enzo_core::overworld::OverworldState::new("world1", cursor);
+        for id in &overworld_save.cleared_stages {
+            state.mark_cleared(id);
+        }
+        overworld_save.cursor_col = cursor.0 as u16;
+        overworld_save.cursor_row = cursor.1 as u16;
+
+        async fn load_tex(path: &str) -> Option<Texture2D> {
+            let tex = load_texture(path).await.ok()?;
+            tex.set_filter(FilterMode::Nearest);
+            Some(tex)
+        }
+
+        let (character, profile) = if let Some(save) = &save {
+            (save.character, save.visual_profile)
+        } else {
+            let c = save::load_draft_character();
+            (c, save::load_draft_visual_profile(c))
+        };
+
+        Ok(Self {
+            slot,
+            save,
+            overworld_save,
+            map,
+            state,
+            move_cooldown: 0.0,
+            input: InputState::with_bindings(bindings),
+            i18n,
+            character,
+            profile,
+            tex_grass: load_tex("assets/overworld/tiles/grass.png").await,
+            tex_dirt: load_tex("assets/overworld/tiles/dirt.png").await,
+            tex_water: load_tex("assets/overworld/tiles/water.png").await,
+            tex_stone: load_tex("assets/overworld/tiles/stone.png").await,
+            tex_mountain: load_tex("assets/overworld/tiles/mountain.png").await,
+            tex_tree: load_tex("assets/overworld/tiles/tree.png").await,
+            tex_house: load_tex("assets/overworld/tiles/house.png").await,
+            tex_path: load_tex("assets/overworld/tiles/path.png").await,
+            tex_street: load_tex("assets/overworld/tiles/street.png").await,
+            tex_stage: load_tex("assets/overworld/tiles/stage.png").await,
+            tex_stage_locked: load_tex("assets/overworld/tiles/stage_locked.png").await,
+            tex_stage_cleared: load_tex("assets/overworld/tiles/stage_cleared.png").await,
+        })
+    }
+
+    fn persist_overworld(&self) {
+        let mut data = self.overworld_save.clone();
+        data.cursor_col = self.state.cursor.0 as u16;
+        data.cursor_row = self.state.cursor.1 as u16;
+        data.cleared_stages = self.state.cleared_stages.iter().cloned().collect();
+        crate::save::store_overworld_slot(self.slot, &data);
+    }
+
+    fn update(&mut self, frame_dt: f32, _screen: (f32, f32), pointer: &Pointer) -> Transition {
+        if self.move_cooldown > 0.0 {
+            self.move_cooldown = (self.move_cooldown - frame_dt).max(0.0);
+        }
+
+        let actions = ui_bridge::drain_ui_actions();
+        for action in actions {
+            if let ui_bridge::UiAction::HudOpenMenu = action {
+                return Transition::OpenMenu;
+            }
+        }
+
+        self.input.poll();
+        let cmd = self.input.take_command();
+
+        // click/tap to walk to stage
+        if pointer.pressed {
+            let pos = pointer.pos;
+            let origin = self.map_origin();
+            let tx = ((pos.x - origin.x) / 32.0).floor() as i32;
+            let ty = ((pos.y - origin.y) / 32.0).floor() as i32;
+            if tx >= 0 && ty >= 0 {
+                let target = (tx as usize, ty as usize);
+                if self.map.stage_at(target.0, target.1).is_some() {
+                    self.state.set_path_to(target, &self.map);
+                }
+            }
+        }
+
+        if self.move_cooldown <= 0.0 {
+            let mut moved = false;
+            if cmd.move_x != 0 || cmd.move_y != 0 {
+                let (dx, dy) = if cmd.move_x != 0 {
+                    (cmd.move_x as i32, 0)
+                } else {
+                    (0, if cmd.move_y > 0 { 1 } else { -1 })
+                };
+                moved = self.state.try_step(dx, dy, &self.map);
+            } else if !self.state.pending_path.is_empty() {
+                self.state.step_toward(&self.map);
+                moved = true;
+            }
+            if moved {
+                self.move_cooldown = 0.12;
+            }
+        }
+
+        let interact =
+            cmd.interact || cmd.slots[enzo_core::input::ActionSlot::Slot1.index()].pressed;
+        if interact {
+            if let Some(stage) = self.state.can_enter(&self.map).cloned() {
+                let mut ow = self.overworld_save.clone();
+                ow.cursor_col = self.state.cursor.0 as u16;
+                ow.cursor_row = self.state.cursor.1 as u16;
+                ow.last_stage = Some(stage.id.clone());
+                crate::save::store_overworld_slot(self.slot, &ow);
+                return Transition::EnterStage {
+                    slot: self.slot,
+                    save: self.save.clone(),
+                    stage_id: stage.id.clone(),
+                    level_source: stage.level.clone(),
+                    overworld: ow,
+                };
+            }
+        }
+
+        self.persist_overworld();
+        Transition::None
+    }
+
+    fn map_origin(&self) -> Vec2 {
+        let map_w = self.map.width() as f32 * 32.0;
+        let map_h = self.map.height() as f32 * 32.0;
+        vec2(
+            (screen_width() - map_w) * 0.5,
+            (screen_height() - map_h) * 0.5 + 20.0,
+        )
+    }
+
+    fn draw_tex(&self, tex: &Option<Texture2D>, x: f32, y: f32, w: f32, h: f32) -> bool {
+        if let Some(tex) = tex {
+            draw_texture_ex(
+                tex,
+                x,
+                y,
+                WHITE,
+                DrawTextureParams {
+                    dest_size: Some(vec2(w, h)),
+                    ..Default::default()
+                },
+            );
+            true
+        } else {
+            false
+        }
+    }
+
+    fn draw(&self, sprites: &Sprites, time: f32) {
+        clear_background(Color::from_rgba(126, 196, 255, 255));
+        let origin = self.map_origin();
+        for y in 0..self.map.height() {
+            for x in 0..self.map.width() {
+                let px = origin.x + x as f32 * 32.0;
+                let py = origin.y + y as f32 * 32.0;
+                let id = self.map.tile(x, y);
+
+                // Base grass under feature tiles.
+                if matches!(
+                    id,
+                    enzo_core::overworld::OverworldTileId::Stone
+                        | enzo_core::overworld::OverworldTileId::Mountain
+                        | enzo_core::overworld::OverworldTileId::Tree
+                        | enzo_core::overworld::OverworldTileId::House
+                        | enzo_core::overworld::OverworldTileId::Stage
+                ) {
+                    if !self.draw_tex(&self.tex_grass, px, py, 32.0, 32.0) {
+                        draw_rectangle(px, py, 32.0, 32.0, Color::from_rgba(86, 170, 72, 255));
+                    }
+                }
+
+                let tex: &Option<Texture2D> = match id {
+                    enzo_core::overworld::OverworldTileId::Grass => &self.tex_grass,
+                    enzo_core::overworld::OverworldTileId::Dirt => &self.tex_dirt,
+                    enzo_core::overworld::OverworldTileId::Water => &self.tex_water,
+                    enzo_core::overworld::OverworldTileId::Stone => &self.tex_stone,
+                    enzo_core::overworld::OverworldTileId::Mountain => &self.tex_mountain,
+                    enzo_core::overworld::OverworldTileId::Tree => &self.tex_tree,
+                    enzo_core::overworld::OverworldTileId::House => &self.tex_house,
+                    enzo_core::overworld::OverworldTileId::Path => &self.tex_path,
+                    enzo_core::overworld::OverworldTileId::Street => &self.tex_street,
+                    enzo_core::overworld::OverworldTileId::Stage => &self.tex_path,
+                    enzo_core::overworld::OverworldTileId::Empty => &None,
+                };
+
+                if id != enzo_core::overworld::OverworldTileId::Empty {
+                    if !self.draw_tex(tex, px, py, 32.0, 32.0) {
+                        let color = match id {
+                            enzo_core::overworld::OverworldTileId::Grass => {
+                                Color::from_rgba(86, 170, 72, 255)
+                            }
+                            enzo_core::overworld::OverworldTileId::Dirt => {
+                                Color::from_rgba(150, 102, 58, 255)
+                            }
+                            enzo_core::overworld::OverworldTileId::Water => {
+                                Color::from_rgba(72, 140, 220, 255)
+                            }
+                            enzo_core::overworld::OverworldTileId::Stone => {
+                                Color::from_rgba(140, 140, 140, 255)
+                            }
+                            enzo_core::overworld::OverworldTileId::Mountain => {
+                                Color::from_rgba(120, 110, 100, 255)
+                            }
+                            enzo_core::overworld::OverworldTileId::Tree => {
+                                Color::from_rgba(54, 130, 54, 255)
+                            }
+                            enzo_core::overworld::OverworldTileId::House => {
+                                Color::from_rgba(190, 120, 80, 255)
+                            }
+                            enzo_core::overworld::OverworldTileId::Path => {
+                                Color::from_rgba(220, 190, 120, 255)
+                            }
+                            enzo_core::overworld::OverworldTileId::Street => {
+                                Color::from_rgba(170, 170, 170, 255)
+                            }
+                            enzo_core::overworld::OverworldTileId::Stage => {
+                                Color::from_rgba(220, 190, 120, 255)
+                            }
+                            enzo_core::overworld::OverworldTileId::Empty => {
+                                Color::from_rgba(0, 0, 0, 0)
+                            }
+                        };
+                        draw_rectangle(px, py, 32.0, 32.0, color);
+                    }
+                }
+
+                if id == enzo_core::overworld::OverworldTileId::Stage {
+                    if let Some(stage) = self.map.stage_at(x, y) {
+                        let cleared = self.state.is_cleared(&stage.id);
+                        let unlocked = stage.is_unlocked_by(&self.state.cleared_stages) || cleared;
+                        let marker = if cleared {
+                            &self.tex_stage_cleared
+                        } else if unlocked {
+                            &self.tex_stage
+                        } else {
+                            &self.tex_stage_locked
+                        };
+                        let _ = self.draw_tex(marker, px, py, 32.0, 32.0);
+                        let label = stage.name.clone();
+                        let label_color = if unlocked || cleared { BLACK } else { DARKGRAY };
+                        draw_text(&label, px + 11.0, py + 21.0, 16.0, label_color);
+                    }
+                }
+            }
+        }
+
+        let px = origin.x + self.state.cursor.0 as f32 * 32.0;
+        let py = origin.y + self.state.cursor.1 as f32 * 32.0;
+        let bob = (time * 4.0).sin() * 1.5;
+        let foot = vec2(px + 16.0, py + 30.0 + bob);
+        match self.character {
+            enzo_core::entities::PlayableCharacter::Enzo => {
+                sprites.draw_enzo_rig(
+                    "idle",
+                    time,
+                    foot,
+                    false,
+                    WHITE,
+                    self.profile,
+                    false,
+                    0.0,
+                    1,
+                    0.0,
+                );
+            }
+            enzo_core::entities::PlayableCharacter::Valentina => {
+                sprites.draw_valentina_rig(
+                    "idle",
+                    time,
+                    foot,
+                    false,
+                    WHITE,
+                    self.profile,
+                    false,
+                    0.0,
+                    1,
+                    0.0,
+                );
+            }
+        }
+
+        let title = format!("{} - Overworld", self.map.metadata.name);
+        draw_text(&title, 16.0, 28.0, 28.0, WHITE);
+        draw_text(
+            "Arrows/WASD: move  |  Click stage: walk  |  E/Enter: enter stage  |  Esc: menu",
+            16.0,
+            52.0,
+            18.0,
+            WHITE,
+        );
+        if let Some(stage) = self.state.can_enter(&self.map) {
+            let msg = format!("Press E to enter {} ({})", stage.name, stage.id);
+            draw_text(&msg, 16.0, 76.0, 22.0, GOLD);
+        }
+    }
+}
+
 struct GameSession {
     slot: usize,
     world: World,
@@ -677,8 +1084,11 @@ struct GameSession {
     /// Ações de UI acumuladas para o próximo tick.
     pending_allocate: Option<Attribute>,
     pending_restart: bool,
+    pending_return_overworld: bool,
     paused: bool,
     is_sandbox: bool,
+    stage_id: Option<String>,
+    overworld_save: Option<enzo_core::overworld::OverworldSaveData>,
     sandbox_tool: SandboxToolState,
     pickup_prompt_id: Option<u32>,
     pickup_prompt_text: Option<String>,
@@ -720,6 +1130,35 @@ impl GameSession {
         }
 
         Self::from_world(slot, world, assets, i18n, bindings, false)
+    }
+
+    fn resolve_level_source(level_source: &str) -> &'static str {
+        enzo_core::levels::level_by_source(level_source).unwrap_or(LEVEL_1)
+    }
+
+    fn new_for_stage(
+        slot: usize,
+        save: Option<SaveData>,
+        assets: crate::assets::AssetStore,
+        i18n: I18n,
+        bindings: crate::input::KeyBindings,
+        stage_id: String,
+        level_source: String,
+        overworld_save: enzo_core::overworld::OverworldSaveData,
+    ) -> Result<Self, LevelError> {
+        let mut world = World::new(Self::resolve_level_source(&level_source))?;
+        if let Some(data) = save {
+            world.load_save(&data);
+        } else {
+            let dc = save::load_draft_character();
+            let dp = save::load_draft_visual_profile(dc);
+            let _ = world.set_playable_character(0, dc);
+            let _ = world.set_visual_profile(0, dp);
+        }
+        let mut session = Self::from_world(slot, world, assets, i18n, bindings, false)?;
+        session.stage_id = Some(stage_id);
+        session.overworld_save = Some(overworld_save);
+        Ok(session)
     }
 
     fn new_sandbox(
@@ -779,8 +1218,11 @@ impl GameSession {
             time: 0.0,
             pending_allocate: None,
             pending_restart: false,
+            pending_return_overworld: false,
             paused: false,
             is_sandbox,
+            stage_id: None,
+            overworld_save: None,
             sandbox_tool: SandboxToolState::default(),
             pickup_prompt_id: None,
             pickup_prompt_text: None,
@@ -959,7 +1401,7 @@ impl GameSession {
 
     /// Avança e desenha um frame. Retorna `true` quando o jogador pediu para
     /// voltar ao menu.
-    fn frame(&mut self, frame_dt: f32, pointer: Pointer, sprites: &Sprites) -> bool {
+    fn frame(&mut self, frame_dt: f32, pointer: Pointer, sprites: &Sprites) -> Transition {
         self.time += frame_dt;
         self.camera.resize(vec2(screen_width(), screen_height()));
         if !self.paused {
@@ -1027,15 +1469,34 @@ impl GameSession {
         if let Some(action) = action {
             match action {
                 HudAction::Allocate(attribute) => self.pending_allocate = Some(attribute),
-                HudAction::Restart => self.pending_restart = true,
+                HudAction::Restart => {
+                    if self.world.phase() == enzo_core::world::GamePhase::Victory
+                        && self.stage_id.is_some()
+                    {
+                        self.pending_return_overworld = true;
+                    } else {
+                        self.pending_restart = true;
+                    }
+                }
                 HudAction::OpenMenu => open_menu = true,
             }
         }
 
+        if self.pending_return_overworld {
+            self.pending_return_overworld = false;
+            self.persist(Text::SaveReasonProgress);
+            let save = self.world.store().player(0).and_then(SaveData::from_entity);
+            return Transition::Start {
+                slot: self.slot,
+                save,
+            };
+        }
+
         if open_menu {
             self.persist(Text::SaveReasonProgress);
+            return Transition::OpenMenu;
         }
-        open_menu
+        Transition::None
     }
 
     fn emit_continuous_particles(&mut self) {}
@@ -1346,6 +1807,13 @@ impl GameSession {
                         }
                         self.effects.victory_flash = 1.2;
                         self.trigger_screen_shake(ScreenShakeEvent::Victory);
+                        if let (Some(stage_id), Some(ow)) =
+                            (&self.stage_id, &mut self.overworld_save)
+                        {
+                            ow.mark_cleared(stage_id);
+                            ow.last_stage = Some(stage_id.clone());
+                            crate::save::store_overworld_slot(self.slot, ow);
+                        }
                     }
                     GameEvent::AttributeAllocated { player, attribute } => {
                         if let Some(pos) = entity_center(&self.current, player) {

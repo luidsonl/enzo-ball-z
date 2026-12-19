@@ -13,6 +13,7 @@ pub const INTERFACE_SCALE_KEY: &str = "enzoballz.interface_scale";
 pub const INTERFACE_SCALE_AUTO_KEY: &str = "enzoballz.interface_scale_auto";
 pub const MOBILE_CONTROLS_KEY: &str = "enzoballz.mobile_controls";
 pub const SCREEN_SHAKE_KEY: &str = "enzoballz.screen_shake";
+pub const OVERWORLD_SLOT_KEY_PREFIX: &str = "enzoballz.overworld.slot";
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum MobileControlsMode {
@@ -61,6 +62,10 @@ pub fn slot_key(slot: usize) -> String {
 
 pub fn slot_key_v1(slot: usize) -> String {
     format!("{SLOT_KEY_PREFIX}.{slot}.v1")
+}
+
+pub fn overworld_slot_key(slot: usize) -> String {
+    format!("{OVERWORLD_SLOT_KEY_PREFIX}.{slot}.v1")
 }
 
 /// Lê o save de um slot, migrando v1 quando necessário.
@@ -321,5 +326,24 @@ mod tests {
         assert_ne!(keys[1], keys[2]);
         assert!(load_slot(SLOT_COUNT).is_none());
         assert!(store_slot(SLOT_COUNT, &sample()).is_err());
+    }
+}
+
+pub fn load_overworld_slot(slot: usize) -> enzo_core::overworld::OverworldSaveData {
+    if slot >= SLOT_COUNT {
+        return enzo_core::overworld::OverworldSaveData::default();
+    }
+    read_key(&overworld_slot_key(slot))
+        .and_then(|raw| serde_json::from_str::<enzo_core::overworld::OverworldSaveData>(&raw).ok())
+        .and_then(|d| d.migrate())
+        .unwrap_or_default()
+}
+
+pub fn store_overworld_slot(slot: usize, data: &enzo_core::overworld::OverworldSaveData) {
+    if slot >= SLOT_COUNT {
+        return;
+    }
+    if let Ok(raw) = serde_json::to_string(data) {
+        let _ = STORAGE.lock().unwrap().set(&overworld_slot_key(slot), &raw);
     }
 }

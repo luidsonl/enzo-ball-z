@@ -14,7 +14,7 @@ defineEmits(["restart", "open-menu"]);
     <div class="dom-phase-panel">
       <AppTitle>{{ phase === 'Dead' ? (labels.game_over || 'Game Over') : (labels.victory || 'Victory') }}</AppTitle>
       <div class="dom-modal-actions">
-        <AppButton variant="primary" @click.prevent.stop="$emit('restart')">{{ labels.restart || 'Restart' }}</AppButton>
+        <AppButton variant="primary" @click.prevent.stop="$emit('restart')">{{ phase === 'Victory' ? (labels.overworld || 'Overworld') : (labels.restart || 'Restart') }}</AppButton>
         <AppButton variant="secondary" @click.prevent.stop="$emit('open-menu')">{{ labels.menu || 'Menu' }}</AppButton>
       </div>
     </div>
