@@ -142,17 +142,17 @@ function drawWineCup(c, x, y, w, h) {
   const wineDark = '#7a1830';
   const shine = '#ffffff';
 
-  // Bowl
+  // Bowl (curvier profile)
   const rows = [
     [2, 5, 14],
-    [3, 5, 14],
-    [4, 5, 14],
-    [5, 5, 14],
-    [6, 6, 13],
-    [7, 6, 13],
-    [8, 7, 12],
-    [9, 7, 12],
-    [10, 8, 11],
+    [3, 4, 15],
+    [4, 4, 15],
+    [5, 4, 15],
+    [6, 5, 14],
+    [7, 5, 14],
+    [8, 6, 13],
+    [9, 6, 13],
+    [10, 7, 12],
     [11, 8, 11],
     [12, 9, 10],
   ];
@@ -172,9 +172,9 @@ function drawWineCup(c, x, y, w, h) {
   px(10, 13, outline);
 
   // Reflection
-  px(7, 5, shine);
-  px(7, 6, shine);
-  px(7, 7, shine);
+  px(6, 5, shine);
+  px(6, 6, shine);
+  px(6, 7, shine);
   px(7, 8, shine);
 
   // Stem
@@ -182,9 +182,9 @@ function drawWineCup(c, x, y, w, h) {
   px(9, 15, outline); px(10, 15, outline);
   px(9, 16, outline); px(10, 16, outline);
 
-  // Base (small foot)
-  for (let xx = 7; xx <= 12; xx++) px(xx, 17, outline);
-  for (let xx = 8; xx <= 11; xx++) px(xx, 17, glass);
+  // Base (wider foot)
+  for (let xx = 5; xx <= 14; xx++) px(xx, 17, outline);
+  for (let xx = 6; xx <= 13; xx++) px(xx, 17, glass);
 }
 
 function drawChocolatePot(c, x, y, w, h) {
