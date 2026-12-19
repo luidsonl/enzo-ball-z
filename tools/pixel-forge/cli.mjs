@@ -5,6 +5,7 @@ import { generateBlock, generateEntity, generateItem, generateSkill } from './sr
 import { buildSkillAssets } from './src/skills.mjs';
 import { buildItemAssets } from './src/items.mjs';
 import { buildEntityAssets } from './src/entities.mjs';
+import { buildOverworld } from './src/overworld.mjs';
 import { createStats, formatStats, loadCache, saveCache } from './src/cache.mjs';
 
 function usage() {
@@ -15,6 +16,7 @@ Usage:
   node tools/pixel-forge/cli.mjs build skills [--force]
   node tools/pixel-forge/cli.mjs build items [--force]
   node tools/pixel-forge/cli.mjs build entities [--force]
+  node tools/pixel-forge/cli.mjs build overworld [--force]
   node tools/pixel-forge/cli.mjs validate [blocks|skills|items|entities|all]
   node tools/pixel-forge/cli.mjs inspect block <id>
   node tools/pixel-forge/cli.mjs generate block <id> [--symbol D] [--hits 3] [--passable]
@@ -131,6 +133,7 @@ if (cmd === 'build' && sub === 'blocks') cmdBuildBlocks(rest);
 else if (cmd === 'build' && sub === 'skills') cmdBuildSkills(rest);
 else if (cmd === 'build' && sub === 'items') cmdBuildItems(rest);
 else if (cmd === 'build' && sub === 'entities') cmdBuildEntities(rest);
+else if (cmd === 'build' && sub === 'overworld') { const force = rest.includes('--force'); const stats = buildOverworld({ force }); console.log(`stats: ${formatStats(stats)}`); }
 else if (cmd === 'validate') cmdValidate(sub ?? 'blocks');
 else if (cmd === 'inspect' && sub === 'block') cmdInspectBlock(rest[0]);
 else if (cmd === 'generate') cmdGenerate(sub, rest[0], rest.slice(1));
