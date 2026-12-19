@@ -12,10 +12,11 @@ use super::Ai;
 
 const JUMP_MIN_TICKS: u16 = 60; // 1 second
 const JUMP_MAX_TICKS: u16 = 300; // 5 seconds
-const SHOOT_INTERVAL_TICKS: u16 = 300; // 5 seconds
+const SHOOT_INTERVAL_TICKS: u16 = 60; // 1 second (guns)
+const SCREAM_INTERVAL_TICKS: u16 = 300; // 5 seconds
 const PUNCH_INTERVAL_TICKS: u16 = 120; // 2 seconds
-const SHOOT_KEEP_DISTANCE: f32 = 110.0;
-const SHOOT_TOO_CLOSE: f32 = 72.0;
+const SHOOT_KEEP_DISTANCE: f32 = 220.0;
+const SHOOT_TOO_CLOSE: f32 = 120.0;
 
 const CHASE_RANGE_X: f32 = 180.0;
 const CHASE_RANGE_Y: f32 = 120.0;
@@ -73,9 +74,8 @@ impl BetabotAi {
             BetabotKind::Jumper => state.next_jump_ticks(),
             BetabotKind::Puncher => PUNCH_INTERVAL_TICKS,
             BetabotKind::Flyer => 0,
-            BetabotKind::Enzotella | BetabotKind::Mogger | BetabotKind::Screamer => {
-                SHOOT_INTERVAL_TICKS
-            }
+            BetabotKind::Enzotella | BetabotKind::Mogger => SHOOT_INTERVAL_TICKS,
+            BetabotKind::Screamer => SCREAM_INTERVAL_TICKS,
         };
         state
     }
@@ -195,7 +195,7 @@ pub fn update(
                     state.patrol_dir = dir;
                 }
                 ai.wants_skill = Some(SkillId::Shout);
-                state.action_cooldown = SHOOT_INTERVAL_TICKS;
+                state.action_cooldown = SCREAM_INTERVAL_TICKS;
             }
         }
     }
@@ -260,7 +260,7 @@ fn is_aimed_at(entity: &Entity, kind: BetabotKind, target: Vec2) -> bool {
     };
     let max_x = match kind {
         BetabotKind::Screamer => 96.0,
-        _ => 260.0,
+        _ => 520.0,
     };
     let min_x = 8.0;
     let horizontal_ok = dx.abs() >= min_x && dx.abs() <= max_x;

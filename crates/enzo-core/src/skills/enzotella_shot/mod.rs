@@ -13,7 +13,7 @@ pub const COST: f32 = 2.0;
 pub const COOLDOWN: f32 = 0.25;
 pub const SIZE: Vec2 = Vec2::new(16.0, 10.0);
 pub const SPEED: f32 = 520.0;
-pub const LIFETIME: f32 = 2.2;
+pub const LIFETIME: f32 = 4.4;
 pub const DAMAGE: f32 = 2.0;
 
 pub const REQUIREMENTS: Requirements = Requirements {
