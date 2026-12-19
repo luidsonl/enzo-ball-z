@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Canvas, encodePng } from './png.mjs';
@@ -31,6 +32,55 @@ const VISUAL_HINTS = {
 function loadContract() {
   if (existsSync(CORE_SKILLS_PATH)) return JSON.parse(readFileSync(CORE_SKILLS_PATH, 'utf8'));
   return { source: 'fallback', skills: [] };
+}
+
+function readPngRgba(filePath) {
+  const b = readFileSync(filePath);
+  if (b.length < 24 || b[0] !== 137 || b[1] !== 80) throw new Error('invalid PNG');
+  let pos = 8;
+  let width = 0, height = 0, bitDepth = 0, colorType = 0, interlace = 0;
+  const chunks = [];
+  while (pos + 8 <= b.length) {
+    const len = b.readUInt32BE(pos); pos += 4;
+    const type = b.toString('ascii', pos, pos + 4); pos += 4;
+    const data = b.subarray(pos, pos + len); pos += len;
+    pos += 4;
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0); height = data.readUInt32BE(4);
+      bitDepth = data[8]; colorType = data[9]; interlace = data[12];
+    } else if (type === 'IDAT') chunks.push(data);
+    else if (type === 'IEND') break;
+  }
+  if (interlace !== 0 || bitDepth !== 8 || (colorType !== 6 && colorType !== 2)) throw new Error('unsupported PNG');
+  const channels = colorType === 6 ? 4 : 3;
+  const raw = inflateSync(Buffer.concat(chunks));
+  const stride = width * channels;
+  const out = Buffer.alloc(width * height * 4);
+  const paeth = (a,b2,c)=>{const p=a+b2-c,pa=Math.abs(p-a),pb=Math.abs(p-b2),pc=Math.abs(p-c); return pa<=pb&&pa<=pc?a:(pb<=pc?b2:c);};
+  const row = Buffer.alloc(stride);
+  const prev = Buffer.alloc(stride);
+  let i = 0;
+  for (let y=0;y<height;y++){
+    const filter = raw[i++];
+    for (let x=0;x<stride;x++){
+      const val = raw[i++] || 0;
+      const a = x>=channels ? row[x-channels] : 0;
+      const b2 = prev[x];
+      const c = x>=channels ? prev[x-channels] : 0;
+      let recon = val;
+      if (filter===1) recon = (val + a) & 255;
+      else if (filter===2) recon = (val + b2) & 255;
+      else if (filter===3) recon = (val + Math.floor((a+b2)/2)) & 255;
+      else if (filter===4) recon = (val + paeth(a,b2,c)) & 255;
+      row[x]=recon;
+    }
+    for (let x=0;x<width;x++){
+      const si = x*channels; const di = (y*width + x)*4;
+      out[di]=row[si]; out[di+1]=row[si+1]; out[di+2]=row[si+2]; out[di+3]=channels===4?row[si+3]:255;
+    }
+    prev.set(row);
+  }
+  return { width, height, data: out };
 }
 
 function icon(bg, fg) {
@@ -269,6 +319,53 @@ function iconFlyWings() {
   return c;
 }
 
+function iconEnzotellaShot() {
+  const c = new Canvas(32, 32);
+  c.rect(0, 0, 32, 32, P.outline);
+  c.rect(1, 1, 30, 30, '#3a1f14');
+  c.rect(2, 2, 28, 2, '#ffffff22');
+
+  // Explosion burst behind the pot.
+  for (let y = 2; y < 30; y++) {
+    for (let x = 2; x < 30; x++) {
+      const dx = x - 15.5;
+      const dy = y - 16.0;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d > 13.5) continue;
+      if (d > 11.5) c.set(x, y, '#7a2410');
+      else if (d > 9.0) c.set(x, y, '#d45418');
+      else if (d > 6.5) c.set(x, y, '#ff8a2a');
+      else c.set(x, y, '#ffd36a');
+    }
+  }
+  // Spark rays
+  const rays = [[16,1],[16,2],[3,10],[4,10],[28,10],[27,10],[2,18],[3,18],[29,18],[28,18],[6,27],[7,26],[25,27],[24,26],[16,29],[16,28]];
+  for (const [rx, ry] of rays) c.set(rx, ry, '#ffd36a');
+  const rays2 = [[8,4],[24,4],[4,23],[28,23],[16,0]];
+  for (const [rx, ry] of rays2) c.set(rx, ry, '#ffb04a');
+
+  // Enzotella pot on top.
+  try {
+    const src = readPngRgba(join(ROOT, 'assets/items/enzotella/icon.png'));
+    const ox = 6;
+    const oy = 6;
+    const size = 20;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const sx = Math.min(src.width - 1, Math.floor(x * src.width / size));
+        const sy = Math.min(src.height - 1, Math.floor(y * src.height / size));
+        const i = (sy * src.width + sx) * 4;
+        const a = src.data[i + 3];
+        if (a > 10) c.set(ox + x, oy + y, [src.data[i], src.data[i + 1], src.data[i + 2], a]);
+      }
+    }
+  } catch {
+    c.rect(11, 10, 10, 12, '#6b3a1c');
+    c.rect(10, 8, 12, 3, '#c7373d');
+  }
+  return c;
+}
+
 function iconKickBoot() {
   // Foot wearing a boot (kicking to the right)
   const c = new Canvas(32, 32);
@@ -317,6 +414,7 @@ function skillIcon(skillId, hint) {
   if (skillId === 'Mogging') return iconMoggingMoai();
   if (skillId === 'Shout') return iconShoutScreamProfile();
   if (skillId === 'Kick') return iconKickBoot();
+  if (skillId === 'EnzotellaShot') return iconEnzotellaShot();
   return icon(...(hint.icon || [P.stoneDark, P.stoneLight]));
 }
 
