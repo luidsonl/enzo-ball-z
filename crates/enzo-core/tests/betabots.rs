@@ -73,6 +73,10 @@ fn betabot_specs_have_contact_damage_jump_vulnerability_and_drops() {
         puncher.kind.enemy().unwrap().drop,
         Some(ItemKind::SmartWatch)
     );
+    assert_eq!(flyer.kind.enemy().unwrap().drop, Some(ItemKind::FlyingCape));
+    assert_eq!(enz.kind.enemy().unwrap().drop, Some(ItemKind::EnzotellaGun));
+    assert_eq!(mog.kind.enemy().unwrap().drop, Some(ItemKind::MoggerGun));
+    assert_eq!(scream.kind.enemy().unwrap().drop, Some(ItemKind::Headphone));
 }
 
 #[test]

@@ -115,6 +115,7 @@ impl EntitySpec {
             Stats::betabot_ground(),
             Some(ItemKind::SmartWatch),
         );
+        spec.stats.strength = 6.0;
         let _ = spec
             .skills
             .loadout
@@ -129,7 +130,7 @@ impl EntitySpec {
             BetabotKind::Flyer,
             BETABOT_FLYER_SIZE,
             Stats::betabot_flyer(),
-            None,
+            Some(ItemKind::FlyingCape),
         );
         let _ = spec
             .skills
@@ -159,7 +160,7 @@ impl EntitySpec {
             BetabotKind::Enzotella,
             BETABOT_SIZE,
             Stats::betabot_ground(),
-            None,
+            Some(ItemKind::EnzotellaGun),
         );
         let _ = spec
             .skills
@@ -184,7 +185,7 @@ impl EntitySpec {
             BetabotKind::Mogger,
             BETABOT_SIZE,
             Stats::betabot_ground(),
-            None,
+            Some(ItemKind::MoggerGun),
         );
         let _ = spec
             .skills
@@ -209,7 +210,7 @@ impl EntitySpec {
             BetabotKind::Screamer,
             BETABOT_SIZE,
             Stats::betabot_ground(),
-            None,
+            Some(ItemKind::Headphone),
         );
         let _ = spec
             .skills
