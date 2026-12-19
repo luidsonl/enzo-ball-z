@@ -5,6 +5,7 @@
 import * as enzo from './entities/enzo.mjs';
 import * as valentina from './entities/valentina.mjs';
 import { buildSlimeAssets, validateSlimeAssets } from './entities/slime.mjs';
+import { buildBetabotAssets, validateBetabotAssets } from './entities/betabot.mjs';
 import {
   HUMANOID_CLIPS,
   HUMANOID_FALLBACKS,
@@ -33,6 +34,7 @@ export function buildEntityAssets(opts = {}) {
     files.push(...buildHumanoidEntity(entity, { force, stats, cache }));
   }
   files.push(...buildSlimeAssets({ force, stats, cache }));
+  files.push(...buildBetabotAssets({ force, stats, cache }));
   if (!opts.cache) saveCache(cache);
   return files;
 }
@@ -43,5 +45,6 @@ export function validateEntityAssets() {
     validateHumanoidEntity(entity, errors);
   }
   validateSlimeAssets(errors);
+  validateBetabotAssets(errors);
   return errors;
 }
