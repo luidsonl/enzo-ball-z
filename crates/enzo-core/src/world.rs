@@ -366,9 +366,25 @@ impl World {
                 apply_crouch_posture(entity, level, stand, crouch);
             }
             let fly_was_active = entity.skills.fly.active;
+            let ai_fly = if entity.controller.is_ai() {
+                Some((
+                    entity.skills.fly.active,
+                    entity.skills.fly.horizontal_intent,
+                    entity.skills.fly.vertical_intent,
+                ))
+            } else {
+                None
+            };
             entity
                 .skills
                 .apply_intent(command, &entity.body, entity.skill_context());
+            if let Some((active, h, v)) = ai_fly {
+                if active {
+                    entity.skills.fly.active = true;
+                    entity.skills.fly.horizontal_intent = h;
+                    entity.skills.fly.vertical_intent = v;
+                }
+            }
             if !fly_was_active && entity.skills.fly.active {
                 let fly = crate::skills::SkillId::Fly;
                 let can_fly = entity.skills.has(fly)
