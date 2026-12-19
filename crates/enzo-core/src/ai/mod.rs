@@ -105,6 +105,20 @@ pub fn update(store: &mut EntityStore, level: &Level) {
             continue;
         }
 
+        if let Some(pc) = player_center {
+            let my = entity.body.center();
+            let dx = (my.x - pc.x).abs();
+            let dy = (my.y - pc.y).abs();
+            if dx > 900.0 && dy > 500.0 {
+                entity.locomotion.walk.intent_x = 0;
+                entity.locomotion.vertical_intent = 0;
+                if let Some(slot) = entity.ai_mut() {
+                    *slot = ai;
+                }
+                continue;
+            }
+        }
+
         ai.behavior = match ai.behavior {
             AiBehavior::Slime(state) => AiBehavior::Slime(slime::update(entity, level, state)),
             AiBehavior::Betabot(state) => AiBehavior::Betabot(betabot::update(

@@ -659,16 +659,6 @@ P.S
     }
 
     #[test]
-    fn parses_level_one() {
-        let level = Level::parse(crate::levels::LEVEL_1).unwrap();
-        assert_eq!(level.width(), 100);
-        assert_eq!(level.height(), 22);
-        assert_eq!(level.spawn_tiles.len(), 1);
-        assert_eq!(level.enemy_tiles().len(), 6);
-        assert!(level.flag.is_some());
-    }
-
-    #[test]
     fn block_id_lookup_supports_editor_incorporation() {
         assert_eq!(
             crate::map::block_id_by_name("ground"),

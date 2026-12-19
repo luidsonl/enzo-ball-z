@@ -703,14 +703,22 @@ impl Skills {
         }
         // Jump is always available via MoveUp intent.
         if locomotion.climbing {
-            // Consume jump buffer while climbing so MoveUp climbs instead of jumping.
-            // Jump slot presses still work (they also set buffer) but we prefer climb hold.
-            if self.jump.buffer > 0.0 && !self.jump.held {
-                // no-op: keep buffer? better clear to avoid surprise jump on detach
+            // Allow jumping off ladders with an explicit jump press.
+            // Keep MoveUp/Down climb intent from triggering accidental jumps.
+            let wants_climb_input = locomotion.vertical_intent != 0;
+            if self.jump.buffer > 0.0 && !wants_climb_input {
+                self.jump.buffer = 0.0;
+                self.jump.coyote = 0.0;
+                self.jump.held = true;
+                locomotion.climbing = false;
+                body.on_ground = false;
+                body.vel.y = -stats.jump_speed;
+            } else {
+                // Consume jump buffer while climbing so MoveUp climbs instead of jumping.
+                self.jump.buffer = 0.0;
+                self.jump.coyote = 0.0;
+                body.on_ground = false;
             }
-            self.jump.buffer = 0.0;
-            self.jump.coyote = 0.0;
-            body.on_ground = false;
         } else if in_water {
             self.apply_swim_jump(body, stats);
         } else {
