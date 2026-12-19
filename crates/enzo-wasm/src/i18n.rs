@@ -589,7 +589,7 @@ mod tests {
     use super::*;
 
     /// List of keys for coverage testing. Keep in sync with the enum.
-    const ALL_TEXT: [Text; 104] = [
+    const ALL_TEXT: &[Text] = &[
         Text::MenuSubtitle,
         Text::Play,
         Text::Resume,
@@ -703,7 +703,7 @@ mod tests {
         for language in LANGUAGES {
             let i18n = I18n::new(language);
             for key in ALL_TEXT {
-                assert!(!i18n.t(key).trim().is_empty(), "{language:?} {key:?}");
+                assert!(!i18n.t(*key).trim().is_empty(), "{language:?} {key:?}");
             }
         }
     }
