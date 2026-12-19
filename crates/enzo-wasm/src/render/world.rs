@@ -40,6 +40,7 @@ pub fn draw_world(ctx: &mut RenderContext) {
     ctx.tiles
         .draw(ctx.level, view, crate::tiles::TilePass::Solid, time);
 
+    draw_signs(ctx.level);
     draw_flag(sprites, current, time);
     draw_items(sprites, previous, current, alpha, time);
     draw_enemies(sprites, previous, current, alpha, time);
@@ -50,6 +51,43 @@ pub fn draw_world(ctx: &mut RenderContext) {
         .draw(ctx.level, view, crate::tiles::TilePass::Water, time);
 
     set_default_camera();
+}
+
+fn draw_signs(level: &Level) {
+    for y in 0..level.height() {
+        for x in 0..level.width() {
+            let tile = level.tile(x, y);
+            if tile.kind() != enzo_core::map::BlockId::Sign {
+                continue;
+            }
+            let px = x as f32 * enzo_core::map::TILE_SIZE;
+            let py = y as f32 * enzo_core::map::TILE_SIZE;
+            // post
+            draw_rectangle(
+                px + 14.0,
+                py + 16.0,
+                4.0,
+                16.0,
+                Color::from_rgba(120, 78, 40, 255),
+            );
+            // board
+            draw_rectangle(
+                px + 4.0,
+                py + 6.0,
+                24.0,
+                14.0,
+                Color::from_rgba(168, 112, 58, 255),
+            );
+            draw_rectangle_lines(
+                px + 4.0,
+                py + 6.0,
+                24.0,
+                14.0,
+                2.0,
+                Color::from_rgba(90, 55, 25, 255),
+            );
+        }
+    }
 }
 
 fn draw_flag(sprites: &Sprites, snapshot: &WorldSnapshot, time: f32) {

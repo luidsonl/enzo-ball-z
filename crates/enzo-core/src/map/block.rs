@@ -21,6 +21,8 @@ pub enum BlockId {
     Water = 9,
     /// Climbable ladder block.
     Ladder = 10,
+    /// Readable sign/placard. Passable; shows configured text when player is near.
+    Sign = 11,
 }
 
 /// How a block participates in movement/collision.
@@ -73,6 +75,7 @@ pub enum RenderKind {
     FlagBottom,
     FlagTop,
     BreakableStone,
+    Sign,
 }
 
 /// Static definition for a block kind.

@@ -20,7 +20,7 @@
 //!
 //! Legacy format (plain grid, no section headers/metadata block) is still accepted.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use super::block::BlockId;
 use super::blocks;
@@ -73,6 +73,35 @@ pub struct ItemSpawnDef {
     pub tile: (usize, usize),
     /// Item kind id (see `ItemKind::from_id` / `ItemKind::id`).
     pub kind: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SignTextDef {
+    pub tile: (usize, usize),
+    /// Localized texts by language code ("en", "pt", ...).
+    pub texts: BTreeMap<String, String>,
+}
+
+impl SignTextDef {
+    pub fn text_for_lang(&self, lang: &str) -> Option<&str> {
+        let lang = lang.trim().to_ascii_lowercase();
+        if let Some(v) = self.texts.get(&lang) {
+            return Some(v.as_str());
+        }
+        // common aliases
+        let alias = match lang.as_str() {
+            "pt-br" | "pt_br" | "ptbr" => "pt",
+            "en-us" | "en_us" => "en",
+            _ => lang.as_str(),
+        };
+        if let Some(v) = self.texts.get(alias) {
+            return Some(v.as_str());
+        }
+        self.texts
+            .get("en")
+            .map(|s| s.as_str())
+            .or_else(|| self.texts.values().next().map(|s| s.as_str()))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -162,7 +191,37 @@ pub struct ParsedMapText {
     pub metadata: MapMetadata,
     pub legend: Legend,
     pub grid: String,
+    pub signs: Vec<SignTextDef>,
     pub used_new_format: bool,
+}
+
+fn parse_sign_line(line: &str) -> Option<SignTextDef> {
+    // Format: col,row: en=Hello | pt=Ola
+    let (coord, rest) = line.split_once(':')?;
+    let (x_s, y_s) = coord.trim().split_once(',')?;
+    let col = x_s.trim().parse::<usize>().ok()?;
+    let row = y_s.trim().parse::<usize>().ok()?;
+    let mut texts = BTreeMap::new();
+    for part in rest.split('|') {
+        let part = part.trim();
+        if part.is_empty() {
+            continue;
+        }
+        if let Some((lang, text)) = part.split_once('=') {
+            let lang = lang.trim().to_ascii_lowercase();
+            let text = text.trim().to_owned();
+            if !lang.is_empty() && !text.is_empty() {
+                texts.insert(lang, text);
+            }
+        }
+    }
+    if texts.is_empty() {
+        return None;
+    }
+    Some(SignTextDef {
+        tile: (col, row),
+        texts,
+    })
 }
 
 pub fn parse_map_text(source: &str) -> ParsedMapText {
@@ -173,6 +232,7 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
             metadata: MapMetadata::default(),
             legend: Legend::defaults(),
             grid: String::new(),
+            signs: Vec::new(),
             used_new_format: false,
         };
     }
@@ -182,6 +242,7 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
         t.eq_ignore_ascii_case("[map]")
             || t.eq_ignore_ascii_case("[legend]")
             || t.eq_ignore_ascii_case("[metadata]")
+            || t.eq_ignore_ascii_case("[signs]")
     });
     let has_header = looks_like_metadata_header(trimmed);
 
@@ -190,6 +251,7 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
             metadata: MapMetadata::default(),
             legend: Legend::defaults(),
             grid: trimmed.to_owned(),
+            signs: Vec::new(),
             used_new_format: false,
         };
     }
@@ -198,6 +260,7 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
     let mut legend = Legend::defaults();
     let mut section = "metadata";
     let mut grid_lines: Vec<&str> = Vec::new();
+    let mut signs: Vec<SignTextDef> = Vec::new();
     let mut saw_structured = false;
 
     for line in trimmed.lines() {
@@ -224,6 +287,11 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
         }
         if lower == "[map]" || lower == "[grid]" {
             section = "map";
+            saw_structured = true;
+            continue;
+        }
+        if lower == "[signs]" {
+            section = "signs";
             saw_structured = true;
             continue;
         }
@@ -269,6 +337,11 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
                     section = "map";
                 }
             }
+            "signs" => {
+                if let Some(def) = parse_sign_line(t) {
+                    signs.push(def);
+                }
+            }
             "map" => {
                 // keep original line content (but not trailing \r)
                 grid_lines.push(line.trim_end_matches('\r'));
@@ -282,6 +355,7 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
             metadata: MapMetadata::default(),
             legend: Legend::defaults(),
             grid: trimmed.to_owned(),
+            signs: Vec::new(),
             used_new_format: false,
         };
     }
@@ -290,6 +364,7 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
         metadata,
         legend,
         grid: grid_lines.join("\n"),
+        signs,
         used_new_format: true,
     }
 }
@@ -313,8 +388,6 @@ fn looks_like_metadata_header(source: &str) -> bool {
 }
 
 fn looks_like_grid_line(line: &str) -> bool {
-    !line.is_empty()
-        && !line.contains(':')
-        && !line.starts_with('[')
-        && line.chars().all(|c| c.is_ascii_graphic() || c == ' ')
+    let t = line.trim();
+    !t.is_empty() && !t.contains(':') && !t.starts_with('[')
 }

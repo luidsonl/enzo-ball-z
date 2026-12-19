@@ -5,7 +5,7 @@ use crate::math::{Rect, Vec2};
 
 use super::block::BlockId;
 use super::format::{
-    parse_map_text, EnemySpawnDef, ItemSpawnDef, Legend, LegendTarget, MapMetadata,
+    parse_map_text, EnemySpawnDef, ItemSpawnDef, Legend, LegendTarget, MapMetadata, SignTextDef,
 };
 use super::parse::LevelError;
 use super::tile::Tile;
@@ -22,6 +22,7 @@ pub struct Level {
     pub spawn_tiles: Vec<(usize, usize)>,
     pub enemy_spawns: Vec<EnemySpawnDef>,
     pub item_spawns: Vec<ItemSpawnDef>,
+    pub sign_texts: Vec<SignTextDef>,
     pub flag: Option<Rect>,
 }
 
@@ -127,6 +128,7 @@ impl Level {
             spawn_tiles,
             enemy_spawns,
             item_spawns,
+            sign_texts: parsed.signs,
             flag,
         })
     }
@@ -170,6 +172,31 @@ impl Level {
         flag: Option<Rect>,
         metadata: MapMetadata,
     ) -> Result<Self, LevelError> {
+        Self::from_block_ids_with_meta_and_signs(
+            width,
+            height,
+            cells,
+            spawn_tiles,
+            enemy_spawns,
+            item_spawns,
+            Vec::new(),
+            flag,
+            metadata,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_block_ids_with_meta_and_signs(
+        width: usize,
+        height: usize,
+        cells: Vec<BlockId>,
+        spawn_tiles: Vec<(usize, usize)>,
+        enemy_spawns: Vec<EnemySpawnDef>,
+        item_spawns: Vec<ItemSpawnDef>,
+        sign_texts: Vec<SignTextDef>,
+        flag: Option<Rect>,
+        metadata: MapMetadata,
+    ) -> Result<Self, LevelError> {
         if width == 0 || height == 0 {
             return Err(LevelError::Empty);
         }
@@ -207,6 +234,10 @@ impl Level {
             spawn_tiles,
             enemy_spawns,
             item_spawns,
+            sign_texts: sign_texts
+                .into_iter()
+                .filter(|s| in_bounds(&s.tile))
+                .collect(),
             flag,
         })
     }

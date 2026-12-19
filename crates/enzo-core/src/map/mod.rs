@@ -21,10 +21,10 @@ pub use block::{BlockDef, BlockId, CollisionKind, RenderKind, Resistance, Specia
 pub use blocks::{
     block_def, block_def_by_id, block_def_by_symbol, block_id_by_name, BLOCK_BREAKABLE_STONE,
     BLOCK_BRICK, BLOCK_CRATE, BLOCK_DEFS, BLOCK_EMPTY, BLOCK_FLAG_BOTTOM, BLOCK_FLAG_TOP,
-    BLOCK_GROUND, BLOCK_INVISIBLE, BLOCK_LADDER, BLOCK_PLATFORM, BLOCK_WATER,
+    BLOCK_GROUND, BLOCK_INVISIBLE, BLOCK_LADDER, BLOCK_PLATFORM, BLOCK_SIGN, BLOCK_WATER,
 };
 pub use format::{
-    BackgroundMetadata, EnemySpawnDef, ItemSpawnDef, Legend, LegendTarget, MapMetadata,
+    BackgroundMetadata, EnemySpawnDef, ItemSpawnDef, Legend, LegendTarget, MapMetadata, SignTextDef,
 };
 pub use level::{Level, TILE_SIZE};
 pub use parse::LevelError;

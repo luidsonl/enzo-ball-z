@@ -1436,11 +1436,46 @@ impl GameSession {
         Some(self.i18n.pickup_prompt(&key, name))
     }
 
+    fn nearby_sign_prompt(&self) -> Option<String> {
+        let player = self.world.store().player(0)?;
+        if !player.health.is_alive() {
+            return None;
+        }
+        let p = player.rect();
+        let lang = self.i18n.language().code();
+        for sign in &self.world.level().sign_texts {
+            let tx = sign.tile.0 as f32 * enzo_core::map::TILE_SIZE;
+            let ty = sign.tile.1 as f32 * enzo_core::map::TILE_SIZE;
+            let rect = enzo_core::math::Rect::new(
+                tx,
+                ty,
+                enzo_core::map::TILE_SIZE,
+                enzo_core::map::TILE_SIZE,
+            );
+            let area = enzo_core::math::Rect::new(
+                rect.x - 10.0,
+                rect.y - 10.0,
+                rect.w + 20.0,
+                rect.h + 20.0,
+            );
+            if p.overlaps(area) {
+                if let Some(text) = sign.text_for_lang(lang) {
+                    return Some(text.to_owned());
+                }
+            }
+        }
+        None
+    }
+
     fn update_pickup_prompt(&mut self) {
-        let prompt = if self.paused {
-            None
+        let (title, prompt) = if self.paused {
+            (self.i18n.t(crate::i18n::Text::PickupFlashTitle), None)
+        } else if let Some(text) = self.interactable_pickup_prompt() {
+            (self.i18n.t(crate::i18n::Text::PickupFlashTitle), Some(text))
+        } else if let Some(text) = self.nearby_sign_prompt() {
+            ("", Some(text))
         } else {
-            self.interactable_pickup_prompt()
+            (self.i18n.t(crate::i18n::Text::PickupFlashTitle), None)
         };
         match prompt {
             Some(text) if self.pickup_prompt_text.as_deref() == Some(text.as_str()) => {}
@@ -1448,13 +1483,9 @@ impl GameSession {
                 if let Some(id) = self.pickup_prompt_id.take() {
                     self.messages.dismiss_flash(id);
                 }
-                let id = self.messages.spawn_flash(
-                    self.i18n.t(crate::i18n::Text::PickupFlashTitle),
-                    text.clone(),
-                    Vec::new(),
-                    false,
-                    0.0,
-                );
+                let id = self
+                    .messages
+                    .spawn_flash(title, text.clone(), Vec::new(), false, 0.0);
                 self.pickup_prompt_id = Some(id);
                 self.pickup_prompt_text = Some(text);
             }
