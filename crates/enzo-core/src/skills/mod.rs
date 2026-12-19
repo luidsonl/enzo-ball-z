@@ -313,7 +313,7 @@ pub fn calc_info(
             damage_lines.push("- Requires: Enzotella Gun (equipment)".to_owned());
             damage_lines.push(format!("- Total: {}", fmt_num(total)));
 
-            let range_lines = vec![
+            let range_lines = [
                 "Range".to_owned(),
                 format!("- Base: ~{} px", fmt_num(approx_range)),
                 "- Requires: Enzotella Gun (equipment)".to_owned(),
