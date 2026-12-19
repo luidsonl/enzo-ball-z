@@ -26,7 +26,6 @@ impl Stats {
             strength: 0.0,
             max_health: 1.0,
             max_aura: 0.0,
-            mogging_damage: 0.0,
         }
     }
 }

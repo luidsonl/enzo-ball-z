@@ -162,22 +162,22 @@ pub struct Stats {
     pub strength: f32,
     pub max_health: f32,
     pub max_aura: f32,
-    pub mogging_damage: f32,
 }
 
 impl Stats {
     pub fn player(attributes: Attributes) -> Self {
-        let speed = attributes.speed as f32;
+        let speed = (attributes.speed as f32).clamp(0.0, 30.0);
+        let speed_t = speed / 30.0;
         Self {
-            walk_speed: 220.0 + 10.0 * speed,
-            run_speed: 340.0 + 6.0 * speed,
-            // Tuned for ~4-tile jump height at base gravity (1800).
-            jump_speed: 679.0 + 2.0 * speed,
+            // Speed does not affect walking.
+            walk_speed: 220.0,
+            // Running speed doubles at 30 Speed.
+            run_speed: 340.0 * (1.0 + speed_t),
+            // Jump height doubles at 30 Speed: v = base * sqrt(2 * height_factor).
+            jump_speed: 679.0 * (1.0 + (2.0_f32.sqrt() - 1.0) * speed_t),
             strength: attributes.strength as f32,
             max_health: 10.0 + attributes.health as f32,
             max_aura: 10.0 + attributes.aura as f32,
-            // Ego (intelligence) increases aura attack power.
-            mogging_damage: 2.0 + attributes.ego as f32,
         }
     }
 
@@ -246,13 +246,12 @@ mod tests {
             ego: 2,
         };
         let stats = Stats::player(attributes);
-        assert_eq!(stats.walk_speed, 240.0);
-        assert_eq!(stats.run_speed, 352.0);
-        assert_eq!(stats.jump_speed, 683.0);
+        assert_eq!(stats.walk_speed, 220.0);
+        assert!((stats.run_speed - 362.66666).abs() < 0.01);
+        assert!((stats.jump_speed - 697.75006).abs() < 0.01);
         assert_eq!(stats.strength, 3.0);
         assert_eq!(stats.max_health, 11.0);
         assert_eq!(stats.max_aura, 14.0);
-        assert_eq!(stats.mogging_damage, 4.0); // 2 + ego(2)
         assert_eq!(stats.melee_damage(), 4.0);
     }
 }

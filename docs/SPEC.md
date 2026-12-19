@@ -32,7 +32,7 @@ face, and outfit colors/slots) through stable visual profile IDs.
 - Simple physical punch (melee) with cooldown and random animation frames.
 - One special attack: **Mogging** (instant horizontal projectile).
 - One patrolling enemy type.
-- XP, level-up, points, and five attributes.
+- XP, level-up, points (3 per level), and five attributes.
 - Health, aura, death with respawn, and victory by touching the flag.
 - Start menu with three save slots and language options.
 - Fixed HUD with draggable status/equipment/skills windows opened by dots.
@@ -125,9 +125,11 @@ intent and as a jump press trigger for slot 1.
 ## 6. Movement
 
 - Ground: acceleration `1800 px/s²`, deceleration `2200 px/s²`.
-- Walk speed: `220 px/s`; run speed: `340 px/s`.
+- Walk speed: `220 px/s` (not affected by Speed).
+- Run speed: `340 px/s` base; Speed increases run speed only, doubling at `30` Speed.
 - Air: acceleration `1200 px/s²`, no friction.
-- Jump: impulse `-560 px/s`; gravity `1800 px/s²`; max fall `900 px/s`.
+- Jump: gravity `1800 px/s²`; max fall `900 px/s`.
+- Jump height scales with Speed, doubling at `30` Speed.
 - **Coyote time:** `0.10 s` after leaving a platform.
 - **Jump buffer:** `0.12 s` before touching the ground.
 - **Double-tap:** two presses in the same direction within `0.25 s` start
@@ -237,13 +239,18 @@ base components. The implementation uses `EntityKind`/entity data plus
 and `Skills`. Creation is centralized in `EntityStore::spawn(EntitySpec)`.
 Systems must not assemble entities by hand or duplicate attributes.
 
+### 8.5 Jump stomp damage
+
+- Landing on a jump-vulnerable enemy from above deals stomp damage.
+- Stomp damage is `5 + Strength` (1 damage per Strength point).
+
 ## 10. Progression
 
 - XP needed for the next level: `100 × current level`.
   - Level 1 → 2: 100 XP (4 Slimes).
   - Level 2 → 3: 200 XP (8 Slimes).
 - Each level-up:
-  - grants `1` attribute point;
+  - grants `3` attribute points;
   - restores health and aura to maximum;
   - pauses simulation and opens the distribution UI.
 - Starting attributes: `0` points each.
@@ -255,8 +262,8 @@ Systems must not assemble entities by hand or duplicate attributes.
 
 | Attribute | Effect per point |
 | --- | --- |
-| Speed | `+10 px/s` walk and `+6 px/s` run |
-| Strength | `+1` physical damage to each punch (melee) hit |
+| Speed | No walk speed change; increases run speed (doubles at 30) and jump height (doubles at 30) |
+| Strength | `+1` physical damage to each punch (melee) hit and `+1` jump/stomp damage (base 5) |
 | Health | `+10` max health (and heals `+10`) |
 | Aura | `+10` max aura (mana) |
 | Ego | Increases Mogging and Shout damage/power (and Shout range scaling) |
@@ -358,7 +365,7 @@ generated/wired consistently with skill definitions.
 7. Slimes patrol, deal contact damage, and grant XP on death.
 8. Level-up grants a point, pauses, and allows distribution into the four
    attributes.
-9. Death applies progression penalty (level -1, -5 point balance: unspent reduced first, deficit removed randomly from applied status points down to 0), then respawns; touching the flag wins.
+9. Death applies progression penalty (level -1, -3 point balance: unspent reduced first, deficit removed randomly from applied status points down to 0), then respawns; touching the flag wins.
 10. Reloading the page restores the loaded slot's progression (including loadout
     in v2 saves).
 11. `cargo test -p enzo-core` covers core scenarios and passes.

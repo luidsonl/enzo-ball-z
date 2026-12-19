@@ -39,7 +39,6 @@ impl Stats {
             strength: 1.0,
             max_health: 3.0,
             max_aura: 100.0,
-            mogging_damage: 0.0,
         }
     }
 
@@ -51,7 +50,6 @@ impl Stats {
             strength: 1.0,
             max_health: 3.0,
             max_aura: 100.0,
-            mogging_damage: 0.0,
         }
     }
 }
@@ -115,7 +113,11 @@ impl EntitySpec {
             Stats::betabot_ground(),
             Some(ItemKind::SmartWatch),
         );
-        spec.stats.strength = 6.0;
+        // 3 + floor(strength/2) = 5 punch damage
+        spec.stats.strength = 4.0;
+        if let EntityKind::Enemy(data) = &mut spec.kind {
+            data.contact_damage = 5.0;
+        }
         let _ = spec
             .skills
             .loadout

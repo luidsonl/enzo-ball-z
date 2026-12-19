@@ -52,7 +52,6 @@ impl Stats {
             strength: 0.0,
             max_health: 3.0,
             max_aura: 0.0,
-            mogging_damage: 0.0,
         }
     }
 
@@ -64,7 +63,6 @@ impl Stats {
             strength: 0.0,
             max_health: 9.0,
             max_aura: 0.0,
-            mogging_damage: 0.0,
         }
     }
 }

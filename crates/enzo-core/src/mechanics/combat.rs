@@ -12,8 +12,9 @@ pub const PLAYER_KNOCKBACK: f32 = 200.0;
 pub const PLAYER_KNOCKBACK_LIFT: f32 = 220.0;
 /// Sigma state contact damage dealt to enemies on touch (star-powerup-like).
 pub const SIGMA_CONTACT_DAMAGE: f32 = 9999.0;
-/// Base damage dealt to jump-vulnerable enemies when stomped from above.
+/// Base stomp/jump damage: 5 + 1 per Strength point.
 pub const STOMP_DAMAGE_BASE: f32 = 5.0;
+pub const STOMP_DAMAGE_PER_STRENGTH: f32 = 1.0;
 pub const STOMP_BOUNCE_VELOCITY: f32 = 320.0;
 
 /// Handles contact interactions between players and hostiles.
@@ -32,7 +33,6 @@ pub fn contact_damage(store: &mut EntityStore, events: &mut Vec<GameEvent>) {
             iframes,
             player_vel_y,
             player_strength,
-            player_speed_attr,
             player_air_time,
         )) = store
             .get(player_id)
@@ -46,7 +46,6 @@ pub fn contact_damage(store: &mut EntityStore, events: &mut Vec<GameEvent>) {
                     player.health.iframes,
                     player.body.vel.y,
                     player.attributes.strength,
-                    player.attributes.speed,
                     player.locomotion.air_time,
                 )
             })
@@ -139,21 +138,20 @@ pub fn contact_damage(store: &mut EntityStore, events: &mut Vec<GameEvent>) {
             let Some(enemy) = store.get_mut(*enemy_id) else {
                 continue;
             };
-            let stomp_damage = STOMP_DAMAGE_BASE
-                + ((player_strength / 2) as f32)
-                + ((player_speed_attr / 2) as f32);
+            let stomp_damage =
+                STOMP_DAMAGE_BASE + (player_strength as f32) * STOMP_DAMAGE_PER_STRENGTH;
             let applied = enemy.health.damage(stomp_damage);
-            if applied <= 0.0 {
-                continue;
+            if applied > 0.0 {
+                crate::mechanics::apply_impact(
+                    &mut enemy.body,
+                    &mut enemy.impact,
+                    direction,
+                    80.0,
+                    120.0,
+                    0.10,
+                );
             }
-            crate::mechanics::apply_impact(
-                &mut enemy.body,
-                &mut enemy.impact,
-                direction,
-                80.0,
-                120.0,
-                0.10,
-            );
+            let _ = applied;
             if let Some(player) = store.get_mut(player_id) {
                 let jump_boost = player.skills.jump.held || player.skills.jump.buffer > 0.0;
                 let bounce = if jump_boost {
@@ -250,9 +248,16 @@ mod tests {
         let enemy = store.spawn(EntitySpec::slime(Vec2::new(0.0, 30.0)));
         {
             let p = store.get_mut(player).unwrap();
+            p.attributes.strength = 6;
+            p.stats = crate::entities::Stats::player(p.attributes);
             p.body.vel.y = 200.0;
             p.body.pos.y = 30.0 - p.body.size.y + 4.0; // near enemy top, falling
             p.locomotion.air_time = 0.2;
+        }
+        {
+            let e = store.get_mut(enemy).unwrap();
+            e.stats.max_health = 20.0;
+            e.health.current = 20.0;
         }
         let mut events = Vec::new();
         contact_damage(&mut store, &mut events);
@@ -260,9 +265,9 @@ mod tests {
         let p = store.get(player).unwrap();
         assert!(p.body.vel.y < 0.0, "player should bounce upward");
         let e = store.get(enemy).unwrap();
-        assert!(
-            e.health.current < e.stats.max_health,
-            "enemy should take stomp damage"
+        assert_eq!(
+            e.health.current, 9.0,
+            "enemy should take stomp damage (base 5 + strength)"
         );
     }
 

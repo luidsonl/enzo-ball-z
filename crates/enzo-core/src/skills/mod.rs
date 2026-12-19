@@ -147,6 +147,9 @@ pub fn damage_preview(
     let scale = 1.0 + 0.10 * steps;
     let ego = attributes.ego as f32;
     match skill {
+        SkillId::Jump => {
+            vec![(attributes.strength as f32) * crate::mechanics::combat::STOMP_DAMAGE_PER_STRENGTH]
+        }
         SkillId::Melee => {
             vec![(stats.melee_damage() * scale).round().max(1.0)]
         }
@@ -206,6 +209,29 @@ pub fn calc_info(
     let is_zero = |v: f32| v.abs() < 0.001;
 
     match skill {
+        SkillId::Jump => {
+            let base = crate::mechanics::combat::STOMP_DAMAGE_BASE;
+            let str_bonus =
+                (attributes.strength as f32) * crate::mechanics::combat::STOMP_DAMAGE_PER_STRENGTH;
+            let damage = base + str_bonus;
+            let mut damage_lines = vec![
+                "Damage (stomp)".to_owned(),
+                format!("- Base: {}", fmt_num(base)),
+            ];
+            if !is_zero(str_bonus) {
+                damage_lines.push(format!(
+                    "- Strength: {strength} pts -> +{}",
+                    fmt_num(str_bonus)
+                ));
+            }
+            damage_lines.push("- Speed: no effect".to_owned());
+            damage_lines.push(format!("- Total: {}", fmt_num(damage)));
+            SkillCalcInfo {
+                damage: Some(damage_lines.join("\n")),
+                range: None,
+                knockback: None,
+            }
+        }
         SkillId::Melee => {
             let base_melee = stats.melee_damage();
             let scaled_base = base_melee * scale;
