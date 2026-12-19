@@ -77,12 +77,13 @@ fn betabot_specs_have_contact_damage_jump_vulnerability_and_drops() {
 
 #[test]
 fn betabot_shooters_fire_projectiles_periodically_toward_player() {
-    let mut world =
-        World::new_sandbox("P..............................\n###############################\n")
-            .expect("world");
+    let mut world = World::new_sandbox(
+        "################################\n#..............................#\n#P.............................#\n################################\n",
+    )
+    .expect("world");
 
     let _enemy = world
-        .sandbox_spawn_enemy("betabot_enzotella", Vec2::new(160.0, 0.0))
+        .sandbox_spawn_enemy("betabot_enzotella", Vec2::new(180.0, 40.0))
         .expect("spawn");
 
     let mut saw_projectile = false;

@@ -165,7 +165,8 @@ pub fn update(
                 BotMode::Patrol => patrol_ground(entity, level, &mut state),
             }
             tick_cooldown(&mut state.action_cooldown);
-            if target.is_some() && state.action_cooldown == 0 {
+            let aimed = target.is_some_and(|t| is_aimed_at(entity, state.kind, t));
+            if aimed && state.action_cooldown == 0 {
                 if let Some(dir) = dir_to_target.filter(|d| *d != 0) {
                     entity.body.facing = dir;
                     state.patrol_dir = dir;
@@ -227,6 +228,25 @@ fn signed_dir(from_x: f32, to_x: f32) -> i8 {
     } else {
         -1
     }
+}
+
+fn is_aimed_at(entity: &Entity, kind: BetabotKind, target: Vec2) -> bool {
+    let my = entity.body.center();
+    let dx = target.x - my.x;
+    let dy = (target.y - my.y).abs();
+    let dir = if dx >= 0.0 { 1 } else { -1 };
+    let facing_ok = entity.body.facing == dir;
+    let vertical_ok = match kind {
+        BetabotKind::Screamer => dy <= 72.0,
+        _ => dy <= 160.0,
+    };
+    let max_x = match kind {
+        BetabotKind::Screamer => 96.0,
+        _ => 260.0,
+    };
+    let min_x = 8.0;
+    let horizontal_ok = dx.abs() >= min_x && dx.abs() <= max_x;
+    facing_ok && vertical_ok && horizontal_ok
 }
 
 fn tick_cooldown(cooldown: &mut u16) {

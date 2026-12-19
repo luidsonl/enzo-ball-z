@@ -108,10 +108,12 @@ pub fn update(store: &mut EntityStore, level: &Level) {
         if let Some(pc) = player_center {
             let my = entity.body.center();
             let dx = (my.x - pc.x).abs();
-            let dy = (my.y - pc.y).abs();
-            if dx > 900.0 && dy > 500.0 {
+            if dx > 900.0 {
                 entity.locomotion.walk.intent_x = 0;
                 entity.locomotion.vertical_intent = 0;
+                entity.body.vel.x = 0.0;
+                ai.wants_jump = false;
+                ai.wants_skill = None;
                 if let Some(slot) = entity.ai_mut() {
                     *slot = ai;
                 }
