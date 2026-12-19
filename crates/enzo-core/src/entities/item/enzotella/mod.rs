@@ -20,6 +20,7 @@ impl ItemData {
         consumable_effect: ItemConsumableEffect::HealFractionOfMaxHealth(1.0),
         world_physics: ItemWorldPhysics::FLOATING.with_size(Vec2::new(36.0, 36.0)),
         pickup: ItemPickup::TOUCH,
+        despawn_timer: 0.0,
     };
 
     pub const ENZOTELLA_MEDIUM: Self = Self {
@@ -30,6 +31,7 @@ impl ItemData {
         consumable_effect: ItemConsumableEffect::HealFractionOfMaxHealth(0.5),
         world_physics: ItemWorldPhysics::FLOATING.with_size(Vec2::new(24.0, 24.0)),
         pickup: ItemPickup::TOUCH,
+        despawn_timer: 0.0,
     };
 
     pub const ENZOTELLA_SMALL: Self = Self {
@@ -40,6 +42,7 @@ impl ItemData {
         consumable_effect: ItemConsumableEffect::HealFractionOfMaxHealth(0.25),
         world_physics: ItemWorldPhysics::FLOATING.with_size(Vec2::new(16.0, 16.0)),
         pickup: ItemPickup::TOUCH,
+        despawn_timer: 0.0,
     };
 }
 

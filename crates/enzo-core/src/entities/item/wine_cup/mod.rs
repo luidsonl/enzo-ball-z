@@ -18,6 +18,7 @@ impl ItemData {
         consumable_effect: ItemConsumableEffect::RestoreAuraFractionOfMax(1.0),
         world_physics: ItemWorldPhysics::FLOATING.with_size(Vec2::new(24.0, 24.0)),
         pickup: ItemPickup::TOUCH,
+        despawn_timer: 0.0,
     };
 }
 

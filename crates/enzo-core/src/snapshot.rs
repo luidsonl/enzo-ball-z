@@ -175,6 +175,8 @@ pub struct ItemSnapshot {
     pub kind: ItemKind,
     pub category: ItemCategory,
     pub usage: ItemUsage,
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub despawn_timer: f32,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -274,6 +276,7 @@ impl EntitySnapshot {
                 kind: item.kind,
                 category: item.category,
                 usage: item.usage(),
+                despawn_timer: item.despawn_timer,
             }),
         }
     }

@@ -489,14 +489,26 @@ impl World {
             }
         }
 
-        // Despawn world items that fell far below the level.
-        let fallen_items: Vec<EntityId> = self
-            .store
-            .iter()
-            .filter(|e| e.is_item() && e.body.pos.y > fall_limit)
-            .map(|e| e.id)
-            .collect();
-        for id in fallen_items {
+        // Tick/despawn world items (falling out or timed despawn).
+        let mut expired_items: Vec<EntityId> = Vec::new();
+        for entity in self.store.iter_mut() {
+            if !entity.is_item() {
+                continue;
+            }
+            if entity.body.pos.y > fall_limit {
+                expired_items.push(entity.id);
+                continue;
+            }
+            if let Some(item) = entity.item_mut() {
+                if item.despawn_timer > 0.0 {
+                    item.despawn_timer = (item.despawn_timer - DT).max(0.0);
+                    if item.despawn_timer <= 0.0 {
+                        expired_items.push(entity.id);
+                    }
+                }
+            }
+        }
+        for id in expired_items {
             self.store.despawn(id);
         }
 
@@ -614,7 +626,9 @@ impl World {
             spawn_enemy(&mut self.store, "slime", pos);
         }
         for (kind, pos) in drop_spawns {
-            self.store.spawn(EntitySpec::item(kind.data(), pos));
+            let mut item = kind.data();
+            item.despawn_timer = 15.0;
+            self.store.spawn(EntitySpec::item(item, pos));
         }
 
         let dead_players: Vec<EntityId> = self

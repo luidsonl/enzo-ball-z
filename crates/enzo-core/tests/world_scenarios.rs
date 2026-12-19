@@ -40,3 +40,19 @@ fn write_snapshot_reuses_the_entity_buffer() {
     assert_eq!(buffer, expected);
     assert_eq!(buffer.entities.capacity(), capacity);
 }
+
+#[test]
+fn dropped_item_despawns_after_15_seconds() {
+    let mut world = World::new_sandbox("P..........\n###########\n").expect("level");
+    let mut item = enzo_core::entities::ItemKind::EnzotellaSmall.data();
+    item.despawn_timer = 15.0;
+    let id = world.spawn_item(item, enzo_core::math::Vec2::new(64.0, 0.0));
+    for _ in 0..(60 * 14) {
+        world.step(TickInput::single(enzo_core::input::PlayerCommand::default()));
+    }
+    assert!(world.snapshot().entities.iter().any(|e| e.id == id));
+    for _ in 0..(60 * 3) {
+        world.step(TickInput::single(enzo_core::input::PlayerCommand::default()));
+    }
+    assert!(!world.snapshot().entities.iter().any(|e| e.id == id));
+}

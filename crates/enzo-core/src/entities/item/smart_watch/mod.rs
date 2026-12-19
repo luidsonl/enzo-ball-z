@@ -22,6 +22,7 @@ impl ItemData {
         consumable_effect: ItemConsumableEffect::None,
         world_physics: ItemWorldPhysics::FALLING,
         pickup: ItemPickup::INTERACT,
+        despawn_timer: 0.0,
     };
 }
 

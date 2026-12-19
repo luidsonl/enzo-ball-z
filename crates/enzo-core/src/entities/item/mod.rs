@@ -399,6 +399,8 @@ pub struct ItemData {
     pub world_physics: ItemWorldPhysics,
     /// How the item is collected from the world.
     pub pickup: ItemPickup,
+    /// Remaining lifetime for dropped world items (seconds). 0 means no timed despawn.
+    pub despawn_timer: f32,
 }
 
 impl ItemData {
