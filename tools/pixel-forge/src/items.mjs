@@ -273,27 +273,27 @@ function drawMoggerGun(c, x, y, opts = {}) {
   const glow = opts.accent || '#7cf6ff';
   const dark = '#2a313a';
 
-  // Main body (tinted by equipment color 1)
-  c.rect(x + 0, y + 2, 10, 3, body);
-  c.rect(x + 0, y + 2, 10, 1, bodyLight);
-  c.rect(x + 0, y + 4, 10, 1, bodyDark);
+  // Main body (tinted by equipment color 1) - bigger
+  c.rect(x + 0, y + 2, 12, 4, body);
+  c.rect(x + 0, y + 2, 12, 1, bodyLight);
+  c.rect(x + 0, y + 5, 12, 1, bodyDark);
   // Rear cap
-  c.rect(x + 0, y + 1, 2, 4, metal);
-  c.rect(x + 0, y + 2, 1, 2, glow);
+  c.rect(x + 0, y + 1, 2, 5, metal);
+  c.rect(x + 0, y + 2, 1, 3, glow);
   // Grip
-  c.rect(x + 6, y + 5, 2, 3, dark);
-  c.rect(x + 6, y + 5, 1, 2, metal);
+  c.rect(x + 7, y + 6, 3, 4, dark);
+  c.rect(x + 7, y + 6, 1, 3, metal);
   // Energy core
-  c.rect(x + 2, y + 0, 5, 2, dark);
-  c.rect(x + 2, y + 0, 5, 1, metal);
-  c.rect(x + 3, y + 1, 3, 1, glow);
-  c.rect(x + 2, y - 1, 5, 1, bodyDark);
+  c.rect(x + 3, y + 0, 6, 2, dark);
+  c.rect(x + 3, y + 0, 6, 1, metal);
+  c.rect(x + 4, y + 1, 4, 1, glow);
+  c.rect(x + 3, y - 1, 6, 1, bodyDark);
   // Barrel
-  c.rect(x + 10, y + 2, 5, 2, metal);
-  c.rect(x + 10, y + 2, 5, 1, bodyDark);
-  c.rect(x + 14, y + 2, 1, 2, glow);
+  c.rect(x + 12, y + 2, 7, 3, metal);
+  c.rect(x + 12, y + 2, 7, 1, bodyDark);
+  c.rect(x + 17, y + 2, 2, 3, glow);
   // Under rail
-  c.rect(x + 9, y + 4, 3, 1, dark);
+  c.rect(x + 10, y + 5, 4, 1, dark);
 }
 
 function icon(bg, fg, accent = null, worldKind = null) {
@@ -692,16 +692,7 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
         }
       }
     } else if (kind === 'gun' || kind === 'enzotella_gun' || kind === 'mogger_gun') {
-      if (frameName !== 'dying_0' && frameName !== 'dead_0') {
-        const drawGun = (gx, gy) => (kind === 'mogger_gun' ? drawMoggerGun(c, gx, gy, { accent: accent || '#7cf6ff' }) : drawGunAK47(c, gx, gy));
-        if (crawl) {
-          // Hanging above shirt/back while crawling.
-          drawGun(dx + 16, bodyY - 2);
-        } else {
-          // Hanging above shirt while crouching.
-          drawGun(dx + 16, bodyY - 1);
-        }
-      }
+      // Hidden while crouching/crawling (and other low-frame states).
     }
 
     if (fw === LOW_FRAME_W * 2 && fh === ch * 2) return low.scale2x();
@@ -763,11 +754,8 @@ function drawEquippedAtRigFrame(fw, fh, stateName, frameName, kind, fg, accent =
       if (attack) {
         // Shooting uses punch frame: gun moves to the hand and covers the arm.
         drawGun(dx + armX - 6, dy + bodyY - 1);
-      } else if (crawl) {
-        drawGun(dx + 24, dy + bodyY - 1);
-      } else if (crouch) {
-        // Hanging above shirt on crouched body.
-        drawGun(dx + 12 + lean, dy + bodyY - 2);
+      } else if (crawl || crouch) {
+        // Hidden while crouching/crawling.
       } else {
         // Hanging above shirt/chest when not shooting (standing).
         drawGun(dx + 12 + lean, dy + bodyY + 3);
