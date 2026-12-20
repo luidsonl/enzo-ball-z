@@ -246,15 +246,9 @@ function edgeOverlay(mask, innerColor, outerColor){
 
 export function buildOverworld(opts = {}){
   const stats = createStats();
-  const cache = opts.noCache ? { version: 2, scopes: {} } : loadCache();
+  const cache = opts.noCache ? { version: 1, scopes: {} } : loadCache();
   const ctx = { stats, cache, noCache: !!opts.noCache, force: !!opts.force };
   const scope = 'overworld-v2';
-  const payload = { names: ['grass','sand','street','dirt','stone','mountain','water','path','tree','palm','rock','house','stage','ocean'], size: S, layout:'sheets' };
-  if (!ctx.noCache && !ctx.force && scopeCached(cache, scope, fingerprint(payload))) {
-    stats.skippedScopes++; console.log('overworld: skip (cache hit)'); return stats;
-  }
-  mkdirSync(OUT_DIR, { recursive: true });
-
   const blocks = [
     { id:'empty', sheet: canvas(), cols:1, rows:1, variants:'single' },
     { id:'grass', sheet: sheet(Array.from({length:16},(_,m)=>grassBase(m)), 4), cols:4, rows:4, variants:'mask4' },
@@ -271,6 +265,12 @@ export function buildOverworld(opts = {}){
     { id:'house', sheet: houseOverlay(), cols:1, rows:1, variants:'single' },
     { id:'stage', sheet: stageSheet(), cols:2, rows:1, variants:'open_cleared' },
   ];
+  const outputs = blocks.flatMap((b) => [join(OUT_DIR, b.id, 'sheet.png'), join(OUT_DIR, b.id, 'manifest.json')]);
+  const payload = { names: blocks.map((b)=>b.id), size: S, layout:'sheets' };
+  if (!ctx.noCache && scopeCached(cache, scope, fingerprint(payload), outputs, ctx.force)) {
+    stats.skippedScopes++; console.log('overworld: skip (cache hit)'); return stats;
+  }
+  mkdirSync(OUT_DIR, { recursive: true });
 
   for (const b of blocks){
     const dir = join(OUT_DIR, b.id);
@@ -280,7 +280,7 @@ export function buildOverworld(opts = {}){
     writeBufferIfChanged(join(dir, 'manifest.json'), Buffer.from(JSON.stringify(manifest, null, 2) + '\n'), ctx, { trackDir: false });
   }
 
-  updateScopeCache(cache, scope, fingerprint(payload));
+  updateScopeCache(cache, scope, fingerprint(payload), outputs);
   saveCache(cache);
   console.log(`overworld tiles: ${blocks.length}`);
   return stats;
