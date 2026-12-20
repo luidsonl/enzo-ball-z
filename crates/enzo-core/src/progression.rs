@@ -701,7 +701,11 @@ mod tests {
             Attribute::Ego,
         ];
         for i in 0..apply_n {
-            assert!(allocate_point(&mut entity, attrs[(i as usize) % attrs.len()], &mut events));
+            assert!(allocate_point(
+                &mut entity,
+                attrs[(i as usize) % attrs.len()],
+                &mut events
+            ));
         }
         assert_eq!(entity.player().unwrap().points, 2);
         assert_eq!(applied_points(entity.attributes), apply_n);
@@ -715,7 +719,10 @@ mod tests {
         assert_eq!(p.points, 0); // 2 unspent consumed, rest from applied
         let expected_applied = apply_n.saturating_sub(POINTS_PER_LEVEL.saturating_sub(2));
         assert_eq!(applied_points(entity.attributes), expected_applied);
-        assert_eq!(point_balance(&entity), Some((expected_applied, 0, expected_applied)));
+        assert_eq!(
+            point_balance(&entity),
+            Some((expected_applied, 0, expected_applied))
+        );
 
         // No unspent points: all lost points taken from applied status points.
         let mut entity = player();
@@ -723,7 +730,11 @@ mod tests {
         let mut events = Vec::new();
         let total2 = total_points_for_level(2);
         for i in 0..total2 {
-            assert!(allocate_point(&mut entity, attrs[(i as usize) % attrs.len()], &mut events));
+            assert!(allocate_point(
+                &mut entity,
+                attrs[(i as usize) % attrs.len()],
+                &mut events
+            ));
         }
         assert_eq!(entity.player().unwrap().points, 0);
         assert_eq!(applied_points(entity.attributes), total2);
@@ -745,7 +756,11 @@ mod tests {
         let total3 = total_points_for_level(3);
         let apply_n = total3.saturating_sub(1);
         for i in 0..apply_n {
-            assert!(allocate_point(&mut entity, attrs[(i as usize) % attrs.len()], &mut events));
+            assert!(allocate_point(
+                &mut entity,
+                attrs[(i as usize) % attrs.len()],
+                &mut events
+            ));
         }
         assert_eq!(entity.player().unwrap().points, 1);
         assert_eq!(applied_points(entity.attributes), apply_n);
@@ -759,7 +774,10 @@ mod tests {
         assert_eq!(p.points, 0);
         let expected_applied = apply_n.saturating_sub(POINTS_PER_LEVEL.saturating_sub(1));
         assert_eq!(applied_points(entity.attributes), expected_applied);
-        assert_eq!(point_balance(&entity), Some((expected_applied, 0, expected_applied)));
+        assert_eq!(
+            point_balance(&entity),
+            Some((expected_applied, 0, expected_applied))
+        );
     }
 
     #[test]
@@ -817,6 +835,9 @@ mod tests {
         assert_eq!(p.level, 3);
         assert_eq!(p.points, POINTS_PER_LEVEL * 2);
         assert_eq!(entity.attributes.strength, 1);
-        assert_eq!(point_balance(&entity), Some((1, POINTS_PER_LEVEL * 2, POINTS_PER_LEVEL * 2)));
+        assert_eq!(
+            point_balance(&entity),
+            Some((1, POINTS_PER_LEVEL * 2, POINTS_PER_LEVEL * 2))
+        );
     }
 }

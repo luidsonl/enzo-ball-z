@@ -99,7 +99,9 @@ impl World {
         }
         let ctx = entity.skill_context();
         for slot in crate::input::ActionSlot::ALL {
-            let Some(skill) = entity.skills.loadout.get(slot) else { continue; };
+            let Some(skill) = entity.skills.loadout.get(slot) else {
+                continue;
+            };
             let blocked = skill.availability(ctx).is_err()
                 || (!skill.def().can_use_underwater && entity.locomotion.swimming);
             if blocked {
@@ -112,10 +114,14 @@ impl World {
     pub fn sanitize_player_loadouts(&mut self) {
         let ids: Vec<_> = self.store.players().map(|e| e.id).collect();
         for id in ids {
-            let Some(entity) = self.store.get_mut(id) else { continue; };
+            let Some(entity) = self.store.get_mut(id) else {
+                continue;
+            };
             let ctx = entity.skill_context();
             for slot in crate::input::ActionSlot::ALL {
-                let Some(skill) = entity.skills.loadout.get(slot) else { continue; };
+                let Some(skill) = entity.skills.loadout.get(slot) else {
+                    continue;
+                };
                 let blocked = skill.availability(ctx).is_err()
                     || (!skill.def().can_use_underwater && entity.locomotion.swimming);
                 if blocked {
