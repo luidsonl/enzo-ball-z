@@ -312,12 +312,16 @@ function setZoom(next) {
   drawGrid();
 }
 
+function cellSize() {
+  return Math.max(8, Math.round(18 * state.zoom));
+}
+
 function cellFromEvent(ev) {
   const canvas = $('grid-canvas');
   const rect = canvas.getBoundingClientRect();
   const scaleX = canvas.width / rect.width;
   const scaleY = canvas.height / rect.height;
-  const cell = 18 * state.zoom;
+  const cell = cellSize();
   const x = Math.floor(((ev.clientX - rect.left) * scaleX) / cell);
   const y = Math.floor(((ev.clientY - rect.top) * scaleY) / cell);
   return { x, y };
@@ -444,7 +448,7 @@ function drawGrid() {
   const grid = currentGrid();
   const rows = grid.length || 1;
   const cols = Math.max(1, ...grid.map((l) => [...l].length), 1);
-  const cell = Math.max(8, Math.round(18 * state.zoom));
+  const cell = cellSize();
   canvas.width = cols * cell;
   canvas.height = rows * cell;
   const ctx = canvas.getContext('2d');
