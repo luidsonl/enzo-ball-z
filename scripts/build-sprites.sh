@@ -67,5 +67,6 @@ node tools/pixel-forge/cli.mjs build blocks "${FORCE_FLAG[@]}"
 node tools/pixel-forge/cli.mjs build skills "${FORCE_FLAG[@]}"
 node tools/pixel-forge/cli.mjs build items "${FORCE_FLAG[@]}"
 node tools/pixel-forge/cli.mjs build entities "${FORCE_FLAG[@]}"
+node tools/pixel-forge/cli.mjs build overworld "${FORCE_FLAG[@]}"
 
 echo "sprites ok"
