@@ -12,7 +12,7 @@ use crate::skills::Loadout;
 
 pub const SAVE_VERSION: u16 = 2;
 pub const SAVE_VERSION_V1: u16 = 1;
-pub const POINTS_PER_LEVEL: u32 = 3;
+pub const POINTS_PER_LEVEL: u32 = 5;
 
 /// XP necessário para sair do nível atual.
 pub fn xp_to_next(level: u32) -> f32 {
@@ -449,7 +449,7 @@ mod tests {
         let data = entity.player().unwrap();
         assert_eq!(data.level, 2);
         assert_eq!(data.xp, 0.0);
-        assert_eq!(data.points, 3);
+        assert_eq!(data.points, POINTS_PER_LEVEL);
         assert!(data.pending_level_up);
         assert_eq!(data.aura, 10.0);
         assert_eq!(entity.health.current, 10.0);
@@ -468,7 +468,7 @@ mod tests {
 
         let data = entity.player().unwrap();
         assert_eq!(data.level, 3);
-        assert_eq!(data.points, 6);
+        assert_eq!(data.points, POINTS_PER_LEVEL * 2);
         assert_eq!(data.xp, 0.0);
         assert_eq!(
             events
@@ -655,7 +655,7 @@ mod tests {
         let p = entity.player().unwrap();
         assert_eq!(p.level, 4);
         assert_eq!(p.xp, 0.0);
-        assert_eq!(p.points, 9);
+        assert_eq!(p.points, total_points_for_level(4));
         assert!(p.pending_level_up);
         assert_eq!(entity.attributes, Attributes::default());
         assert_eq!(entity.stats, Stats::player(Attributes::default()));
@@ -667,9 +667,11 @@ mod tests {
     fn sandbox_death_level_loss_reduces_unspent_points_first() {
         // Lose 1 level and POINTS_PER_LEVEL points from balance. Unspent points are reduced first.
         let mut entity = player();
-        assert!(debug_set_level(&mut entity, 5)); // 12 total
+        assert!(debug_set_level(&mut entity, 5)); // total points for level 5
         let mut events = Vec::new();
-        assert_eq!(entity.player().unwrap().points, 12);
+        let total5 = total_points_for_level(5);
+        let total4 = total_points_for_level(4);
+        assert_eq!(entity.player().unwrap().points, total5);
         assert!(apply_death_level_loss(
             &mut entity,
             &mut crate::rng::Rng::new(1),
@@ -677,35 +679,32 @@ mod tests {
         ));
         let p = entity.player().unwrap();
         assert_eq!(p.level, 4);
-        assert_eq!(p.points, 9);
+        assert_eq!(p.points, total4);
         assert_eq!(p.xp, 0.0);
         assert_eq!(applied_points(entity.attributes), 0);
-        assert_eq!(point_balance(&entity), Some((0, 9, 9)));
+        assert_eq!(point_balance(&entity), Some((0, total4, total4)));
         assert!(events
             .iter()
             .any(|e| matches!(e, GameEvent::LevelDown { level: 4, .. })));
 
         // If not enough unspent points, remaining deficit is taken from applied status points.
         let mut entity = player();
-        assert!(debug_set_level(&mut entity, 5)); // 12 total
+        assert!(debug_set_level(&mut entity, 5));
         let mut events = Vec::new();
-        for attr in [
+        // apply all but 2 points
+        let apply_n = total5.saturating_sub(2);
+        let attrs = [
             Attribute::Speed,
-            Attribute::Speed,
-            Attribute::Strength,
-            Attribute::Strength,
             Attribute::Strength,
             Attribute::Health,
-            Attribute::Health,
-            Attribute::Aura,
             Attribute::Aura,
             Attribute::Ego,
-        ] {
-            assert!(allocate_point(&mut entity, attr, &mut events));
+        ];
+        for i in 0..apply_n {
+            assert!(allocate_point(&mut entity, attrs[(i as usize) % attrs.len()], &mut events));
         }
-        // 10 applied, 2 unspent
         assert_eq!(entity.player().unwrap().points, 2);
-        assert_eq!(applied_points(entity.attributes), 10);
+        assert_eq!(applied_points(entity.attributes), apply_n);
         assert!(apply_death_level_loss(
             &mut entity,
             &mut crate::rng::Rng::new(2),
@@ -713,19 +712,21 @@ mod tests {
         ));
         let p = entity.player().unwrap();
         assert_eq!(p.level, 4);
-        assert_eq!(p.points, 0); // 2 unspent consumed, 1 from applied
-        assert_eq!(applied_points(entity.attributes), 9);
-        assert_eq!(point_balance(&entity), Some((9, 0, 9)));
+        assert_eq!(p.points, 0); // 2 unspent consumed, rest from applied
+        let expected_applied = apply_n.saturating_sub(POINTS_PER_LEVEL.saturating_sub(2));
+        assert_eq!(applied_points(entity.attributes), expected_applied);
+        assert_eq!(point_balance(&entity), Some((expected_applied, 0, expected_applied)));
 
         // No unspent points: all lost points taken from applied status points.
         let mut entity = player();
-        assert!(debug_set_level(&mut entity, 2)); // 3 total
+        assert!(debug_set_level(&mut entity, 2));
         let mut events = Vec::new();
-        for attr in [Attribute::Speed, Attribute::Strength, Attribute::Health] {
-            assert!(allocate_point(&mut entity, attr, &mut events));
+        let total2 = total_points_for_level(2);
+        for i in 0..total2 {
+            assert!(allocate_point(&mut entity, attrs[(i as usize) % attrs.len()], &mut events));
         }
         assert_eq!(entity.player().unwrap().points, 0);
-        assert_eq!(applied_points(entity.attributes), 3);
+        assert_eq!(applied_points(entity.attributes), total2);
         assert!(apply_death_level_loss(
             &mut entity,
             &mut crate::rng::Rng::new(3),
@@ -739,20 +740,15 @@ mod tests {
 
         // Partial unspent: reduce unspent and take remainder from applied.
         let mut entity = player();
-        assert!(debug_set_level(&mut entity, 3)); // 6 total
+        assert!(debug_set_level(&mut entity, 3));
         let mut events = Vec::new();
-        for attr in [
-            Attribute::Speed,
-            Attribute::Strength,
-            Attribute::Health,
-            Attribute::Aura,
-            Attribute::Ego,
-        ] {
-            assert!(allocate_point(&mut entity, attr, &mut events));
+        let total3 = total_points_for_level(3);
+        let apply_n = total3.saturating_sub(1);
+        for i in 0..apply_n {
+            assert!(allocate_point(&mut entity, attrs[(i as usize) % attrs.len()], &mut events));
         }
-        // 5 applied, 1 unspent
         assert_eq!(entity.player().unwrap().points, 1);
-        assert_eq!(applied_points(entity.attributes), 5);
+        assert_eq!(applied_points(entity.attributes), apply_n);
         assert!(apply_death_level_loss(
             &mut entity,
             &mut crate::rng::Rng::new(4),
@@ -760,9 +756,10 @@ mod tests {
         ));
         let p = entity.player().unwrap();
         assert_eq!(p.level, 2);
-        assert_eq!(p.points, 0); // 1 unspent consumed, 2 from applied
-        assert_eq!(applied_points(entity.attributes), 3);
-        assert_eq!(point_balance(&entity), Some((3, 0, 3)));
+        assert_eq!(p.points, 0);
+        let expected_applied = apply_n.saturating_sub(POINTS_PER_LEVEL.saturating_sub(1));
+        assert_eq!(applied_points(entity.attributes), expected_applied);
+        assert_eq!(point_balance(&entity), Some((expected_applied, 0, expected_applied)));
     }
 
     #[test]
@@ -818,8 +815,8 @@ mod tests {
         assert!(debug_grant_levels(&mut entity, 2));
         let p = entity.player().unwrap();
         assert_eq!(p.level, 3);
-        assert_eq!(p.points, 6);
+        assert_eq!(p.points, POINTS_PER_LEVEL * 2);
         assert_eq!(entity.attributes.strength, 1);
-        assert_eq!(point_balance(&entity), Some((1, 6, 6)));
+        assert_eq!(point_balance(&entity), Some((1, POINTS_PER_LEVEL * 2, POINTS_PER_LEVEL * 2)));
     }
 }
