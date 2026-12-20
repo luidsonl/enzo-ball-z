@@ -260,7 +260,7 @@ function updateSourceView() {
 
 function setTool(tool) {
   state.tool = tool;
-  for (const id of ['tool-paint','tool-pick','tool-select']) {
+  for (const id of ['tool-paint','tool-fill','tool-pick','tool-select']) {
     const el = $(id);
     if (el) el.classList.toggle('active', id === `tool-${tool}`);
   }
@@ -395,6 +395,44 @@ function pasteClipboard(anchor) {
   state.selection = { x: at.x, y: at.y, w: cb.w, h: cb.h };
   renderTracking(); updateSourceView(); drawGrid();
   setStatus('Pasted', 'ok');
+}
+
+function floodFillAt(cell, erase = false) {
+  const grid = currentGrid();
+  const { x, y } = cell;
+  if (y < 0 || y >= grid.length) return;
+  const row = grid[y] || '';
+  const charsRow = [...row];
+  if (x < 0 || x >= charsRow.length) return;
+  const target = charsRow[x];
+  const replacement = erase ? '.' : (state.selected.symbol || '.');
+  if (target === replacement) return;
+  if (!erase) {
+    const defs = state.mode === 'levels' ? levelDefRows() : overworldDefRows();
+    if (!defs.some(d => d.symbol === replacement) && replacement !== '.' && replacement !== ',') {
+      setStatus(`Declare definition for symbol "${replacement}" before placing.`, 'err');
+      return;
+    }
+  }
+  pushHistory();
+  const next = grid.map((line) => [...line]);
+  const h = next.length;
+  const w = next[0]?.length || 0;
+  const stack = [[x, y]];
+  let changed = 0;
+  while (stack.length) {
+    const [cx, cy] = stack.pop();
+    if (cy < 0 || cy >= h || cx < 0 || cx >= w) continue;
+    if (next[cy][cx] !== target) continue;
+    next[cy][cx] = replacement;
+    changed++;
+    stack.push([cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]);
+    if (changed > 200000) break; // safety
+  }
+  setCurrentGrid(next.map((r) => r.join('')));
+  if (state.mode === 'levels' && state.level) state.level = normalizeLegend(state.level);
+  drawGrid(); renderTracking(); updateSourceView();
+  setStatus(`Filled ${changed} cell(s)`, 'ok');
 }
 
 function pickAt(cell) {
@@ -543,6 +581,10 @@ function setupCanvas() {
       pickAt(cell);
       return;
     }
+    if (state.tool === 'fill') {
+      floodFillAt(cell, ev.button === 2);
+      return;
+    }
     if (state.tool === 'select') {
       state.selectionStart = cell;
       state.selection = { x: cell.x, y: cell.y, w: 1, h: 1 };
@@ -689,6 +731,7 @@ function bind() {
   $('add-def').onclick = () => addDefinition();
   $('add-path-group').onclick = () => { if (!state.overworld) return; pushHistory(); state.overworld.pathGroups.push({ name: 'new_group', props: { locked:'true', unlock_on_cleared:'1x1' } }); renderPathGroups(); updateSourceView(); };
   $('tool-paint').onclick = () => setTool('paint');
+  $('tool-fill').onclick = () => setTool('fill');
   $('tool-pick').onclick = () => setTool('pick');
   $('tool-select').onclick = () => setTool('select');
   $('zoom-in').onclick = () => setZoom(state.zoom + 0.1);
@@ -706,9 +749,10 @@ function bind() {
     else if ((ev.ctrlKey || ev.metaKey) && k === 'v') { ev.preventDefault(); pasteClipboard(); }
     else if (ev.key === '+' || ev.key === '=') { setZoom(state.zoom + 0.1); }
     else if (ev.key === '-') { setZoom(state.zoom - 0.1); }
-    else if (ev.key.toLowerCase() === 'b') { setTool('paint'); }
-    else if (ev.key.toLowerCase() === 'i') { setTool('pick'); }
-    else if (ev.key.toLowerCase() === 'm') { setTool('select'); }
+    else if (k === 'b') { setTool('paint'); }
+    else if (k === 'f') { setTool('fill'); }
+    else if (k === 'i') { setTool('pick'); }
+    else if (k === 'm') { setTool('select'); }
   });
   $('resize-map').onclick = () => run(async () => {
     const grid = currentGrid();
