@@ -14,6 +14,15 @@ const state = {
   painting: false,
   erase: false,
   expandedDefs: new Set(),
+  tool: 'paint', // paint | pick | select
+  zoom: 1,
+  hover: null, // {x,y}
+  selection: null, // {x,y,w,h}
+  selectionStart: null,
+  clipboard: null, // {w,h,rows}
+  history: [],
+  future: [],
+  historyLimit: 100,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -133,6 +142,7 @@ function renderDefEditor() {
     root.querySelectorAll('[data-k]').forEach(el => {
       el.addEventListener('change', () => {
         const i = Number(el.dataset.i); const k = el.dataset.k; const row = state.level.legend[i]; if (!row) return;
+        pushHistory();
         if (k === 'symbol') row.symbol = (el.value || '.').slice(0,1);
         else if (k === 'value') row.value = el.value;
         else if (k === 'en' || k === 'pt') { row.texts = { ...(row.texts||{}) }; row.texts[k] = el.value; if (!row.texts[k]) delete row.texts[k]; if (!Object.keys(row.texts).length) delete row.texts; }
@@ -142,6 +152,7 @@ function renderDefEditor() {
       });
     });
     root.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => {
+      pushHistory();
       const i = Number(btn.dataset.del); state.level.legend.splice(i,1); syncSelectedToDefs(); renderDefEditor(); renderPalette(); renderTracking(); updateSourceView();
     }));
     root.querySelectorAll('[data-toggle-def]').forEach(btn => btn.addEventListener('click', () => {
@@ -174,12 +185,14 @@ function renderDefEditor() {
     root.querySelectorAll('[data-k]').forEach(el => {
       el.addEventListener('change', () => {
         const i = Number(el.dataset.i); const k = el.dataset.k; const row = state.overworld.legend[i]; if (!row) return;
+        pushHistory();
         if (k === 'symbol') row.symbol = (el.value || '.').slice(0,1);
         else { row.def = { ...(row.def||{}) }; if (el.value === '') delete row.def[k]; else row.def[k] = el.value; }
         syncSelectedToDefs(); renderPalette(); renderTracking(); updateSourceView();
       });
     });
     root.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => {
+      pushHistory();
       const i = Number(btn.dataset.del); state.overworld.legend.splice(i,1); syncSelectedToDefs(); renderDefEditor(); renderPalette(); renderTracking(); updateSourceView();
     }));
   }
@@ -245,6 +258,161 @@ function updateSourceView() {
   else $('source').value = state.overworld ? serializeOverworldText(state.overworld) : '';
 }
 
+function setTool(tool) {
+  state.tool = tool;
+  for (const id of ['tool-paint','tool-pick','tool-select']) {
+    const el = $(id);
+    if (el) el.classList.toggle('active', id === `tool-${tool}`);
+  }
+  setStatus(`Tool: ${tool}`, 'ok');
+}
+
+function clone(v) { return JSON.parse(JSON.stringify(v)); }
+function currentSnapshot() {
+  return {
+    mode: state.mode,
+    level: state.level ? clone(state.level) : null,
+    overworld: state.overworld ? clone(state.overworld) : null,
+    selection: state.selection ? clone(state.selection) : null,
+    selected: clone(state.selected),
+  };
+}
+function restoreSnapshot(snap) {
+  if (!snap) return;
+  state.level = snap.level ? clone(snap.level) : null;
+  state.overworld = snap.overworld ? clone(snap.overworld) : null;
+  state.selection = snap.selection ? clone(snap.selection) : null;
+  state.selected = snap.selected ? clone(snap.selected) : state.selected;
+  renderMeta(); renderDefEditor(); renderPathGroups(); renderPalette(); drawGrid(); renderTracking(); updateSourceView(); syncSelectedLabel();
+}
+function pushHistory() {
+  state.history.push(currentSnapshot());
+  if (state.history.length > state.historyLimit) state.history.shift();
+  state.future = [];
+}
+function undo() {
+  if (!state.history.length) { setStatus('Nothing to undo', 'err'); return; }
+  const snap = state.history.pop();
+  state.future.push(currentSnapshot());
+  restoreSnapshot(snap);
+  setStatus('Undo', 'ok');
+}
+function redo() {
+  if (!state.future.length) { setStatus('Nothing to redo', 'err'); return; }
+  const snap = state.future.pop();
+  state.history.push(currentSnapshot());
+  restoreSnapshot(snap);
+  setStatus('Redo', 'ok');
+}
+
+function setZoom(next) {
+  state.zoom = Math.max(0.5, Math.min(4, Math.round(next * 100) / 100));
+  const label = $('zoom-label');
+  if (label) label.textContent = `${Math.round(state.zoom * 100)}%`;
+  drawGrid();
+}
+
+function cellFromEvent(ev) {
+  const canvas = $('grid-canvas');
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const cell = 18 * state.zoom;
+  const x = Math.floor(((ev.clientX - rect.left) * scaleX) / cell);
+  const y = Math.floor(((ev.clientY - rect.top) * scaleY) / cell);
+  return { x, y };
+}
+
+function normalizeSelection(a, b) {
+  const x1 = Math.min(a.x, b.x), y1 = Math.min(a.y, b.y);
+  const x2 = Math.max(a.x, b.x), y2 = Math.max(a.y, b.y);
+  return { x: x1, y: y1, w: x2 - x1 + 1, h: y2 - y1 + 1 };
+}
+
+function selectionCells() {
+  const sel = state.selection;
+  if (!sel) return [];
+  const out = [];
+  for (let y = sel.y; y < sel.y + sel.h; y++) for (let x = sel.x; x < sel.x + sel.w; x++) out.push({ x, y });
+  return out;
+}
+
+function copySelection(cut = false) {
+  const sel = state.selection;
+  const grid = currentGrid();
+  if (!sel || !grid.length) return;
+  const rows = [];
+  const empty = '.';
+  for (let y = 0; y < sel.h; y++) {
+    const srcY = sel.y + y;
+    const line = grid[srcY] || '';
+    const chars = [...line];
+    let row = '';
+    for (let x = 0; x < sel.w; x++) row += chars[sel.x + x] ?? empty;
+    rows.push(row);
+  }
+  state.clipboard = { w: sel.w, h: sel.h, rows };
+  if (cut) {
+    pushHistory();
+    const next = grid.slice();
+    for (let y = 0; y < sel.h; y++) {
+      const yy = sel.y + y; if (yy < 0 || yy >= next.length) continue;
+      const chars = [...(next[yy] || '')];
+      for (let x = 0; x < sel.w; x++) { const xx = sel.x + x; if (xx >= 0 && xx < chars.length) chars[xx] = empty; }
+      next[yy] = chars.join('');
+    }
+    setCurrentGrid(next);
+    if (state.mode === 'levels' && state.level) state.level = normalizeLegend(state.level);
+    renderTracking(); updateSourceView();
+  }
+  setStatus(cut ? 'Cut selection' : 'Copied selection', 'ok');
+  drawGrid();
+}
+
+function pasteClipboard(anchor) {
+  const cb = state.clipboard;
+  const grid = currentGrid();
+  if (!cb || !grid.length) return;
+  pushHistory();
+  const at = anchor || state.hover || (state.selection ? { x: state.selection.x, y: state.selection.y } : { x: 0, y: 0 });
+  const next = grid.slice();
+  for (let y = 0; y < cb.h; y++) {
+    const yy = at.y + y; if (yy < 0 || yy >= next.length) continue;
+    const chars = [...(next[yy] || '')];
+    const row = cb.rows[y] || '';
+    for (let x = 0; x < cb.w; x++) {
+      const xx = at.x + x; if (xx < 0 || xx >= chars.length) continue;
+      chars[xx] = [...row][x] ?? chars[xx];
+    }
+    next[yy] = chars.join('');
+  }
+  setCurrentGrid(next);
+  if (state.mode === 'levels' && state.level) state.level = normalizeLegend(state.level);
+  state.selection = { x: at.x, y: at.y, w: cb.w, h: cb.h };
+  renderTracking(); updateSourceView(); drawGrid();
+  setStatus('Pasted', 'ok');
+}
+
+function pickAt(cell) {
+  const grid = currentGrid();
+  if (cell.y < 0 || cell.y >= grid.length) return;
+  const chars = [...(grid[cell.y] || '')];
+  if (cell.x < 0 || cell.x >= chars.length) return;
+  const symbol = chars[cell.x];
+  const defs = state.mode === 'levels' ? levelDefRows() : overworldDefRows();
+  const def = defs.find(d => d.symbol === symbol);
+  if (def) {
+    state.selected = { symbol: def.symbol, label: defLabel(def), kind: state.mode };
+    renderPalette();
+    setStatus(`Picked ${symbol}`, 'ok');
+  } else {
+    state.selected = { symbol, label: `undeclared ${symbol}`, kind: state.mode };
+    syncSelectedLabel();
+    setStatus(`Picked undeclared symbol "${symbol}" (declare it before painting)`, 'err');
+  }
+  drawGrid();
+}
+
 function colorForSymbol(ch) {
   if (state.mode === 'levels') {
     const def = levelDefRows().find(d => d.symbol === ch);
@@ -276,20 +444,25 @@ function drawGrid() {
   const grid = currentGrid();
   const rows = grid.length || 1;
   const cols = Math.max(1, ...grid.map((l) => [...l].length), 1);
-  const cell = 18;
+  const cell = Math.max(8, Math.round(18 * state.zoom));
   canvas.width = cols * cell;
   canvas.height = rows * cell;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.font = '10px monospace';
+  ctx.font = `${Math.max(8, Math.floor(cell * 0.55))}px monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  const selectedSymbol = state.selected?.symbol;
   for (let y = 0; y < rows; y++) {
     const line = grid[y] || '';
     for (let x = 0; x < cols; x++) {
-      const ch = line[x] || (state.mode === 'levels' ? '.' : ',');
+      const ch = line[x] || '.';
       ctx.fillStyle = colorForSymbol(ch);
       ctx.fillRect(x * cell, y * cell, cell, cell);
+      if (selectedSymbol && ch === selectedSymbol && ch !== '.' && ch !== ',') {
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.fillRect(x * cell, y * cell, cell, cell);
+      }
       ctx.strokeStyle = 'rgba(255,255,255,0.08)';
       ctx.strokeRect(x * cell + 0.5, y * cell + 0.5, cell - 1, cell - 1);
       if (ch !== '.' && ch !== ',') {
@@ -298,53 +471,111 @@ function drawGrid() {
       }
     }
   }
+
+  // Selection
+  if (state.selection) {
+    const s = state.selection;
+    ctx.strokeStyle = '#60a5fa';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(s.x * cell + 1, s.y * cell + 1, s.w * cell - 2, s.h * cell - 2);
+    ctx.fillStyle = 'rgba(96,165,250,0.12)';
+    ctx.fillRect(s.x * cell + 1, s.y * cell + 1, s.w * cell - 2, s.h * cell - 2);
+    ctx.lineWidth = 1;
+  }
+
+  // Hover
+  if (state.hover && state.hover.x >= 0 && state.hover.y >= 0 && state.hover.x < cols && state.hover.y < rows) {
+    const h = state.hover;
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(h.x * cell + 1, h.y * cell + 1, cell - 2, cell - 2);
+    ctx.lineWidth = 1;
+  }
+
   $('map-size').textContent = `${cols} x ${rows}`;
   const w = $('map-width'); const h = $('map-height');
   if (w && document.activeElement !== w) w.value = String(cols);
   if (h && document.activeElement !== h) h.value = String(rows);
 }
 
-function paintAtEvent(ev) {
-  const canvas = $('grid-canvas');
-  const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  const x = Math.floor(((ev.clientX - rect.left) * scaleX) / 18);
-  const y = Math.floor(((ev.clientY - rect.top) * scaleY) / 18);
+function paintAtCell(cell, erase = false, recordHistory = true) {
   const grid = currentGrid();
-  if (y < 0 || y >= grid.length) return;
+  const { x, y } = cell;
+  if (y < 0 || y >= grid.length) return false;
   const line = grid[y] || '';
   const chars = [...line];
-  if (x < 0 || x >= chars.length) return;
-  const empty = state.mode === 'levels' ? '.' : '.';
-  const ch = state.erase ? empty : (state.selected.symbol || empty);
-  // enforce "declare before placing": allow empty/erase always; otherwise symbol must exist in defs
-  if (!state.erase) {
+  if (x < 0 || x >= chars.length) return false;
+  const empty = '.';
+  const ch = erase ? empty : (state.selected.symbol || empty);
+  if (!erase) {
     const defs = state.mode === 'levels' ? levelDefRows() : overworldDefRows();
     if (!defs.some(d => d.symbol === ch) && ch !== '.' && ch !== ',') {
       setStatus(`Declare definition for symbol "${ch}" before placing.`, 'err');
-      return;
+      return false;
     }
   }
+  if (chars[x] === ch) return false;
+  if (recordHistory) pushHistory();
   chars[x] = ch;
   const next = grid.slice();
   next[y] = chars.join('');
   setCurrentGrid(next);
   if (state.mode === 'levels' && state.level) {
-    // keep defs (including unused/sign texts), just ensure used symbols exist
     state.level = normalizeLegend(state.level);
   }
   drawGrid();
   renderTracking();
   updateSourceView();
+  return true;
 }
 
 function setupCanvas() {
   const canvas = $('grid-canvas');
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-  canvas.addEventListener('mousedown', (ev) => { state.painting = true; state.erase = ev.button === 2; paintAtEvent(ev); });
-  window.addEventListener('mouseup', () => { state.painting = false; state.erase = false; });
-  canvas.addEventListener('mousemove', (ev) => { if (state.painting) paintAtEvent(ev); });
+  canvas.addEventListener('mousedown', (ev) => {
+    const cell = cellFromEvent(ev);
+    state.hover = cell;
+    if (state.tool === 'pick') {
+      pickAt(cell);
+      return;
+    }
+    if (state.tool === 'select') {
+      state.selectionStart = cell;
+      state.selection = { x: cell.x, y: cell.y, w: 1, h: 1 };
+      state.painting = true;
+      drawGrid();
+      return;
+    }
+    // paint
+    state.painting = true;
+    state.erase = ev.button === 2;
+    state._strokeHistoryPushed = false;
+    const changed = paintAtCell(cell, state.erase, !state._strokeHistoryPushed);
+    if (changed) state._strokeHistoryPushed = true;
+  });
+  window.addEventListener('mouseup', () => { state.painting = false; state.erase = false; state.selectionStart = null; state._strokeHistoryPushed = false; });
+  canvas.addEventListener('mousemove', (ev) => {
+    const cell = cellFromEvent(ev);
+    state.hover = cell;
+    if (state.painting && state.tool === 'select' && state.selectionStart) {
+      state.selection = normalizeSelection(state.selectionStart, cell);
+      drawGrid();
+      return;
+    }
+    if (state.painting && state.tool === 'paint') {
+      const changed = paintAtCell(cell, state.erase, !state._strokeHistoryPushed);
+      if (changed) state._strokeHistoryPushed = true;
+      return;
+    }
+    drawGrid();
+  });
+  canvas.addEventListener('mouseleave', () => { state.hover = null; if (!state.painting) drawGrid(); });
+  canvas.addEventListener('wheel', (ev) => {
+    if (!ev.ctrlKey && !ev.metaKey) return;
+    ev.preventDefault();
+    const delta = ev.deltaY < 0 ? 0.1 : -0.1;
+    setZoom(state.zoom + delta);
+  }, { passive: false });
 }
 
 async function loadLevels() {
@@ -357,6 +588,7 @@ async function loadLevel(id) {
   const data = await api(`/api/level?id=${encodeURIComponent(id)}`);
   state.currentLevelId = id;
   state.level = { meta: data.meta, legend: data.legend, signs: data.signs, grid: data.grid, width: data.width, height: data.height };
+  state.history = []; state.future = [];
   setEditorTitle(); renderMeta(); renderDefEditor(); renderLevelList(); renderPalette(); drawGrid(); renderTracking(); updateSourceView();
   setStatus(`Loaded ${id}`, 'ok');
 }
@@ -364,6 +596,7 @@ async function loadLevel(id) {
 async function loadOverworld() {
   const data = await api('/api/overworld');
   state.overworld = { source: data.source, meta: data.meta, legend: data.legend || [], pathGroups: data.pathGroups || [], grid: data.grid || [], width: data.width, height: data.height };
+  state.history = []; state.future = [];
   setEditorTitle(); renderMeta(); renderDefEditor(); renderPathGroups(); renderPalette(); drawGrid(); renderTracking(); updateSourceView();
   setStatus('Loaded overworld', 'ok');
 }
@@ -380,11 +613,12 @@ function renderPathGroups() {
     </div>`).join('') || '<div class="muted small">No path groups.</div>';
   root.querySelectorAll('[data-pg]').forEach(el => el.addEventListener('change', () => {
     const i = Number(el.dataset.pg); const k = el.dataset.k; const g = state.overworld.pathGroups[i]; if (!g) return;
+    pushHistory();
     if (k === 'name') g.name = el.value.trim();
     else { g.props = { ...(g.props||{}) }; if (el.value==='') delete g.props[k]; else g.props[k] = el.value; }
     updateSourceView();
   }));
-  root.querySelectorAll('[data-pg-del]').forEach(btn => btn.addEventListener('click', () => { state.overworld.pathGroups.splice(Number(btn.dataset.pgDel),1); renderPathGroups(); updateSourceView(); }));
+  root.querySelectorAll('[data-pg-del]').forEach(btn => btn.addEventListener('click', () => { pushHistory(); state.overworld.pathGroups.splice(Number(btn.dataset.pgDel),1); renderPathGroups(); updateSourceView(); }));
 }
 
 async function saveCurrent() {
@@ -423,12 +657,14 @@ function addDefinition() {
     // pick first unused symbol
     const used = new Set(state.level.legend.map(e=>e.symbol));
     const sym = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').find(c => !used.has(c)) || '?';
+    pushHistory();
     state.level.legend.push({ symbol: sym, value: 'block:ground' });
     renderDefEditor(); renderPalette(); renderTracking(); updateSourceView();
   } else {
     if (!state.overworld) return;
     const used = new Set(state.overworld.legend.map(e=>e.symbol));
     const sym = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('').find(c => !used.has(c)) || 'x';
+    pushHistory();
     state.overworld.legend.push({ symbol: sym, def: { base: 'grass', layer: 'path' } });
     renderDefEditor(); renderPalette(); renderTracking(); updateSourceView();
   }
@@ -447,13 +683,36 @@ function bind() {
   });
   $('create-level').onclick = () => run(createLevel);
   $('add-def').onclick = () => addDefinition();
-  $('add-path-group').onclick = () => { if (!state.overworld) return; state.overworld.pathGroups.push({ name: 'new_group', props: { locked:'true', unlock_on_cleared:'1x1' } }); renderPathGroups(); updateSourceView(); };
+  $('add-path-group').onclick = () => { if (!state.overworld) return; pushHistory(); state.overworld.pathGroups.push({ name: 'new_group', props: { locked:'true', unlock_on_cleared:'1x1' } }); renderPathGroups(); updateSourceView(); };
+  $('tool-paint').onclick = () => setTool('paint');
+  $('tool-pick').onclick = () => setTool('pick');
+  $('tool-select').onclick = () => setTool('select');
+  $('zoom-in').onclick = () => setZoom(state.zoom + 0.1);
+  $('zoom-out').onclick = () => setZoom(state.zoom - 0.1);
+  $('undo-btn').onclick = () => undo();
+  $('redo-btn').onclick = () => redo();
+  window.addEventListener('keydown', (ev) => {
+    const tag = (ev.target?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || ev.target?.isContentEditable) return;
+    const k = ev.key.toLowerCase();
+    if ((ev.ctrlKey || ev.metaKey) && k === 'z' && !ev.shiftKey) { ev.preventDefault(); undo(); }
+    else if ((ev.ctrlKey || ev.metaKey) && (k === 'y' || (k === 'z' && ev.shiftKey))) { ev.preventDefault(); redo(); }
+    else if ((ev.ctrlKey || ev.metaKey) && k === 'c') { ev.preventDefault(); copySelection(false); }
+    else if ((ev.ctrlKey || ev.metaKey) && k === 'x') { ev.preventDefault(); copySelection(true); }
+    else if ((ev.ctrlKey || ev.metaKey) && k === 'v') { ev.preventDefault(); pasteClipboard(); }
+    else if (ev.key === '+' || ev.key === '=') { setZoom(state.zoom + 0.1); }
+    else if (ev.key === '-') { setZoom(state.zoom - 0.1); }
+    else if (ev.key.toLowerCase() === 'b') { setTool('paint'); }
+    else if (ev.key.toLowerCase() === 'i') { setTool('pick'); }
+    else if (ev.key.toLowerCase() === 'm') { setTool('select'); }
+  });
   $('resize-map').onclick = () => run(async () => {
     const grid = currentGrid();
     if (!grid.length) return;
     const newW = Math.max(1, parseInt($('map-width').value || '1', 10) || 1);
     const newH = Math.max(1, parseInt($('map-height').value || '1', 10) || 1);
     const empty = state.mode === 'levels' ? '.' : '.';
+    pushHistory();
     const next = [];
     for (let y = 0; y < newH; y++) {
       const old = grid[y] || '';
@@ -467,6 +726,7 @@ function bind() {
     setStatus(`Resized map to ${newW}x${newH} (not saved yet)`, 'ok');
   });
   $('source').addEventListener('change', () => run(async () => {
+    pushHistory();
     if (state.mode === 'levels') {
       state.level = normalizeLegend(parseLevelText($('source').value));
       renderMeta(); renderDefEditor(); renderPalette(); drawGrid(); renderTracking(); setStatus('Source parsed (not saved yet)', 'ok');

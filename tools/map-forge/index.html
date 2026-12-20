@@ -60,6 +60,8 @@
                 <div id="editor-sub" class="muted small"></div>
               </div>
               <div class="row">
+                <button id="undo-btn" class="btn">Undo</button>
+                <button id="redo-btn" class="btn">Redo</button>
                 <button id="save-btn" class="btn primary">Save to source</button>
                 <button id="normalize-btn" class="btn">Normalize</button>
               </div>
@@ -110,6 +112,12 @@
             <div class="panel-head row spread">
               <h3>Map</h3>
               <div class="row">
+                <button id="tool-paint" class="btn small active">Paint</button>
+                <button id="tool-pick" class="btn small">Picker</button>
+                <button id="tool-select" class="btn small">Select</button>
+                <button id="zoom-out" class="btn small">-</button>
+                <button id="zoom-in" class="btn small">+</button>
+                <span class="muted small" id="zoom-label">100%</span>
                 <label class="muted small">W <input id="map-width" type="number" min="1" style="width:84px" /></label>
                 <label class="muted small">H <input id="map-height" type="number" min="1" style="width:84px" /></label>
                 <button id="resize-map" class="btn small">Resize</button>
@@ -119,7 +127,7 @@
             <div id="grid-wrap" class="grid-wrap">
               <canvas id="grid-canvas" width="960" height="480"></canvas>
             </div>
-            <p class="muted small" style="margin-top:8px;">Left click paints selected definition. Right click erases (empty/grass depending on mode).</p>
+            <p class="muted small" style="margin-top:8px;">Paint: left click paints, right click erases. Picker: click map to pick definition. Select: drag to select, then Ctrl/Cmd+C copy, Ctrl/Cmd+X cut, Ctrl/Cmd+V paste. Ctrl/Cmd+Z undo, Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z redo. Ctrl/Cmd+wheel or +/- to zoom. Shortcuts: B paint, I picker, M select.</p>
           </div>
 
           <div class="panel">
