@@ -46,6 +46,7 @@ pub struct UiLabels {
     pub auto: String,
     pub level: String,
     pub points: String,
+    pub stages_cleared: String,
     pub menu: String,
     pub restart: String,
     pub level_up: String,
@@ -138,6 +139,11 @@ impl UiLabels {
             auto: i18n.t(Text::MobileControlsAuto).to_owned(),
             level: i18n.t(Text::LevelLabel).to_owned(),
             points: i18n.t(Text::PointsLabel).to_owned(),
+            stages_cleared: if en {
+                "Stages cleared".to_owned()
+            } else {
+                "Fases limpas".to_owned()
+            },
             menu: i18n.t(Text::MenuButton).to_owned(),
             restart: i18n.t(Text::RestartNow).to_owned(),
             level_up: i18n.t(Text::LevelUpTitle).to_owned(),
@@ -373,6 +379,7 @@ pub struct UiSlotSummary {
     pub xp: Option<f32>,
     pub xp_to_next: Option<f32>,
     pub points: Option<u32>,
+    pub stages_cleared: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -555,6 +562,7 @@ fn slot_summary(slot: usize, data: Option<&SaveData>) -> UiSlotSummary {
             xp: Some(data.xp),
             xp_to_next: Some(xp_to_next(data.level)),
             points: Some(data.points),
+            stages_cleared: Some(save::load_overworld_slot(slot).cleared_stages.len() as u32),
         },
         None => UiSlotSummary {
             slot: slot as u8,
@@ -563,6 +571,7 @@ fn slot_summary(slot: usize, data: Option<&SaveData>) -> UiSlotSummary {
             xp: None,
             xp_to_next: None,
             points: None,
+            stages_cleared: None,
         },
     }
 }

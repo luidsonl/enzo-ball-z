@@ -119,7 +119,8 @@ pub fn delete_slot(slot: usize) -> Result<(), String> {
     if slot >= SLOT_COUNT {
         return Err(format!("slot {slot} inválido"));
     }
-    remove_key(&slot_key(slot))
+    remove_key(&slot_key(slot))?;
+    remove_key(&overworld_slot_key(slot))
 }
 
 pub fn load_language() -> Language {

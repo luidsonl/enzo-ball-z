@@ -13,7 +13,7 @@ defineEmits(["load", "delete", "new-game"]);
     <div class="dom-slot-title">{{ labels.slot }} {{ slotData.slot + 1 }}</div>
     <template v-if="slotData.occupied">
       <div class="dom-slot-meta">
-        {{ labels.level }} {{ slotData.level }} · {{ Math.floor(slotData.xp) }}/{{ Math.floor(slotData.xp_to_next) }} XP · {{ slotData.points }} {{ labels.points }}
+        {{ labels.level }} {{ slotData.level }} · {{ Math.floor(slotData.xp) }}/{{ Math.floor(slotData.xp_to_next) }} XP · {{ slotData.stages_cleared ?? 0 }} {{ labels.stages_cleared || 'Cleared' }}
       </div>
       <div class="dom-slot-actions">
         <AppButton variant="primary" size="small" @click.prevent.stop="$emit('load')">{{ labels.load }}</AppButton>

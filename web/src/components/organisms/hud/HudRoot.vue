@@ -31,7 +31,7 @@ function syncHudCollapse() {
 }
 
 const state = computed(() => props.state);
-const showHud = computed(() => state.value?.scene === "game");
+const showHud = computed(() => state.value?.scene === "game" || state.value?.scene === "overworld");
 const player = computed(() => state.value?.player ?? null);
 const labels = computed(() => state.value?.labels ?? {});
 const phase = computed(() => state.value?.phase || "Playing");
@@ -182,7 +182,26 @@ function sandboxSelectBlock(blockCode, mode) {
 
 <template>
   <div id="dom-hud-root" class="dom-hud-root" :style="{ pointerEvents: 'none' }">
-    <template v-if="showHud && player">
+    <template v-if="state?.scene === 'overworld'">
+      <div class="dom-hud-top">
+        <div class="dom-hud-actions" style="pointer-events: auto; margin-left:auto;">
+          <button
+            type="button"
+            class="dom-hud-btn dom-hud-fullscreen-btn"
+            :data-lang="state?.settings?.language || 'en'"
+            :title="fullscreenLabel()"
+            :aria-pressed="fullscreen ? 'true' : 'false'"
+            @click.prevent.stop="toggleFullscreen()"
+          >{{ fullscreenLabel() }}</button>
+          <button
+            type="button"
+            class="dom-hud-btn dom-hud-menu-btn"
+            @click.prevent.stop="act(UiAction.HudOpenMenu)"
+          >{{ labels.menu || 'Menu' }}</button>
+        </div>
+      </div>
+    </template>
+    <template v-else-if="showHud && player">
       <HudTopBar
         :player="player"
         :labels="labels"

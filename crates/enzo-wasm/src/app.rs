@@ -51,7 +51,14 @@ enum Scene {
     Menu(Menu),
     Overworld(Box<OverworldSession>),
     Game(Box<GameSession>),
-    MenuOverGame { menu: Menu, game: Box<GameSession> },
+    MenuOverGame {
+        menu: Menu,
+        game: Box<GameSession>,
+    },
+    MenuOverOverworld {
+        menu: Menu,
+        overworld: Box<OverworldSession>,
+    },
 }
 
 enum Transition {
@@ -193,6 +200,32 @@ impl App {
                         None => Transition::None,
                     }
                 }
+                Scene::MenuOverOverworld { menu, overworld } => {
+                    // Keep overworld visible behind menu, but do not advance it.
+                    ui_controller::publish(
+                        "menu_over_game",
+                        None,
+                        Some(menu),
+                        self.i18n,
+                        None,
+                        Some(&menu.bindings),
+                    );
+                    overworld.draw(&self.sprites, self.time);
+                    draw_pause_overlay();
+                    match menu.frame(self.pointer, &mut self.i18n, frame_dt) {
+                        Some(MenuAction::Start { slot, save }) => Transition::Start { slot, save },
+                        Some(MenuAction::StartSandbox) => Transition::StartSandbox,
+                        Some(MenuAction::OpenOverworld) => {
+                            overworld.persist_overworld();
+                            Transition::Start {
+                                slot: overworld.slot,
+                                save: overworld.save,
+                            }
+                        }
+                        Some(MenuAction::Resume) => Transition::Resume,
+                        None => Transition::None,
+                    }
+                }
             };
 
             if let Some((ch, profile)) = preview_req {
@@ -265,6 +298,17 @@ impl App {
                             false,
                         );
                     }
+                    Scene::MenuOverOverworld { menu, overworld } => {
+                        ui_controller::publish(
+                            "menu_over_game",
+                            None,
+                            Some(menu),
+                            self.i18n,
+                            None,
+                            Some(&menu.bindings),
+                        );
+                        let _ = overworld;
+                    }
                 }
             }
 
@@ -279,6 +323,12 @@ impl App {
             Transition::None => {}
             Transition::Start { slot, save } => {
                 // Go to overworld (character state comes from save; overworld state from overworld save).
+                if save.is_none() {
+                    crate::save::store_overworld_slot(
+                        slot,
+                        &enzo_core::overworld::OverworldSaveData::default(),
+                    );
+                }
                 match OverworldSession::new(slot, save, self.i18n, self.bindings.clone()).await {
                     Ok(session) => {
                         self.scene = Scene::Overworld(Box::new(session));
@@ -330,7 +380,10 @@ impl App {
                         .store()
                         .player(0)
                         .and_then(|e| e.player().map(|p| (p.character, p.visual_profile))),
-                    Scene::Overworld(_) => None,
+                    Scene::MenuOverOverworld { overworld, .. } => {
+                        Some((overworld.character, overworld.profile))
+                    }
+                    Scene::Overworld(overworld) => Some((overworld.character, overworld.profile)),
                     Scene::Menu(_) => None,
                 };
                 match GameSession::new_sandbox(
@@ -349,36 +402,57 @@ impl App {
                         Scene::MenuOverGame { menu, .. } => {
                             menu.notify(format!("{}: {err}", self.i18n.t(Text::LevelLoadFailed)));
                         }
+                        Scene::MenuOverOverworld { menu, .. } => {
+                            menu.notify(format!("{}: {err}", self.i18n.t(Text::LevelLoadFailed)));
+                        }
                         Scene::Game(_) => {}
                         Scene::Overworld(_) => {}
                     },
                 }
             }
             Transition::OpenMenu => {
-                if let Scene::Game(mut game) =
-                    std::mem::replace(&mut self.scene, Scene::Menu(Menu::new()))
-                {
-                    self.bindings = game.input.bindings.clone();
-                    let mut menu = Menu::new();
-                    menu.bindings = self.bindings.clone();
-                    menu.has_background_game = true;
-                    game.paused = true;
-                    self.scene = Scene::MenuOverGame { menu, game };
-                } else {
-                    let mut menu = Menu::new();
-                    menu.bindings = self.bindings.clone();
-                    self.scene = Scene::Menu(menu);
+                match std::mem::replace(&mut self.scene, Scene::Menu(Menu::new())) {
+                    Scene::Game(mut game) => {
+                        self.bindings = game.input.bindings.clone();
+                        let mut menu = Menu::new();
+                        menu.bindings = self.bindings.clone();
+                        menu.has_background_game = true;
+                        game.paused = true;
+                        self.scene = Scene::MenuOverGame { menu, game };
+                    }
+                    Scene::Overworld(overworld) => {
+                        self.bindings = overworld.input.bindings.clone();
+                        let mut menu = Menu::new();
+                        menu.bindings = self.bindings.clone();
+                        menu.has_background_game = true;
+                        self.scene = Scene::MenuOverOverworld { menu, overworld };
+                    }
+                    other => {
+                        self.scene = other;
+                    }
                 }
             }
             Transition::Resume => {
-                if let Scene::MenuOverGame { mut game, menu } =
-                    std::mem::replace(&mut self.scene, Scene::Menu(Menu::new()))
-                {
-                    self.bindings = menu.bindings.clone();
-                    game.input.bindings = self.bindings.clone();
-                    game.paused = false;
-                    game.i18n = self.i18n;
-                    self.scene = Scene::Game(game);
+                match std::mem::replace(&mut self.scene, Scene::Menu(Menu::new())) {
+                    Scene::MenuOverGame { mut game, menu } => {
+                        self.bindings = menu.bindings.clone();
+                        game.input.bindings = self.bindings.clone();
+                        game.paused = false;
+                        game.i18n = self.i18n;
+                        self.scene = Scene::Game(game);
+                    }
+                    Scene::MenuOverOverworld {
+                        mut overworld,
+                        menu,
+                    } => {
+                        self.bindings = menu.bindings.clone();
+                        overworld.input.bindings = self.bindings.clone();
+                        overworld.i18n = self.i18n;
+                        self.scene = Scene::Overworld(overworld);
+                    }
+                    other => {
+                        self.scene = other;
+                    }
                 }
             }
         }
@@ -461,6 +535,13 @@ impl App {
                     if Self::apply_controls_action_to(&mut menu.bindings, action) {
                         self.bindings = menu.bindings.clone();
                         game.input.bindings = self.bindings.clone();
+                        continue;
+                    }
+                }
+                Scene::MenuOverOverworld { menu, overworld } => {
+                    if Self::apply_controls_action_to(&mut menu.bindings, action) {
+                        self.bindings = menu.bindings.clone();
+                        overworld.input.bindings = self.bindings.clone();
                         continue;
                     }
                 }
@@ -660,6 +741,25 @@ impl App {
                         }
                     }
                 },
+                Scene::MenuOverOverworld { menu, overworld } => {
+                    // allow controls actions already handled above; handle menu actions
+                    if let Some(menu_action) = menu.apply_ui_action(action, &mut self.i18n) {
+                        match menu_action {
+                            MenuAction::Start { slot, save } => {
+                                transition = Transition::Start { slot, save };
+                            }
+                            MenuAction::StartSandbox => transition = Transition::StartSandbox,
+                            MenuAction::OpenOverworld => {
+                                overworld.persist_overworld();
+                                transition = Transition::Start {
+                                    slot: overworld.slot,
+                                    save: overworld.save,
+                                };
+                            }
+                            MenuAction::Resume => transition = Transition::Resume,
+                        }
+                    }
+                }
                 Scene::Overworld(_) => {}
             }
             if !matches!(transition, Transition::None) {
@@ -761,7 +861,6 @@ struct OverworldSession {
     tex_house: Option<Texture2D>,
     tex_path: Option<Texture2D>,
     tex_street: Option<Texture2D>,
-    tex_stage: Option<Texture2D>,
     tex_stage_locked: Option<Texture2D>,
     tex_stage_cleared: Option<Texture2D>,
 }
@@ -828,7 +927,6 @@ impl OverworldSession {
             tex_house: load_tex("assets/overworld/tiles/house.png").await,
             tex_path: load_tex("assets/overworld/tiles/path.png").await,
             tex_street: load_tex("assets/overworld/tiles/street.png").await,
-            tex_stage: load_tex("assets/overworld/tiles/stage.png").await,
             tex_stage_locked: load_tex("assets/overworld/tiles/stage_locked.png").await,
             tex_stage_cleared: load_tex("assets/overworld/tiles/stage_cleared.png").await,
         })
@@ -878,7 +976,7 @@ impl OverworldSession {
         self.input.poll();
         let cmd = self.input.take_command();
 
-        // click/tap: button first, then stage path.
+        // click/tap: enter button, then stage path.
         if pointer.pressed {
             let pos = pointer.pos;
             if let Some(rect) = self.enter_button_rect() {
@@ -1062,18 +1160,14 @@ impl OverworldSession {
                 if id == enzo_core::overworld::OverworldTileId::Stage {
                     if let Some(stage) = self.map.stage_at(x, y) {
                         let cleared = self.state.is_cleared(&stage.id);
-                        let unlocked = stage.is_unlocked_by(&self.state.cleared_stages) || cleared;
                         let marker = if cleared {
                             &self.tex_stage_cleared
-                        } else if unlocked {
-                            &self.tex_stage
                         } else {
                             &self.tex_stage_locked
                         };
                         let _ = self.draw_tex(marker, px, py, 32.0, 32.0);
                         let label = stage.name.clone();
-                        let label_color = if unlocked || cleared { BLACK } else { DARKGRAY };
-                        draw_text(&label, px + 11.0, py + 21.0, 16.0, label_color);
+                        draw_text(&label, px + 11.0, py + 21.0, 16.0, BLACK);
                     }
                 }
             }
