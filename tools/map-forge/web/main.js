@@ -2,6 +2,7 @@ import './style.css';
 import { parseLevelText, serializeLevel, normalizeLegend, ensureLegendEntry } from '../src/level_format.mjs';
 import { parseOverworldText, serializeOverworldText, parseOverworldGrid } from '../src/overworld_format.mjs';
 import { BLOCKS, ENEMIES, ITEMS, MARKERS, ALL_ENTRIES } from '../src/palette.mjs';
+import { renderAssetTypePicker, bindAssetTypePicker } from './AssetTypePicker.js';
 
 const state = {
   mode: 'levels',
@@ -23,6 +24,7 @@ const state = {
   history: [],
   future: [],
   historyLimit: 100,
+  typePicker: { openRow: null, search: '' },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -123,10 +125,7 @@ function renderDefEditor() {
           return `
           <div class="def-row stage">
             <input data-i="${i}" data-k="symbol" value="${esc(e.symbol || '')}" maxlength="1" />
-            <select data-i="${i}" data-k="value">
-              ${ALL_ENTRIES.map(opt => `<option value="${esc(opt.legendValue)}" ${opt.legendValue===e.value?'selected':''}>${esc(opt.legendValue)} (${esc(opt.label)})</option>`).join('')}
-              ${!ALL_ENTRIES.some(opt=>opt.legendValue===e.value) ? `<option value="${esc(e.value||'')}" selected>${esc(e.value||'custom')}</option>` : ''}
-            </select>
+            ${renderAssetTypePicker({ rowIndex: i, value: e.value || '', options: ALL_ENTRIES, search: state.typePicker?.search || '', open: state.typePicker?.openRow === i })}
             <button class="btn small" data-toggle-def="${i}">${expanded ? 'Hide attributes' : 'Edit attributes'}${hasAttrs ? ' •' : ''}</button>
             <button class="btn small danger" data-del="${i}">✕</button>
           </div>
@@ -160,6 +159,28 @@ function renderDefEditor() {
       if (state.expandedDefs.has(key)) state.expandedDefs.delete(key); else state.expandedDefs.add(key);
       renderDefEditor();
     }));
+    rows.forEach((_, i) => {
+      bindAssetTypePicker(root, {
+        rowIndex: i,
+        onToggle: () => {
+          const open = state.typePicker?.openRow === i;
+          state.typePicker = { openRow: open ? null : i, search: '' };
+          renderDefEditor();
+        },
+        onSearch: (q) => {
+          state.typePicker = { openRow: i, search: q };
+          renderDefEditor();
+        },
+        onPick: (value) => {
+          const row = state.level.legend[i]; if (!row) return;
+          pushHistory();
+          row.value = value;
+          state.typePicker = { openRow: null, search: '' };
+          syncSelectedToDefs();
+          renderDefEditor(); renderPalette(); renderTracking(); updateSourceView();
+        },
+      });
+    });
   } else {
     if (!state.overworld) { root.innerHTML = '<div class="muted small">Load overworld.</div>'; return; }
     const rows = overworldDefRows();
