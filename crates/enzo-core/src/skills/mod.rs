@@ -438,6 +438,8 @@ pub struct SkillAssets {
     pub icon: &'static str,
     pub entity: Option<&'static str>,
     pub particles: Option<&'static str>,
+    /// Sound effect id to play on cast/activation (client-side).
+    pub cast_sfx: Option<&'static str>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]

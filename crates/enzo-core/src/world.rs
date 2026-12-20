@@ -442,7 +442,33 @@ impl World {
                 skill_ctx,
                 &mut aura,
             );
-            if dash_pending_before && !dash_was_active && !entity.skills.dash.is_active() {
+            if entity.skills.jump.just_activated {
+                let jump = crate::skills::SkillId::Jump;
+                if let Some(slot) = entity.skills.loadout.slot_of(jump) {
+                    events.push(GameEvent::SkillActivated {
+                        player: entity.id,
+                        slot,
+                        skill: jump,
+                    });
+                }
+                entity.skills.jump.just_activated = false;
+            }
+            if entity.skills.dash.just_activated {
+                let dash = crate::skills::SkillId::Dash;
+                if let Some(slot) = entity.skills.loadout.slot_of(dash) {
+                    events.push(GameEvent::SkillActivated {
+                        player: entity.id,
+                        slot,
+                        skill: dash,
+                    });
+                }
+                entity.skills.dash.just_activated = false;
+            }
+            if dash_pending_before
+                && !dash_was_active
+                && !entity.skills.dash.is_active()
+                && !entity.skills.dash.just_activated
+            {
                 let dash = crate::skills::SkillId::Dash;
                 let cost = dash.effective_aura_cost(entity.skill_context());
                 if entity.skills.cooldown(dash) <= 0.0 && aura < cost {

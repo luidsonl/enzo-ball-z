@@ -34,6 +34,7 @@ pub static DEF: SkillDef = SkillDef {
         icon: "assets/skills/jump/icon.png",
         entity: None,
         particles: Some("assets/skills/jump/dust.png"),
+        cast_sfx: Some("jump"),
     },
 };
 
@@ -50,6 +51,7 @@ pub struct State {
     pub coyote: f32,
     pub buffer: f32,
     pub cut_pending: bool,
+    pub just_activated: bool,
 }
 
 impl State {
@@ -65,12 +67,14 @@ impl State {
     pub fn tick_timers(&mut self, _dt: f32) {}
 
     pub fn update(&mut self, body: &mut Body, stats: &Stats) {
+        self.just_activated = false;
         if self.buffer > 0.0 && self.coyote > 0.0 {
             body.vel.y = -stats.jump_speed;
             body.on_ground = false;
             self.buffer = 0.0;
             self.coyote = 0.0;
             self.cut_pending = true;
+            self.just_activated = true;
         }
 
         if self.cut_pending && !self.held && body.vel.y < 0.0 {

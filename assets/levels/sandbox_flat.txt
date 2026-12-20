@@ -1,6 +1,7 @@
 name: Sandbox - Flat
 world: sandbox
 background: hills_day
+music: stage_theme
 stage: 0
 
 [legend]

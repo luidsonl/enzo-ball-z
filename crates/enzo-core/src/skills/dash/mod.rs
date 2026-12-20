@@ -35,6 +35,7 @@ pub static DEF: SkillDef = SkillDef {
         icon: "assets/skills/dash/icon.png",
         entity: None,
         particles: Some("assets/skills/dash/trail.png"),
+        cast_sfx: Some("dash"),
     },
 };
 
@@ -51,6 +52,7 @@ pub struct State {
     pub pending: bool,
     pub direction: i8,
     pub intent_x: i8,
+    pub just_activated: bool,
 }
 
 impl State {
@@ -67,6 +69,7 @@ impl State {
 
     /// Tenta iniciar o dash. O cooldown central fica em `Skills.cooldowns`.
     pub fn try_start(&mut self, body: &Body, intent_x: i8) -> bool {
+        self.just_activated = false;
         if !self.pending || self.active > 0.0 {
             self.pending = false;
             return false;
@@ -80,6 +83,7 @@ impl State {
             1
         };
         self.active = DASH_DURATION;
+        self.just_activated = true;
         true
     }
 

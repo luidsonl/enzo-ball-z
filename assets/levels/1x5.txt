@@ -1,6 +1,7 @@
-name: World 1 - Stage 5
+name: Valentina's Day
 world: green_hills
 background: hills_day
+music: stage_theme
 stage: 5
 
 [legend]

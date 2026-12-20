@@ -1,6 +1,7 @@
-name: World 1 - Stage 3
+name: 67
 world: green_hills
 background: hills_day
+music: stage_theme
 stage: 3
 
 [legend]

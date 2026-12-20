@@ -1,6 +1,7 @@
-name: World 1 - Stage 7
+name: Nothing Remains to Betas
 world: green_hills
 background: hills_day
+music: stage_theme
 stage: 7
 
 [legend]

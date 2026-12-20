@@ -38,6 +38,7 @@ pub static DEF: SkillDef = SkillDef {
         icon: "assets/skills/fly/icon.png",
         entity: None,
         particles: Some("assets/skills/fly/aura.png"),
+        cast_sfx: None,
     },
 };
 

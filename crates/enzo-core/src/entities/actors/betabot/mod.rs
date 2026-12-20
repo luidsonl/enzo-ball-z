@@ -20,6 +20,12 @@ pub const BETABOT_FLYER_SIZE: Vec2 = Vec2::new(24.0, 26.0);
 pub const BETABOT_XP_REWARD: f32 = 20.0;
 pub const BETABOT_CONTACT_DAMAGE: f32 = 3.0;
 
+/// Sound contract (data IDs only; playback is client-side).
+pub mod sound {
+    pub const HURT: &str = "hit";
+    pub const DEATH: &str = "death";
+}
+
 pub mod visual {
     pub const CELL: f32 = 32.0;
     pub const SHEET_JUMPER: &str = "assets/entities/betabot_jumper/sheet.png";

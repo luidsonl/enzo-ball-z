@@ -1,6 +1,7 @@
-name: World 1 - Green Hills
+name: Hello, Enzo!
 world: green_hills
 background: hills_day
+music: stage_theme
 stage: 1
 
 [legend]

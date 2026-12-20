@@ -41,6 +41,7 @@ pub static DEF: SkillDef = SkillDef {
         icon: "assets/skills/melee/icon.png",
         entity: None,
         particles: Some("assets/skills/melee/impact.png"),
+        cast_sfx: Some("punch"),
     },
 };
 

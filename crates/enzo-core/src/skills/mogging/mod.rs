@@ -81,6 +81,7 @@ pub static DEF: SkillDef = SkillDef {
         icon: "assets/skills/mogging/icon.png",
         entity: Some("assets/skills/mogging/projectile.png"),
         particles: Some("assets/skills/mogging/impact.png"),
+        cast_sfx: Some("mogging"),
     },
 };
 

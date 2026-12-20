@@ -1,6 +1,7 @@
-name: World 1 - Stage 6
+name: Let's Play Blocox
 world: green_hills
 background: hills_day
+music: stage_theme
 stage: 6
 
 [legend]

@@ -1,11 +1,12 @@
-name: World 1 - Stage 2
+name: There's More Than One Level
 world: green_hills
 background: hills_day
+music: stage_theme
 stage: 2
 
 [legend]
 . = block:empty
-# = block:ground
+# = block:groun
 B = block:block
 = = block:platform
 D = block:crate

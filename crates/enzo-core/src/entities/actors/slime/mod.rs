@@ -25,6 +25,12 @@ pub const GIANT_SLIME_XP_REWARD: f32 = 60.0;
 pub const GIANT_SLIME_CONTACT_DAMAGE: f32 = 5.0;
 
 /// Visual/animation contract (pure data). Rendering resolves frames from this.
+/// Sound contract (data IDs only; playback is client-side).
+pub mod sound {
+    pub const HURT: &str = "hit";
+    pub const DEATH: &str = "death";
+}
+
 pub mod visual {
     pub const SHEET: &str = "assets/entities/slime/sheet.png";
     pub const ATLAS: &str = "assets/entities/slime/atlas.json";

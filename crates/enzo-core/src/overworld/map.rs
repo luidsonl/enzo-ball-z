@@ -78,6 +78,7 @@ pub struct OverworldMetadata {
     pub name: String,
     pub world: String,
     pub background: String,
+    pub music: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -218,6 +219,7 @@ impl OverworldMap {
                             "name" | "title" => metadata.name = v.trim().to_owned(),
                             "world" => metadata.world = v.trim().to_owned(),
                             "background" => metadata.background = v.trim().to_owned(),
+                            "music" | "bgm" | "song" => metadata.music = v.trim().to_owned(),
                             "start" => start = parse_coord(v.trim()),
                             _ => {}
                         }

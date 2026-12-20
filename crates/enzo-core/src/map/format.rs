@@ -48,6 +48,8 @@ pub struct MapMetadata {
     pub name: String,
     pub world: String,
     pub background: BackgroundMetadata,
+    /// Background music id (sound-forge/music id).
+    pub music: String,
     pub stage: u32,
 }
 
@@ -57,6 +59,7 @@ impl Default for MapMetadata {
             name: String::new(),
             world: String::new(),
             background: BackgroundMetadata::default(),
+            music: String::new(),
             stage: 1,
         }
     }
@@ -316,6 +319,7 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
                         "name" | "title" => metadata.name = v,
                         "world" => metadata.world = v,
                         "background" | "bg" => metadata.background = BackgroundMetadata::new(v),
+                        "music" | "bgm" | "song" => metadata.music = v,
                         "stage" | "level" => metadata.stage = v.parse().unwrap_or(1),
                         _ => {}
                     }

@@ -12,6 +12,12 @@ pub const ENZO_SIZE: Vec2 = Vec2::new(28.0, 54.4);
 pub const ENZO_CROUCH_SIZE: Vec2 = Vec2::new(28.0, 32.0);
 
 /// Visual/animation contract (pure data). Rendering resolves frames from this.
+/// Sound contract (data IDs only; playback is client-side).
+pub mod sound {
+    pub const HURT: &str = "hurt";
+    pub const DEATH: &str = "death";
+}
+
 pub mod visual {
     pub const SHEET: &str = "assets/entities/enzo/sheet.png";
     pub const ATLAS: &str = "assets/entities/enzo/atlas.json";
