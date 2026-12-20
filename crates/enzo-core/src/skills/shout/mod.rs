@@ -11,7 +11,7 @@ use super::{
 
 pub const COST: f32 = 4.0;
 pub const COOLDOWN: f32 = 2.0;
-pub const DAMAGE: f32 = 2.0;
+pub const DAMAGE: f32 = 3.0;
 pub const WAVE_SIZE: Vec2 = Vec2::new(12.0, 10.0);
 pub const WAVE_SPEED: f32 = 320.0;
 pub const WAVE_LIFETIME: f32 = 0.45;
