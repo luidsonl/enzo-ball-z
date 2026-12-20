@@ -77,15 +77,20 @@ impl OverworldPathGroup {
 pub struct OverworldMetadata {
     pub name: String,
     pub world: String,
+    pub background: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OverworldMap {
     width: usize,
     height: usize,
-    tiles: Vec<OverworldTileId>,
+    base_tiles: Vec<OverworldTileId>,
+    overlay_tiles: Vec<OverworldTileId>,
+    top_tiles: Vec<OverworldTileId>,
     /// Per-tile path group id (for path/street tiles).
     path_groups_by_tile: Vec<Option<String>>,
+    /// Optional per-tile walkable override from legend.
+    walkable_overrides: Vec<Option<bool>>,
     /// Tiles marked as spawn points (walkable start positions).
     spawn_points: Vec<(usize, usize)>,
     pub metadata: OverworldMetadata,
@@ -148,6 +153,10 @@ impl OverworldMap {
         let mut legend_group: BTreeMap<char, String> = BTreeMap::new();
         let mut legend_stage: BTreeMap<char, LegendStageMeta> = BTreeMap::new();
         let mut legend_spawn: BTreeMap<char, bool> = BTreeMap::new();
+        let mut legend_base: BTreeMap<char, OverworldTileId> = BTreeMap::new();
+        let mut legend_overlay: BTreeMap<char, OverworldTileId> = BTreeMap::new();
+        let mut legend_top: BTreeMap<char, OverworldTileId> = BTreeMap::new();
+        let mut legend_walkable: BTreeMap<char, bool> = BTreeMap::new();
         for def in super::tile::TILE_DEFS {
             if let Some(sym) = def.symbol {
                 legend.insert(sym, def.id);
@@ -191,6 +200,14 @@ impl OverworldMap {
                     section = "map";
                     continue;
                 }
+                "[base]" => {
+                    section = "base";
+                    continue;
+                }
+                "[overlay]" => {
+                    section = "overlay";
+                    continue;
+                }
                 _ => {}
             }
 
@@ -200,6 +217,7 @@ impl OverworldMap {
                         match k.trim().to_ascii_lowercase().as_str() {
                             "name" | "title" => metadata.name = v.trim().to_owned(),
                             "world" => metadata.world = v.trim().to_owned(),
+                            "background" => metadata.background = v.trim().to_owned(),
                             "start" => start = parse_coord(v.trim()),
                             _ => {}
                         }
@@ -218,6 +236,18 @@ impl OverworldMap {
                         }
                         if meta.spawn {
                             legend_spawn.insert(sym, true);
+                        }
+                        if let Some(b) = meta.base {
+                            legend_base.insert(sym, b);
+                        }
+                        if let Some(o) = meta.overlay {
+                            legend_overlay.insert(sym, o);
+                        }
+                        if let Some(t) = meta.top {
+                            legend_top.insert(sym, t);
+                        }
+                        if let Some(w) = meta.walkable {
+                            legend_walkable.insert(sym, w);
                         }
                     }
                 }
@@ -241,10 +271,38 @@ impl OverworldMap {
         }
         let width = grid_lines[0].chars().count();
         let height = grid_lines.len();
-        let mut tiles = vec![OverworldTileId::Empty; width * height];
+        let mut base_tiles = vec![OverworldTileId::Empty; width * height];
+        let mut overlay_tiles = vec![OverworldTileId::Empty; width * height];
+        let mut top_tiles = vec![OverworldTileId::Empty; width * height];
         let mut legend_group_by_tile: Vec<Option<String>> = vec![None; width * height];
+        let mut walkable_overrides: Vec<Option<bool>> = vec![None; width * height];
         let mut stage_from_legend: Vec<OverworldStageDef> = Vec::new();
         let mut spawn_points: Vec<(usize, usize)> = Vec::new();
+
+        let is_overlay_tile = |id: OverworldTileId| {
+            matches!(
+                id,
+                OverworldTileId::Path
+                    | OverworldTileId::Stage
+                    | OverworldTileId::Tree
+                    | OverworldTileId::House
+                    | OverworldTileId::Rock
+                    | OverworldTileId::Palm
+                    | OverworldTileId::Mountain
+                    | OverworldTileId::Stone
+            )
+        };
+        let is_base_tile = |id: OverworldTileId| {
+            matches!(
+                id,
+                OverworldTileId::Grass
+                    | OverworldTileId::Dirt
+                    | OverworldTileId::Water
+                    | OverworldTileId::Sand
+                    | OverworldTileId::Street
+            )
+        };
+
         for (row, line) in grid_lines.iter().enumerate() {
             let found = line.chars().count();
             if found != width {
@@ -258,11 +316,35 @@ impl OverworldMap {
                 let Some(id) = legend.get(&symbol).copied() else {
                     return Err(OverworldError::UnknownSymbol { row, col, symbol });
                 };
-                tiles[row * width + col] = id;
+                let explicit_base = legend_base.get(&symbol).copied();
+                let explicit_overlay = legend_overlay.get(&symbol).copied();
+                let explicit_top = legend_top.get(&symbol).copied();
+                if explicit_base.is_some() || explicit_overlay.is_some() || explicit_top.is_some() {
+                    base_tiles[row * width + col] = explicit_base.unwrap_or(OverworldTileId::Grass);
+                    overlay_tiles[row * width + col] =
+                        explicit_overlay.unwrap_or(OverworldTileId::Empty);
+                    top_tiles[row * width + col] = explicit_top.unwrap_or(OverworldTileId::Empty);
+                } else if is_overlay_tile(id) {
+                    overlay_tiles[row * width + col] = id;
+                    base_tiles[row * width + col] = OverworldTileId::Grass;
+                } else if is_base_tile(id) {
+                    base_tiles[row * width + col] = id;
+                } else {
+                    // empty
+                }
+                if explicit_top.is_none() {
+                    // no-op
+                }
+
                 if let Some(group) = legend_group.get(&symbol) {
                     legend_group_by_tile[row * width + col] = Some(group.clone());
                 }
-                if id == OverworldTileId::Stage {
+                if let Some(w) = legend_walkable.get(&symbol).copied() {
+                    walkable_overrides[row * width + col] = Some(w);
+                }
+                if id == OverworldTileId::Stage
+                    && !stage_from_legend.iter().any(|s| s.tile == (col, row))
+                {
                     if let Some(meta) = legend_stage.get(&symbol) {
                         stage_from_legend.push(OverworldStageDef {
                             tile: (col, row),
@@ -274,8 +356,11 @@ impl OverworldMap {
                         });
                     }
                 }
-                if legend_spawn.get(&symbol).copied().unwrap_or(false) {
+                if legend_spawn.get(&symbol).copied().unwrap_or(false)
+                    && !spawn_points.contains(&(col, row))
+                {
                     spawn_points.push((col, row));
+                    // spawn house should be overlay on grass; already handled
                 }
             }
         }
@@ -308,7 +393,14 @@ impl OverworldMap {
         }
         for stage in &stages {
             let idx = stage.tile.1 * width + stage.tile.0;
-            if tiles[idx] != OverworldTileId::Stage {
+            let topmost = if top_tiles[idx] != OverworldTileId::Empty {
+                top_tiles[idx]
+            } else if overlay_tiles[idx] != OverworldTileId::Empty {
+                overlay_tiles[idx]
+            } else {
+                base_tiles[idx]
+            };
+            if topmost != OverworldTileId::Stage {
                 return Err(OverworldError::InvalidStageLine(format!(
                     "stage '{}' not on stage tile",
                     stage.id
@@ -325,17 +417,24 @@ impl OverworldMap {
             });
         }
 
-        let mut path_groups_by_tile: Vec<Option<String>> = vec![None; width * height];
+        let mut path_groups_by_tile_final: Vec<Option<String>> = vec![None; width * height];
         for y in 0..height {
             for x in 0..width {
-                let id = tiles[y * width + x];
+                let id = {
+                    let o = overlay_tiles[y * width + x];
+                    if o != OverworldTileId::Empty {
+                        o
+                    } else {
+                        base_tiles[y * width + x]
+                    }
+                };
                 if matches!(id, OverworldTileId::Path | OverworldTileId::Street) {
                     let group = path_tiles
                         .get(&(x, y))
                         .cloned()
                         .or_else(|| legend_group_by_tile[y * width + x].clone())
                         .unwrap_or_else(|| "default".to_owned());
-                    path_groups_by_tile[y * width + x] = Some(group);
+                    path_groups_by_tile_final[y * width + x] = Some(group);
                 }
             }
         }
@@ -357,8 +456,11 @@ impl OverworldMap {
         Ok(Self {
             width,
             height,
-            tiles,
-            path_groups_by_tile,
+            base_tiles,
+            overlay_tiles,
+            top_tiles,
+            path_groups_by_tile: path_groups_by_tile_final,
+            walkable_overrides,
             spawn_points,
             metadata,
             stages,
@@ -373,11 +475,38 @@ impl OverworldMap {
     pub fn height(&self) -> usize {
         self.height
     }
-    pub fn tile(&self, x: usize, y: usize) -> OverworldTileId {
+    pub fn base_tile(&self, x: usize, y: usize) -> OverworldTileId {
         if x >= self.width || y >= self.height {
             OverworldTileId::Empty
         } else {
-            self.tiles[y * self.width + x]
+            self.base_tiles[y * self.width + x]
+        }
+    }
+    pub fn overlay_tile(&self, x: usize, y: usize) -> OverworldTileId {
+        if x >= self.width || y >= self.height {
+            OverworldTileId::Empty
+        } else {
+            self.overlay_tiles[y * self.width + x]
+        }
+    }
+    pub fn top_tile(&self, x: usize, y: usize) -> OverworldTileId {
+        if x >= self.width || y >= self.height {
+            OverworldTileId::Empty
+        } else {
+            self.top_tiles[y * self.width + x]
+        }
+    }
+    /// Topmost non-empty tile (top over overlay over base).
+    pub fn tile(&self, x: usize, y: usize) -> OverworldTileId {
+        let t = self.top_tile(x, y);
+        if t != OverworldTileId::Empty {
+            return t;
+        }
+        let o = self.overlay_tile(x, y);
+        if o != OverworldTileId::Empty {
+            o
+        } else {
+            self.base_tile(x, y)
         }
     }
     pub fn def_at(&self, x: usize, y: usize) -> &'static OverworldTileDef {
@@ -407,20 +536,54 @@ impl OverworldMap {
         if self.is_spawn_point(x, y) {
             return true;
         }
-        let def = self.def_at(x, y);
-        if !def.walkable {
+        let top = self.top_tile(x, y);
+        let overlay = self.overlay_tile(x, y);
+        let base = self.base_tile(x, y);
+        let id = if top != OverworldTileId::Empty {
+            top
+        } else if overlay != OverworldTileId::Empty {
+            overlay
+        } else {
+            base
+        };
+        let def = super::tile::def_by_id(id);
+
+        if def.id == OverworldTileId::Mountain
+            || self.overlay_tile(x, y) == OverworldTileId::Mountain
+            || self.top_tile(x, y) == OverworldTileId::Mountain
+        {
             return false;
         }
-        if def.id == OverworldTileId::Stage {
-            // Stages are always passable/enterable; progression lock is on paths.
+
+        if def.id == OverworldTileId::Stage
+            || self.overlay_tile(x, y) == OverworldTileId::Stage
+            || self.top_tile(x, y) == OverworldTileId::Stage
+        {
             return self.stage_at(x, y).is_some();
         }
-        if matches!(def.id, OverworldTileId::Path | OverworldTileId::Street) {
+        if matches!(id, OverworldTileId::Path | OverworldTileId::Street) {
             if let Some(group) = self.path_group_for_tile(x, y) {
                 return !group.is_locked(cleared);
             }
+            return self
+                .walkable_overrides
+                .get(y * self.width + x)
+                .copied()
+                .flatten()
+                .unwrap_or(def.walkable);
         }
-        true
+        if let Some(w) = self
+            .walkable_overrides
+            .get(y * self.width + x)
+            .copied()
+            .flatten()
+        {
+            return w;
+        }
+        if top != OverworldTileId::Empty || overlay != OverworldTileId::Empty {
+            return def.walkable;
+        }
+        def.walkable
     }
 }
 
@@ -435,61 +598,216 @@ struct LegendStageMeta {
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct LegendMeta {
     tile: OverworldTileId,
+    base: Option<OverworldTileId>,
+    overlay: Option<OverworldTileId>,
+    top: Option<OverworldTileId>,
     group: Option<String>,
     stage: Option<LegendStageMeta>,
     spawn: bool,
+    walkable: Option<bool>,
 }
 
 fn parse_legend_value(value: &str) -> Result<LegendMeta, OverworldError> {
-    let mut parts = value.split_whitespace();
-    let first = parts.next().unwrap_or_default().trim();
-    let v = first.strip_prefix("ow:").unwrap_or(first);
-    let id = def_by_name(v)
-        .map(|d| d.id)
-        .ok_or_else(|| OverworldError::UnknownLegendValue(v.to_owned()))?;
+    let parts: Vec<&str> = value.split_whitespace().collect();
+    if parts.is_empty() {
+        return Err(OverworldError::UnknownLegendValue(value.to_owned()));
+    }
+
+    let mut base: Option<OverworldTileId> = None;
+    let mut overlay_layers: Vec<OverworldTileId> = Vec::new();
+    let mut top: Option<OverworldTileId> = None;
+    let mut id = OverworldTileId::Empty;
+
+    // Collect leading tile/layer names (no '=') as stack: base [overlay] [top].
+    let mut tile_names: Vec<String> = Vec::new();
+    let mut prop_start = 0usize;
+    for (i, part) in parts.iter().enumerate() {
+        let token = part.trim().trim_end_matches(',').to_owned();
+        if token.is_empty() {
+            continue;
+        }
+        let lower = token.to_ascii_lowercase();
+        if lower.starts_with("base:")
+            || lower.starts_with("layer:")
+            || lower.starts_with("overlay:")
+            || lower.starts_with("top:")
+            || token.contains('=')
+        {
+            prop_start = i;
+            break;
+        }
+        if def_by_name(token.strip_prefix("ow:").unwrap_or(&token)).is_some() {
+            tile_names.push(token);
+            prop_start = i + 1;
+        } else if tile_names.is_empty() {
+            return Err(OverworldError::UnknownLegendValue(token));
+        } else {
+            prop_start = i;
+            break;
+        }
+        if i + 1 == parts.len() {
+            prop_start = parts.len();
+        }
+    }
+
+    if tile_names.is_empty() {
+        // No leading tile name; allow pure prop form like "base:grass layer:path ..."
+    } else if tile_names.len() == 1 {
+        // Old style: single tile name, role decided by tile type/defaults unless props override.
+        let def = def_by_name(tile_names[0].strip_prefix("ow:").unwrap_or(&tile_names[0]))
+            .ok_or_else(|| OverworldError::UnknownLegendValue(tile_names[0].clone()))?;
+        id = def.id;
+    } else {
+        // New style stack: "grass path stage" => base grass, overlay path, top stage.
+        let ids: Vec<OverworldTileId> = tile_names
+            .iter()
+            .filter_map(|n| def_by_name(n.strip_prefix("ow:").unwrap_or(n)).map(|d| d.id))
+            .collect();
+        if let Some(first) = ids.first().copied() {
+            base = Some(first);
+            id = first;
+        }
+        for t in ids.iter().copied().skip(1) {
+            if t == OverworldTileId::Stage {
+                top = Some(OverworldTileId::Stage);
+                id = OverworldTileId::Stage;
+            } else {
+                overlay_layers.push(t);
+                if top.is_none() {
+                    id = t;
+                }
+            }
+        }
+    }
+
     let mut group = None;
     let mut stage = LegendStageMeta::default();
     let mut has_stage_meta = false;
     let mut spawn = false;
-    for part in parts {
-        if let Some((k, val)) = part.split_once('=') {
-            let k = k.trim().to_ascii_lowercase();
-            let val = val.trim().to_owned();
-            match k.as_str() {
-                "group" => {
-                    if !val.is_empty() {
-                        group = Some(val);
+    let mut walkable: Option<bool> = None;
+
+    for part in parts.iter().skip(prop_start) {
+        let part = part.trim().trim_end_matches(',');
+        if part.is_empty() {
+            continue;
+        }
+
+        let (k_raw, v_raw) = if let Some((k, v)) = part.split_once('=') {
+            (k, v)
+        } else if let Some((k, v)) = part.split_once(':') {
+            (k, v)
+        } else {
+            continue;
+        };
+        let k = k_raw.trim().to_ascii_lowercase();
+        let val = v_raw.trim().to_owned();
+        match k.as_str() {
+            "group" => {
+                if !val.is_empty() {
+                    group = Some(val);
+                }
+            }
+            "id" => {
+                stage.id = val;
+                has_stage_meta = true;
+            }
+            "level" => {
+                stage.level = val;
+                has_stage_meta = true;
+            }
+            "name" | "label" => {
+                stage.name = val;
+                has_stage_meta = true;
+            }
+            "description" | "desc" => {
+                stage.description = val;
+                has_stage_meta = true;
+            }
+            "spawn" => {
+                spawn = matches!(val.to_ascii_lowercase().as_str(), "true" | "1" | "yes");
+            }
+            "walkable" | "wakable" => {
+                walkable = Some(matches!(
+                    val.to_ascii_lowercase().as_str(),
+                    "true" | "1" | "yes"
+                ));
+            }
+            "base" => {
+                if let Some(def) = def_by_name(val.strip_prefix("ow:").unwrap_or(&val)) {
+                    base = Some(def.id);
+                }
+            }
+            "overlay" | "layer" => {
+                if let Some(def) = def_by_name(val.strip_prefix("ow:").unwrap_or(&val)) {
+                    if def.id == OverworldTileId::Stage {
+                        top = Some(OverworldTileId::Stage);
+                        id = OverworldTileId::Stage;
+                    } else {
+                        overlay_layers.push(def.id);
+                        if top.is_none() {
+                            id = def.id;
+                        }
                     }
                 }
-                "id" => {
-                    stage.id = val;
-                    has_stage_meta = true;
-                }
-                "level" => {
-                    stage.level = val;
-                    has_stage_meta = true;
-                }
-                "name" | "label" => {
-                    stage.name = val;
-                    has_stage_meta = true;
-                }
-                "description" | "desc" => {
-                    stage.description = val;
-                    has_stage_meta = true;
-                }
-                "spawn" => {
-                    spawn = matches!(val.to_ascii_lowercase().as_str(), "true" | "1" | "yes");
-                }
-                _ => {}
             }
+            "top" => {
+                if let Some(def) = def_by_name(val.strip_prefix("ow:").unwrap_or(&val)) {
+                    top = Some(def.id);
+                    id = def.id;
+                }
+            }
+            _ => {}
         }
     }
+
+    // For single-tile old-style defs, preserve role inference from the tile itself.
+    if tile_names.len() == 1 && base.is_none() && top.is_none() && overlay_layers.is_empty() {
+        // keep id only; map builder applies base/overlay defaults.
+    } else {
+        if base.is_none()
+            && (!overlay_layers.is_empty() || top.is_some() || id != OverworldTileId::Empty)
+        {
+            // If a single tile was specified and props gave it a role, default base to grass.
+            base = Some(OverworldTileId::Grass);
+        }
+        if base.is_none() && id != OverworldTileId::Empty {
+            base = Some(id);
+        }
+    }
+
+    // Fold stacked overlays into (overlay, top) slots.
+    let mut overlay: Option<OverworldTileId> = None;
+    if !overlay_layers.is_empty() {
+        overlay = Some(overlay_layers.remove(0));
+        if top.is_none() && !overlay_layers.is_empty() {
+            top = Some(*overlay_layers.last().unwrap());
+        }
+    }
+
+    if top == Some(OverworldTileId::Stage) {
+        id = OverworldTileId::Stage;
+    } else if let Some(t) = top {
+        id = t;
+    } else if let Some(o) = overlay {
+        if id == OverworldTileId::Empty || (base == Some(id) && tile_names.len() > 1) {
+            id = o;
+        }
+    } else if let Some(b) = base {
+        if id == OverworldTileId::Empty {
+            id = b;
+        }
+    }
+
     let stage = if has_stage_meta { Some(stage) } else { None };
     Ok(LegendMeta {
         tile: id,
+        base,
+        overlay,
+        top,
         group,
         stage,
         spawn,
+        walkable,
     })
 }
 
@@ -499,11 +817,17 @@ fn parse_coord(s: &str) -> Option<(usize, usize)> {
 }
 
 fn parse_path_group_line(line: &str) -> Result<OverworldPathGroup, OverworldError> {
-    // Format: group_id: locked=true unlock_on_cleared=level1,level2
-    let (id, rest) = line
-        .split_once(':')
-        .ok_or_else(|| OverworldError::InvalidStageLine(line.to_owned()))?;
-    let id = id.trim().to_owned();
+    // Formats:
+    // - group_id: locked=true unlock_on_cleared=level1,level2
+    // - group_id locked=true unlock_on_cleared=level1,level2
+    let (id, rest) = if let Some((id, rest)) = line.split_once(':') {
+        (id.trim().to_owned(), rest.trim().to_owned())
+    } else {
+        let mut parts = line.split_whitespace();
+        let id = parts.next().unwrap_or_default().trim().to_owned();
+        let rest = parts.collect::<Vec<_>>().join(" ");
+        (id, rest)
+    };
     if id.is_empty() {
         return Err(OverworldError::InvalidStageLine(line.to_owned()));
     }

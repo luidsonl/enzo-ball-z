@@ -1,32 +1,42 @@
+# Overworld map (single layer; tile defs decide base/overlay)
+
+[metadata]
 name: World 1
-world: green_hills
+world: 1
+background: ocean
 
 [legend]
-. = ow:grass
-p = ow:path
-a = ow:path group=after_1x1
-b = ow:path group=after_1x2
-c = ow:path group=after_1x3
-d = ow:path group=after_1x4
-e = ow:path group=after_1x5
-f = ow:path group=after_1x6
-g = ow:path group=after_1x7
-r = ow:street
-D = ow:dirt
-w = ow:water
-o = ow:stone
-m = ow:mountain
-t = ow:tree
-H = ow:house spawn=true
-h = ow:house
-1 = ow:stage id=1x1 level=assets/levels/1x1.txt name=1
-2 = ow:stage id=1x2 level=assets/levels/1x2.txt name=2
-3 = ow:stage id=1x3 level=assets/levels/1x3.txt name=3
-4 = ow:stage id=1x4 level=assets/levels/1x4.txt name=4
-5 = ow:stage id=1x5 level=assets/levels/1x5.txt name=5
-6 = ow:stage id=1x6 level=assets/levels/1x6.txt name=6
-7 = ow:stage id=1x7 level=assets/levels/1x7.txt name=7
-8 = ow:stage id=1x8 level=assets/levels/1x8.txt name=8
+. = base:empty
+g = base:grass
+S = base:sand
+d = base:dirt
+w = base:water
+r = base:street
+o = base:stone
+m = base:grass layer:mountain
+t = base:grass layer:tree
+a = base:grass layer:palm
+P = base:sand layer:palm
+k = base:grass layer:rock
+h = base:grass layer:house
+H = base:grass layer:path top:house spawn=true
+p = base:grass layer:path
+1 = base:grass layer:path top:stage id=1x1 level=assets/levels/1x1.txt name=1
+2 = base:grass layer:path top:stage id=1x2 level=assets/levels/1x2.txt name=2
+3 = base:grass layer:path top:stage id=1x3 level=assets/levels/1x3.txt name=3
+4 = base:grass layer:path top:stage id=1x4 level=assets/levels/1x4.txt name=4
+5 = base:grass layer:path top:stage id=1x5 level=assets/levels/1x5.txt name=5
+6 = base:grass layer:path top:stage id=1x6 level=assets/levels/1x6.txt name=6
+7 = base:grass layer:path top:stage id=1x7 level=assets/levels/1x7.txt name=7
+8 = base:sand layer:path top:stage id=1x8 level=assets/levels/1x8.txt name=8
+A = base:grass layer:path group=after_1x1
+B = base:grass layer:path group=after_1x2
+C = base:grass layer:path group=after_1x3
+D = base:grass layer:path group=after_1x4
+E = base:grass layer:path group=after_1x5
+F = base:grass layer:path group=after_1x6
+G = base:grass layer:path group=after_1x7
+I = base:sand layer:path group=after_1x7
 
 [path_groups]
 after_1x1: locked=true unlock_on_cleared=1x1
@@ -38,16 +48,15 @@ after_1x6: locked=true unlock_on_cleared=1x6
 after_1x7: locked=true unlock_on_cleared=1x7
 
 [map]
-....................
-....mmm....mmm......
-...mmmmm..mmmmm.....
-....mmm....mmm......
-..t..............t..
-.Hp1a2b3c4d5e6f7g8h.
-..t..............t..
-.....D..rr..D.......
-..D..rrrrrrrr..D....
-..DD.rrrrrrrr.DD....
-.wwww........wwww...
-.wwww........wwww...
-....................
+....SSSSS..SSS.SSSSSSSSS........
+SSSSSggggSSStgSSggggtggaSSSS....
+.SHp1AAAAA2BBBBB3CCCCC4ggggaSSSS
+SSggtggggtggtggtgggttgDgtggSSSSS
+SSgggggggkgggggggttgggDaSSSSSSSS
+.SSggggtggtgggggmttgggDmggaSSS..
+...SSkggkgDgkgt6EEEEEE5mgkSSSS..
+.....SggggtgtggFtggkggagagtSSSS.
+.....SSggggggggFggtgggtggGGGkSS.
+.....SSggggtggg7GGGGIII8SSSS....
+......SSaggaggagSSgSSSSSSSS.....
+.......SSSSSSSSSSSSSSSSSS.......

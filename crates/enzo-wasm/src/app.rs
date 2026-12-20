@@ -863,23 +863,29 @@ struct OverworldSession {
     map: enzo_core::overworld::OverworldMap,
     state: enzo_core::overworld::OverworldState,
     draw_pos: Vec2,
+    cam_center: Vec2,
     facing_left: bool,
     input: InputState,
     i18n: I18n,
     character: enzo_core::entities::PlayableCharacter,
     profile: enzo_core::entities::VisualProfile,
     shown_stage: Option<String>,
+    // base sheets (variants in one image)
     tex_grass: Option<Texture2D>,
-    tex_dirt: Option<Texture2D>,
+    tex_sand: Option<Texture2D>,
+    tex_street: Option<Texture2D>,
     tex_water: Option<Texture2D>,
+    tex_dirt: Option<Texture2D>,
     tex_stone: Option<Texture2D>,
     tex_mountain: Option<Texture2D>,
-    tex_tree: Option<Texture2D>,
-    tex_house: Option<Texture2D>,
+    // overlay sheets
     tex_path: Option<Texture2D>,
-    tex_street: Option<Texture2D>,
-    tex_stage_locked: Option<Texture2D>,
-    tex_stage_cleared: Option<Texture2D>,
+    tex_tree: Option<Texture2D>,
+    tex_palm: Option<Texture2D>,
+    tex_rock: Option<Texture2D>,
+    tex_house: Option<Texture2D>,
+    tex_stage: Option<Texture2D>,
+    background: crate::render::Background,
 }
 
 impl OverworldSession {
@@ -922,8 +928,13 @@ impl OverworldSession {
             (c, save::load_draft_visual_profile(c))
         };
 
-        let draw_pos = vec2(cursor.0 as f32 * 32.0 + 16.0, cursor.1 as f32 * 32.0 + 16.0);
+        let ts = 64.0f32;
+        let draw_pos = vec2(
+            cursor.0 as f32 * ts + ts * 0.5,
+            cursor.1 as f32 * ts + ts * 0.5,
+        );
         ui_bridge::set_overlay_state_json("{}".to_owned());
+        let b = |name: &str| format!("assets/tiles/{name}/sheet.png");
         Ok(Self {
             slot,
             save,
@@ -931,23 +942,31 @@ impl OverworldSession {
             map,
             state,
             draw_pos,
+            cam_center: draw_pos,
             facing_left: false,
             input: InputState::with_bindings(bindings),
             i18n,
             character,
             profile,
             shown_stage: None,
-            tex_grass: load_tex("assets/overworld/tiles/grass.png").await,
-            tex_dirt: load_tex("assets/overworld/tiles/dirt.png").await,
-            tex_water: load_tex("assets/overworld/tiles/water.png").await,
-            tex_stone: load_tex("assets/overworld/tiles/stone.png").await,
-            tex_mountain: load_tex("assets/overworld/tiles/mountain.png").await,
-            tex_tree: load_tex("assets/overworld/tiles/tree.png").await,
-            tex_house: load_tex("assets/overworld/tiles/house.png").await,
-            tex_path: load_tex("assets/overworld/tiles/path.png").await,
-            tex_street: load_tex("assets/overworld/tiles/street.png").await,
-            tex_stage_locked: load_tex("assets/overworld/tiles/stage_locked.png").await,
-            tex_stage_cleared: load_tex("assets/overworld/tiles/stage_cleared.png").await,
+            tex_grass: load_tex(&b("grass")).await,
+            tex_sand: load_tex(&b("sand")).await,
+            tex_street: load_tex(&b("street")).await,
+            tex_water: load_tex(&b("water")).await,
+            tex_dirt: load_tex(&b("dirt")).await,
+            tex_stone: load_tex(&b("stone")).await,
+            tex_mountain: load_tex(&b("mountain")).await,
+            tex_path: load_tex(&b("path")).await,
+            tex_tree: load_tex(&b("tree")).await,
+            tex_palm: load_tex(&b("palm")).await,
+            tex_rock: load_tex(&b("rock")).await,
+            tex_house: load_tex(&b("house")).await,
+            tex_stage: load_tex(&b("stage")).await,
+            background: crate::render::Background::from_metadata(
+                &enzo_core::map::BackgroundMetadata {
+                    kind: "ocean".to_owned(),
+                },
+            ),
         })
     }
 
@@ -1043,8 +1062,9 @@ impl OverworldSession {
         if pointer.pressed {
             let pos = pointer.pos;
             let origin = self.map_origin();
-            let tx = ((pos.x - origin.x) / 32.0).floor() as i32;
-            let ty = ((pos.y - origin.y) / 32.0).floor() as i32;
+            let ts = self.tile_size();
+            let tx = ((pos.x - origin.x) / ts).floor() as i32;
+            let ty = ((pos.y - origin.y) / ts).floor() as i32;
             if tx >= 0 && ty >= 0 {
                 let target = (tx as usize, ty as usize);
                 if self.map.stage_at(target.0, target.1).is_some() {
@@ -1054,9 +1074,10 @@ impl OverworldSession {
         }
 
         // Smooth movement: advance cursor target when render position is close.
+        let ts = self.tile_size();
         let target_pos = vec2(
-            self.state.cursor.0 as f32 * 32.0 + 16.0,
-            self.state.cursor.1 as f32 * 32.0 + 16.0,
+            self.state.cursor.0 as f32 * ts + ts * 0.5,
+            self.state.cursor.1 as f32 * ts + ts * 0.5,
         );
         let to_target = target_pos - self.draw_pos;
         let dist = to_target.length();
@@ -1105,18 +1126,60 @@ impl OverworldSession {
             }
         }
 
+        self.update_camera(frame_dt);
         self.sync_stage_flash();
         self.persist_overworld();
         Transition::None
     }
 
+    fn tile_size(&self) -> f32 {
+        64.0
+    }
+
+    fn update_camera(&mut self, dt: f32) {
+        let ts = self.tile_size();
+        let map_w = self.map.width() as f32 * ts;
+        let map_h = self.map.height() as f32 * ts;
+        let view_w = screen_width();
+        let view_h = screen_height();
+        let target = self.draw_pos;
+        let t = (8.0 * dt).min(1.0);
+        self.cam_center += (target - self.cam_center) * t;
+
+        let half_w = view_w * 0.5;
+        let half_h = view_h * 0.5;
+        self.cam_center.x = if map_w <= view_w {
+            map_w * 0.5
+        } else {
+            self.cam_center.x.clamp(half_w, map_w - half_w)
+        };
+        self.cam_center.y = if map_h <= view_h {
+            map_h * 0.5
+        } else {
+            self.cam_center.y.clamp(half_h, map_h - half_h)
+        };
+    }
+
     fn map_origin(&self) -> Vec2 {
-        let map_w = self.map.width() as f32 * 32.0;
-        let map_h = self.map.height() as f32 * 32.0;
-        vec2(
-            (screen_width() - map_w) * 0.5,
-            (screen_height() - map_h) * 0.5 + 20.0,
-        )
+        let ts = self.tile_size();
+        let map_w = self.map.width() as f32 * ts;
+        let map_h = self.map.height() as f32 * ts;
+        let view_w = screen_width();
+        let view_h = screen_height();
+        let mut cam = self.cam_center;
+        let half_w = view_w * 0.5;
+        let half_h = view_h * 0.5;
+        cam.x = if map_w <= view_w {
+            map_w * 0.5
+        } else {
+            cam.x.clamp(half_w, map_w - half_w)
+        };
+        cam.y = if map_h <= view_h {
+            map_h * 0.5
+        } else {
+            cam.y.clamp(half_h, map_h - half_h)
+        };
+        vec2(view_w * 0.5 - cam.x, view_h * 0.5 - cam.y)
     }
 
     fn draw_tex(&self, tex: &Option<Texture2D>, x: f32, y: f32, w: f32, h: f32) -> bool {
@@ -1137,54 +1200,163 @@ impl OverworldSession {
         }
     }
 
+    #[allow(clippy::too_many_arguments)]
+    fn draw_sheet(
+        &self,
+        tex: &Option<Texture2D>,
+        index: usize,
+        cols: usize,
+        tile: f32,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+    ) -> bool {
+        if let Some(tex) = tex {
+            let col = (index % cols) as f32;
+            let row = (index / cols) as f32;
+            draw_texture_ex(
+                tex,
+                x,
+                y,
+                WHITE,
+                DrawTextureParams {
+                    source: Some(Rect::new(col * tile, row * tile, tile, tile)),
+                    dest_size: Some(vec2(w, h)),
+                    ..Default::default()
+                },
+            );
+            true
+        } else {
+            false
+        }
+    }
+
+    fn path_mask(&self, x: usize, y: usize) -> usize {
+        use enzo_core::overworld::OverworldTileId::{House, Path, Stage};
+        let connects = |xx: i32, yy: i32| -> bool {
+            if xx < 0 || yy < 0 {
+                return false;
+            }
+            let (ux, uy) = (xx as usize, yy as usize);
+            if ux >= self.map.width() || uy >= self.map.height() {
+                return false;
+            }
+            let o = self.map.overlay_tile(ux, uy);
+            let t = self.map.top_tile(ux, uy);
+            matches!(o, Path | Stage | House)
+                || matches!(t, Path | Stage | House)
+                || self.map.is_spawn_point(ux, uy)
+        };
+        let mut m = 0usize;
+        if connects(x as i32, y as i32 - 1) {
+            m |= 1;
+        }
+        if connects(x as i32 + 1, y as i32) {
+            m |= 2;
+        }
+        if connects(x as i32, y as i32 + 1) {
+            m |= 4;
+        }
+        if connects(x as i32 - 1, y as i32) {
+            m |= 8;
+        }
+        m
+    }
+
+    fn same_base_mask(
+        &self,
+        x: usize,
+        y: usize,
+        id: enzo_core::overworld::OverworldTileId,
+    ) -> usize {
+        let same = |xx: i32, yy: i32| -> bool {
+            if xx < 0 || yy < 0 {
+                return false;
+            }
+            let (ux, uy) = (xx as usize, yy as usize);
+            if ux >= self.map.width() || uy >= self.map.height() {
+                return false;
+            }
+            self.map.base_tile(ux, uy) == id
+        };
+        let mut m = 0usize;
+        if same(x as i32, y as i32 - 1) {
+            m |= 1;
+        }
+        if same(x as i32 + 1, y as i32) {
+            m |= 2;
+        }
+        if same(x as i32, y as i32 + 1) {
+            m |= 4;
+        }
+        if same(x as i32 - 1, y as i32) {
+            m |= 8;
+        }
+        m
+    }
+
     fn draw(&self, sprites: &Sprites, time: f32) {
-        clear_background(Color::from_rgba(126, 196, 255, 255));
+        clear_background(Color::from_rgba(86, 168, 235, 255));
+        let mut cam = crate::camera::GameCamera::new();
+        cam.resize(vec2(screen_width(), screen_height()));
+        cam.center = vec2(screen_width() * 0.5, screen_height() * 0.5);
+        crate::render::draw_background(&self.background, &cam, time);
+
         let origin = self.map_origin();
+        let ts = self.tile_size();
+        // Base layer
         for y in 0..self.map.height() {
             for x in 0..self.map.width() {
-                let px = origin.x + x as f32 * 32.0;
-                let py = origin.y + y as f32 * 32.0;
-                let id = self.map.tile(x, y);
-
-                // Base grass under feature tiles.
-                if matches!(
-                    id,
-                    enzo_core::overworld::OverworldTileId::Stone
-                        | enzo_core::overworld::OverworldTileId::Mountain
-                        | enzo_core::overworld::OverworldTileId::Tree
-                        | enzo_core::overworld::OverworldTileId::House
-                        | enzo_core::overworld::OverworldTileId::Stage
-                ) && !self.draw_tex(&self.tex_grass, px, py, 32.0, 32.0)
-                {
-                    draw_rectangle(px, py, 32.0, 32.0, Color::from_rgba(86, 170, 72, 255));
+                let px = origin.x + x as f32 * ts;
+                let py = origin.y + y as f32 * ts;
+                let id = self.map.base_tile(x, y);
+                if id == enzo_core::overworld::OverworldTileId::Empty {
+                    continue;
                 }
-
-                let tex: &Option<Texture2D> = match id {
-                    enzo_core::overworld::OverworldTileId::Grass => &self.tex_grass,
-                    enzo_core::overworld::OverworldTileId::Dirt => &self.tex_dirt,
-                    enzo_core::overworld::OverworldTileId::Water => &self.tex_water,
-                    enzo_core::overworld::OverworldTileId::Stone => &self.tex_stone,
-                    enzo_core::overworld::OverworldTileId::Mountain => &self.tex_mountain,
-                    enzo_core::overworld::OverworldTileId::Tree => &self.tex_tree,
-                    enzo_core::overworld::OverworldTileId::House => &self.tex_house,
-                    enzo_core::overworld::OverworldTileId::Path => &self.tex_path,
-                    enzo_core::overworld::OverworldTileId::Street => &self.tex_street,
-                    enzo_core::overworld::OverworldTileId::Stage => &self.tex_path,
-                    enzo_core::overworld::OverworldTileId::Empty => &None,
+                let mask = self.same_base_mask(x, y, id);
+                let drawn = match id {
+                    enzo_core::overworld::OverworldTileId::Grass => {
+                        self.draw_sheet(&self.tex_grass, mask, 4, 32.0, px, py, ts, ts)
+                    }
+                    enzo_core::overworld::OverworldTileId::Sand => {
+                        self.draw_sheet(&self.tex_sand, mask, 4, 32.0, px, py, ts, ts)
+                    }
+                    enzo_core::overworld::OverworldTileId::Street => {
+                        self.draw_tex(&self.tex_street, px, py, ts, ts)
+                    }
+                    enzo_core::overworld::OverworldTileId::Water => {
+                        let frame = ((time * 3.0) as usize) % 4;
+                        let index = mask * 4 + frame;
+                        self.draw_sheet(&self.tex_water, index, 4, 32.0, px, py, ts, ts)
+                    }
+                    enzo_core::overworld::OverworldTileId::Dirt => {
+                        self.draw_tex(&self.tex_dirt, px, py, ts, ts)
+                    }
+                    enzo_core::overworld::OverworldTileId::Stone => {
+                        self.draw_tex(&self.tex_stone, px, py, ts, ts)
+                    }
+                    enzo_core::overworld::OverworldTileId::Mountain => {
+                        self.draw_tex(&self.tex_mountain, px, py, ts, ts)
+                    }
+                    _ => false,
                 };
-
-                if id != enzo_core::overworld::OverworldTileId::Empty
-                    && !self.draw_tex(tex, px, py, 32.0, 32.0)
-                {
+                if !drawn {
                     let color = match id {
                         enzo_core::overworld::OverworldTileId::Grass => {
                             Color::from_rgba(86, 170, 72, 255)
                         }
-                        enzo_core::overworld::OverworldTileId::Dirt => {
-                            Color::from_rgba(150, 102, 58, 255)
+                        enzo_core::overworld::OverworldTileId::Sand => {
+                            Color::from_rgba(232, 212, 138, 255)
+                        }
+                        enzo_core::overworld::OverworldTileId::Street => {
+                            Color::from_rgba(170, 170, 170, 255)
                         }
                         enzo_core::overworld::OverworldTileId::Water => {
                             Color::from_rgba(72, 140, 220, 255)
+                        }
+                        enzo_core::overworld::OverworldTileId::Dirt => {
+                            Color::from_rgba(150, 102, 58, 255)
                         }
                         enzo_core::overworld::OverworldTileId::Stone => {
                             Color::from_rgba(140, 140, 140, 255)
@@ -1192,53 +1364,129 @@ impl OverworldSession {
                         enzo_core::overworld::OverworldTileId::Mountain => {
                             Color::from_rgba(120, 110, 100, 255)
                         }
+                        _ => Color::from_rgba(0, 0, 0, 0),
+                    };
+                    draw_rectangle(px, py, ts, ts, color);
+                }
+            }
+        }
+
+        // Overlay layer
+        for y in 0..self.map.height() {
+            for x in 0..self.map.width() {
+                let px = origin.x + x as f32 * ts;
+                let py = origin.y + y as f32 * ts;
+                let id = self.map.overlay_tile(x, y);
+                if id != enzo_core::overworld::OverworldTileId::Empty {
+                    match id {
+                        enzo_core::overworld::OverworldTileId::Path => {
+                            let mask = self.path_mask(x, y);
+                            if !self.draw_sheet(&self.tex_path, mask, 4, 32.0, px, py, ts, ts) {
+                                draw_rectangle(
+                                    px + 8.0,
+                                    py + 8.0,
+                                    16.0,
+                                    16.0,
+                                    Color::from_rgba(220, 190, 120, 255),
+                                );
+                            }
+                        }
                         enzo_core::overworld::OverworldTileId::Tree => {
-                            Color::from_rgba(54, 130, 54, 255)
+                            let _ = self.draw_tex(&self.tex_tree, px, py, ts, ts);
+                        }
+                        enzo_core::overworld::OverworldTileId::Palm => {
+                            let _ = self.draw_tex(&self.tex_palm, px, py, ts, ts);
+                        }
+                        enzo_core::overworld::OverworldTileId::Rock => {
+                            let _ = self.draw_tex(&self.tex_rock, px, py, ts, ts);
                         }
                         enzo_core::overworld::OverworldTileId::House => {
-                            Color::from_rgba(190, 120, 80, 255)
-                        }
-                        enzo_core::overworld::OverworldTileId::Path => {
-                            Color::from_rgba(220, 190, 120, 255)
-                        }
-                        enzo_core::overworld::OverworldTileId::Street => {
-                            Color::from_rgba(170, 170, 170, 255)
+                            let _ = self.draw_tex(&self.tex_house, px, py, ts, ts);
                         }
                         enzo_core::overworld::OverworldTileId::Stage => {
-                            Color::from_rgba(220, 190, 120, 255)
+                            let mask = self.path_mask(x, y);
+                            let _ = self.draw_sheet(&self.tex_path, mask, 4, 32.0, px, py, ts, ts);
+                            if let Some(stage) = self.map.stage_at(x, y) {
+                                let cleared = self.state.is_cleared(&stage.id);
+                                let idx = if cleared { 1 } else { 0 };
+                                if !self.draw_sheet(&self.tex_stage, idx, 2, 32.0, px, py, ts, ts) {
+                                    let color = if cleared {
+                                        Color::from_rgba(70, 210, 90, 255)
+                                    } else {
+                                        Color::from_rgba(240, 200, 80, 255)
+                                    };
+                                    draw_rectangle(px + 4.0, py + 4.0, 24.0, 24.0, color);
+                                }
+                                draw_text(&stage.name, px + 11.0, py + 21.0, 16.0, BLACK);
+                            }
                         }
-                        enzo_core::overworld::OverworldTileId::Empty => {
-                            Color::from_rgba(0, 0, 0, 0)
+                        enzo_core::overworld::OverworldTileId::Mountain => {
+                            let _ = self.draw_tex(&self.tex_mountain, px, py, ts, ts);
                         }
-                    };
-                    draw_rectangle(px, py, 32.0, 32.0, color);
+                        enzo_core::overworld::OverworldTileId::Stone => {
+                            let _ = self.draw_tex(&self.tex_stone, px, py, ts, ts);
+                        }
+                        _ => {}
+                    }
                 }
 
-                if id == enzo_core::overworld::OverworldTileId::Stage {
-                    if let Some(stage) = self.map.stage_at(x, y) {
-                        let cleared = self.state.is_cleared(&stage.id);
-                        let marker = if cleared {
-                            &self.tex_stage_cleared
-                        } else {
-                            &self.tex_stage_locked
-                        };
-                        let _ = self.draw_tex(marker, px, py, 32.0, 32.0);
-                        let label = stage.name.clone();
-                        draw_text(&label, px + 11.0, py + 21.0, 16.0, BLACK);
+                // Top overlay (stacked overlay)
+                let top = self.map.top_tile(x, y);
+                if top != enzo_core::overworld::OverworldTileId::Empty {
+                    match top {
+                        enzo_core::overworld::OverworldTileId::Tree => {
+                            let _ = self.draw_tex(&self.tex_tree, px, py, ts, ts);
+                        }
+                        enzo_core::overworld::OverworldTileId::Palm => {
+                            let _ = self.draw_tex(&self.tex_palm, px, py, ts, ts);
+                        }
+                        enzo_core::overworld::OverworldTileId::Rock => {
+                            let _ = self.draw_tex(&self.tex_rock, px, py, ts, ts);
+                        }
+                        enzo_core::overworld::OverworldTileId::House => {
+                            let _ = self.draw_tex(&self.tex_house, px, py, ts, ts);
+                        }
+                        enzo_core::overworld::OverworldTileId::Mountain => {
+                            let _ = self.draw_tex(&self.tex_mountain, px, py, ts, ts);
+                        }
+                        enzo_core::overworld::OverworldTileId::Stone => {
+                            let _ = self.draw_tex(&self.tex_stone, px, py, ts, ts);
+                        }
+                        enzo_core::overworld::OverworldTileId::Path => {
+                            let mask = self.path_mask(x, y);
+                            let _ = self.draw_sheet(&self.tex_path, mask, 4, 32.0, px, py, ts, ts);
+                        }
+                        enzo_core::overworld::OverworldTileId::Stage => {
+                            if let Some(stage) = self.map.stage_at(x, y) {
+                                let cleared = self.state.is_cleared(&stage.id);
+                                let idx = if cleared { 1 } else { 0 };
+                                if !self.draw_sheet(&self.tex_stage, idx, 2, 32.0, px, py, ts, ts) {
+                                    let color = if cleared {
+                                        Color::from_rgba(70, 210, 90, 255)
+                                    } else {
+                                        Color::from_rgba(240, 200, 80, 255)
+                                    };
+                                    draw_rectangle(px + 4.0, py + 4.0, 24.0, 24.0, color);
+                                }
+                                draw_text(&stage.name, px + 11.0, py + 21.0, 16.0, BLACK);
+                            }
+                        }
+                        _ => {}
                     }
                 }
             }
         }
 
+        let ts = self.tile_size();
         let bob = (time * 4.0).sin() * 1.5;
         let foot = vec2(
             origin.x + self.draw_pos.x,
-            origin.y + self.draw_pos.y + 14.0 + bob,
+            origin.y + self.draw_pos.y + ts * 0.45 + bob,
         );
         let moving = (self.draw_pos
             - vec2(
-                self.state.cursor.0 as f32 * 32.0 + 16.0,
-                self.state.cursor.1 as f32 * 32.0 + 16.0,
+                self.state.cursor.0 as f32 * ts + ts * 0.5,
+                self.state.cursor.1 as f32 * ts + ts * 0.5,
             ))
         .length()
             > 1.0;

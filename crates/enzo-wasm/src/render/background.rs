@@ -70,6 +70,7 @@ pub fn draw_background(background: &Background, camera: &GameCamera, time: f32) 
         // Current/default scene. Additional background kinds can be added here
         // without coupling them to stage numbers.
         "hills" | "hills_day" | "" => draw_hills_day(&background.gradient, camera, time),
+        "ocean" | "ocean_day" => draw_ocean(&background.gradient, camera, time),
         _ => draw_hills_day(&background.gradient, camera, time),
     }
 }
@@ -142,9 +143,55 @@ fn draw_hills_day(gradient: &Texture2D, camera: &GameCamera, time: f32) {
     );
 }
 
+fn draw_ocean(gradient: &Texture2D, _camera: &GameCamera, time: f32) {
+    let width = screen_width();
+    let height = screen_height();
+
+    draw_texture_ex(
+        gradient,
+        0.0,
+        0.0,
+        WHITE,
+        DrawTextureParams {
+            dest_size: Some(vec2(width, height)),
+            ..Default::default()
+        },
+    );
+
+    // Ocean only: layered waves across the full screen (no sun/land).
+    let bands = 14;
+    for i in 0..bands {
+        let t = i as f32 / bands as f32;
+        let y = t * height;
+        let amp = 3.0 + t * 5.0;
+        let alpha = (70.0 - t * 20.0).max(24.0) as u8;
+        let color = rgba(150, 220, 255, alpha);
+        let mut x = -40.0;
+        while x < width + 40.0 {
+            let y1 = y + (x * 0.03 + time * 1.1 + t * 4.0).sin() * amp;
+            let y2 = y + ((x + 40.0) * 0.03 + time * 1.1 + t * 4.0).sin() * amp;
+            draw_line(x, y1, x + 40.0, y2, 2.0, color);
+            if i % 2 == 0 {
+                let y3 = y + 10.0 + (x * 0.02 - time * 0.7 + t * 2.5).sin() * (amp * 0.7);
+                let y4 = y + 10.0 + ((x + 40.0) * 0.02 - time * 0.7 + t * 2.5).sin() * (amp * 0.7);
+                draw_line(
+                    x,
+                    y3,
+                    x + 40.0,
+                    y4,
+                    1.5,
+                    rgba(210, 245, 255, (alpha as f32 * 0.7) as u8),
+                );
+            }
+            x += 40.0;
+        }
+    }
+}
+
 fn gradient_colors(kind: &str) -> (Color, Color) {
     match kind {
         "hills" | "hills_day" | "" => (rgba(34, 46, 86, 255), rgba(132, 176, 198, 255)),
+        "ocean" | "ocean_day" => (rgba(28, 92, 176, 255), rgba(72, 156, 224, 255)),
         _ => (rgba(34, 46, 86, 255), rgba(132, 176, 198, 255)),
     }
 }
