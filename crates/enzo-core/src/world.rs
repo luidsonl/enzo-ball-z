@@ -444,24 +444,30 @@ impl World {
             );
             if entity.skills.jump.just_activated {
                 let jump = crate::skills::SkillId::Jump;
-                if let Some(slot) = entity.skills.loadout.slot_of(jump) {
-                    events.push(GameEvent::SkillActivated {
-                        player: entity.id,
-                        slot,
-                        skill: jump,
-                    });
-                }
+                let slot = entity
+                    .skills
+                    .loadout
+                    .slot_of(jump)
+                    .unwrap_or(crate::input::ActionSlot::Slot1);
+                events.push(GameEvent::SkillActivated {
+                    player: entity.id,
+                    slot,
+                    skill: jump,
+                });
                 entity.skills.jump.just_activated = false;
             }
             if entity.skills.dash.just_activated {
                 let dash = crate::skills::SkillId::Dash;
-                if let Some(slot) = entity.skills.loadout.slot_of(dash) {
-                    events.push(GameEvent::SkillActivated {
-                        player: entity.id,
-                        slot,
-                        skill: dash,
-                    });
-                }
+                let slot = entity
+                    .skills
+                    .loadout
+                    .slot_of(dash)
+                    .unwrap_or(crate::input::ActionSlot::Slot1);
+                events.push(GameEvent::SkillActivated {
+                    player: entity.id,
+                    slot,
+                    skill: dash,
+                });
                 entity.skills.dash.just_activated = false;
             }
             if dash_pending_before
