@@ -38,6 +38,7 @@ pub enum UiAction {
         action: u8,
     },
     MenuResume,
+    MenuOpenOverworld,
     MenuRequestDelete {
         slot: u8,
     },
@@ -130,6 +131,7 @@ impl UiAction {
                 new_game: b != 0,
             },
             5 => UiAction::MenuResume,
+            42 => UiAction::MenuOpenOverworld,
             23 => UiAction::MenuOpenCustomize,
             24 => UiAction::MenuOpenControls,
             25 => UiAction::ControlsResetDefaults,

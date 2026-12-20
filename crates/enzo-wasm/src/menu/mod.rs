@@ -34,6 +34,8 @@ pub enum MenuAction {
     Start { slot: usize, save: Option<SaveData> },
     /// Retoma o jogo que está rodando em segundo plano.
     Resume,
+    /// Returns to overworld from paused game.
+    OpenOverworld,
     /// Starts the QA sandbox/debug session (isolated from campaign saves).
     StartSandbox,
 }
@@ -205,6 +207,7 @@ impl Menu {
                 Some(MenuAction::Start { slot, save })
             }
             UiAction::MenuResume => Some(MenuAction::Resume),
+            UiAction::MenuOpenOverworld => Some(MenuAction::OpenOverworld),
             UiAction::MenuRequestDelete { slot } => {
                 let slot = slot as usize;
                 if slot < save::SLOT_COUNT && self.slots[slot].is_some() {

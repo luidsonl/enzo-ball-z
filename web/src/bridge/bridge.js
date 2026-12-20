@@ -51,6 +51,7 @@ export const UiAction = Object.freeze({
   ControlsClearAction: 27,
   SetInterfaceScaleAuto: 28,
   MenuOpenSandbox: 29,
+  MenuOpenOverworld: 42,
   SandboxUnlockDigit: 30,
   SandboxToggleSigma: 31,
   SandboxGrantLevels: 32,

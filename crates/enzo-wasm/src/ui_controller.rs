@@ -24,6 +24,7 @@ use crate::ui_bridge::UiAction;
 pub struct UiLabels {
     pub play: String,
     pub resume: String,
+    pub overworld: String,
     pub options: String,
     pub back: String,
     pub saves_title: String,
@@ -111,6 +112,11 @@ impl UiLabels {
         Self {
             play: i18n.t(Text::Play).to_owned(),
             resume: i18n.t(Text::Resume).to_owned(),
+            overworld: if en {
+                "Overworld".to_owned()
+            } else {
+                "Mapa".to_owned()
+            },
             options: i18n.t(Text::Options).to_owned(),
             back: i18n.t(Text::Back).to_owned(),
             saves_title: i18n.t(Text::SavesTitle).to_owned(),

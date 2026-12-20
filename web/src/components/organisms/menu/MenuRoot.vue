@@ -209,6 +209,9 @@ function isSelectedColor(fieldKey, value) {
           <AppButton v-if="menu.has_background_game" variant="primary" @click.prevent.stop="act(UiAction.MenuResume)">
             {{ labels.resume }}
           </AppButton>
+          <AppButton v-if="menu.has_background_game" variant="secondary" @click.prevent.stop="act(UiAction.MenuOpenOverworld)">
+            {{ labels.overworld || 'Overworld' }}
+          </AppButton>
           <AppButton variant="primary" @click.prevent.stop="act(UiAction.MenuOpenSaves)">
             {{ labels.play }}
           </AppButton>

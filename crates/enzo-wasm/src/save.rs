@@ -285,6 +285,25 @@ pub fn store_keybindings(bindings: &crate::input::KeyBindings) -> Result<(), Str
     write_key(KEYBINDINGS_KEY, &raw)
 }
 
+pub fn load_overworld_slot(slot: usize) -> enzo_core::overworld::OverworldSaveData {
+    if slot >= SLOT_COUNT {
+        return enzo_core::overworld::OverworldSaveData::default();
+    }
+    read_key(&overworld_slot_key(slot))
+        .and_then(|raw| serde_json::from_str::<enzo_core::overworld::OverworldSaveData>(&raw).ok())
+        .and_then(|d| d.migrate())
+        .unwrap_or_default()
+}
+
+pub fn store_overworld_slot(slot: usize, data: &enzo_core::overworld::OverworldSaveData) {
+    if slot >= SLOT_COUNT {
+        return;
+    }
+    if let Ok(raw) = serde_json::to_string(data) {
+        STORAGE.lock().unwrap().set(&overworld_slot_key(slot), &raw);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -326,24 +345,5 @@ mod tests {
         assert_ne!(keys[1], keys[2]);
         assert!(load_slot(SLOT_COUNT).is_none());
         assert!(store_slot(SLOT_COUNT, &sample()).is_err());
-    }
-}
-
-pub fn load_overworld_slot(slot: usize) -> enzo_core::overworld::OverworldSaveData {
-    if slot >= SLOT_COUNT {
-        return enzo_core::overworld::OverworldSaveData::default();
-    }
-    read_key(&overworld_slot_key(slot))
-        .and_then(|raw| serde_json::from_str::<enzo_core::overworld::OverworldSaveData>(&raw).ok())
-        .and_then(|d| d.migrate())
-        .unwrap_or_default()
-}
-
-pub fn store_overworld_slot(slot: usize, data: &enzo_core::overworld::OverworldSaveData) {
-    if slot >= SLOT_COUNT {
-        return;
-    }
-    if let Ok(raw) = serde_json::to_string(data) {
-        let _ = STORAGE.lock().unwrap().set(&overworld_slot_key(slot), &raw);
     }
 }

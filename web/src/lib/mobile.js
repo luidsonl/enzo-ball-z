@@ -92,7 +92,7 @@ export function syncInterfaceScale(state = null) {
 }
 
 export function mobileControlsVisible(settings, scene) {
-  if (scene === "menu" || scene === "menu_over_game") return false;
+  if (scene === "menu" || scene === "menu_over_game" || scene === "overworld") return false;
   const modeCode = settings?.mobile_controls;
   if (modeCode === "on") return true;
   if (modeCode === "off") return false;
