@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { overlayState } from "../../../state/overlayState.js";
 import { dismissMessage, uiAction, UiAction, focusGameCanvas } from "../../../bridge/bridge.js";
+import { toggleFullscreen } from "../../../lib/fullscreen.js";
 
 const flash = computed(() => overlayState.value?.flash || []);
 
@@ -12,14 +13,7 @@ function doAction(msg, action) {
     return;
   }
   if (a === "fullscreen") {
-    const doc = document;
-    const el = document.documentElement;
-    const isFs = !!(doc.fullscreenElement || doc.webkitFullscreenElement);
-    if (isFs) {
-      (doc.exitFullscreen || doc.webkitExitFullscreen || (() => {})).call(doc);
-    } else {
-      (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
-    }
+    void toggleFullscreen();
     dismissMessage(msg.id);
     return;
   }

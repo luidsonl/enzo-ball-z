@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { UiAction, closeMenuAndFocusGame, loadoutAssign, loadoutClear, sandboxApply, uiAction, unequipSlot } from "../../../bridge/bridge.js";
 import { mobileControlsVisible } from "../../../lib/mobile.js";
+import { isFullscreenActive, syncFullscreenState, toggleFullscreen as toggleFullscreenMode } from "../../../lib/fullscreen.js";
 import HudTopBar from "./HudTopBar.vue";
 import HudActionBar from "./HudActionBar.vue";
 import HudPhaseOverlay from "./HudPhaseOverlay.vue";
@@ -40,20 +41,10 @@ const isSandbox = computed(() => !!sandbox.value?.active);
 
 watch(showHud, (v) => { if (!v) openPanel.value = null; });
 
-function isFullscreen() {
-  return !!(document.fullscreenElement || document.webkitFullscreenElement);
-}
-function syncFullscreen() { fullscreen.value = isFullscreen(); }
+function syncFullscreen() { fullscreen.value = syncFullscreenState(); }
 async function toggleFullscreen() {
   try {
-    if (isFullscreen()) {
-      if (document.exitFullscreen) await document.exitFullscreen();
-      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-    } else {
-      const root = document.documentElement;
-      if (root.requestFullscreen) await root.requestFullscreen();
-      else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
-    }
+    await toggleFullscreenMode();
   } catch {}
   syncFullscreen();
 }

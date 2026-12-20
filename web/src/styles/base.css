@@ -66,3 +66,27 @@ html, body, #dom-ui, button, input, select, textarea, .dom-btn, .ui-btn, .ui-men
 .dom-option-label { font-size: var(--ui-font-size-menu-subtitle); }
 
 .muted { opacity: 0.75; }
+
+/* iOS fullscreen fallback (Fullscreen API is limited on iPhone Safari). */
+html.fullscreen-fallback,
+html.fullscreen-fallback body {
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #000;
+}
+
+html.fullscreen-fallback body {
+  position: fixed;
+  inset: 0;
+}
+
+html.fullscreen-fallback #viewport,
+html.fullscreen-fallback #viewport-shell,
+html.fullscreen-fallback #glcanvas {
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: 100vw !important;
+  max-height: 100dvh !important;
+}
