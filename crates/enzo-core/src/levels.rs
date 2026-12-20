@@ -31,11 +31,18 @@ pub fn level_by_source(source: &str) -> Option<&'static str> {
         "assets/levels/1x6.txt" | "1x6" | "level6" => Some(LEVEL_1X6),
         "assets/levels/1x7.txt" | "1x7" | "level7" => Some(LEVEL_1X7),
         "assets/levels/1x8.txt" | "1x8" | "level8" => Some(LEVEL_1X8),
-        "assets/levels/sandbox_flat.txt" | "sandbox_flat" | "SANDBOX_LEVEL" => {
-            Some(LEVEL_SANDBOX_FLAT)
-        }
+        "assets/levels/sandbox_flat.txt" | "sandbox_flat" | "SANDBOX_LEVEL" => Some(LEVEL_SANDBOX_FLAT),
         _ => None,
     }
 }
 
-pub const LEVEL_IDS: &[&str] = &["1x1", "1x2", "1x3", "1x4", "1x5", "1x6", "1x7", "1x8"];
+pub const LEVEL_IDS: &[&str] = &[
+    "1x1",
+    "1x2",
+    "1x3",
+    "1x4",
+    "1x5",
+    "1x6",
+    "1x7",
+    "1x8",
+];

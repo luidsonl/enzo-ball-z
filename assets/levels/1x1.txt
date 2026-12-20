@@ -13,17 +13,17 @@ D = block:crate
 S = block:breakable_stone
 H = block:ladder
 ~ = block:water
+X = block:invisible_block
 ? = block:sign en="Jump on enemies to mog them and press 6/7 to farm aura" pt="Pule nos inimigos para mogar eles e pressione 6/7 para farmar aura"
 P = marker:player
 F = marker:flag
 E = enemy:slime
-W = item:wine_cup
 G = enemy:giant_slime
 J = enemy:betabot_jumper
 N = enemy:betabot_puncher
 R = enemy:betabot_screamer
-X = block:invisible_block
 Z = item:enzotella_medium
+W = item:wine_cup
 
 [map]
 .....................................................................................................................................................................
