@@ -58,6 +58,7 @@ pub struct Menu {
     pub(super) pending_delete: Option<usize>,
     pub has_background_game: bool,
     pub background_is_overworld: bool,
+    pub background_is_sandbox: bool,
     pub(super) toast: Option<(String, f32)>,
     time: f32,
     /// Draft character customization used when no saved game is active.
@@ -81,6 +82,7 @@ impl Menu {
             pending_delete: None,
             has_background_game: false,
             background_is_overworld: false,
+            background_is_sandbox: false,
             toast: None,
             time: 0.0,
             draft_character: save::load_draft_character(),
@@ -493,6 +495,7 @@ mod tests {
             pending_delete: None,
             has_background_game: false,
             background_is_overworld: false,
+            background_is_sandbox: false,
             toast: None,
             time: 0.0,
             draft_character: Default::default(),
