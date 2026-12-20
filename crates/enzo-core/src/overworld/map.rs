@@ -13,6 +13,7 @@ pub struct OverworldStageDef {
     /// Level asset/path reference (metadata-driven assignment).
     pub level: String,
     pub name: String,
+    pub description: String,
     /// Legacy/manual unlock requirements (still supported).
     pub unlock_requires: Vec<String>,
 }
@@ -268,6 +269,7 @@ impl OverworldMap {
                             id: meta.id.clone(),
                             level: meta.level.clone(),
                             name: meta.name.clone(),
+                            description: meta.description.clone(),
                             unlock_requires: Vec::new(),
                         });
                     }
@@ -427,6 +429,7 @@ struct LegendStageMeta {
     id: String,
     level: String,
     name: String,
+    description: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -468,6 +471,10 @@ fn parse_legend_value(value: &str) -> Result<LegendMeta, OverworldError> {
                 }
                 "name" | "label" => {
                     stage.name = val;
+                    has_stage_meta = true;
+                }
+                "description" | "desc" => {
+                    stage.description = val;
                     has_stage_meta = true;
                 }
                 "spawn" => {
@@ -561,6 +568,7 @@ fn parse_stage_line(line: &str) -> Result<OverworldStageDef, OverworldError> {
     let mut id = String::new();
     let mut level = String::new();
     let mut name = String::new();
+    let mut description = String::new();
     let mut unlock_requires: Vec<String> = Vec::new();
     for part in rest.split_whitespace() {
         let Some((k, v)) = part.split_once('=') else {
@@ -570,6 +578,7 @@ fn parse_stage_line(line: &str) -> Result<OverworldStageDef, OverworldError> {
             "id" => id = v.trim().to_owned(),
             "level" => level = v.trim().to_owned(),
             "name" | "label" => name = v.trim().to_owned(),
+            "description" | "desc" => description = v.trim().to_owned(),
             "unlock" | "requires" => {
                 unlock_requires = v
                     .split(',')
@@ -595,6 +604,7 @@ fn parse_stage_line(line: &str) -> Result<OverworldStageDef, OverworldError> {
         id,
         level,
         name,
+        description,
         unlock_requires,
     })
 }

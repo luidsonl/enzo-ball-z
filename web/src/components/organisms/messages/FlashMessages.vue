@@ -47,6 +47,11 @@ function doAction(msg, action) {
     dismissMessage(msg.id);
     return;
   }
+  if (a === "enter_stage") {
+    uiAction(UiAction.OverworldEnterStage);
+    dismissMessage(msg.id);
+    return;
+  }
   if (a === "close_menu") {
     uiAction(UiAction.MenuResume);
     focusGameCanvas();

@@ -852,6 +852,7 @@ struct OverworldSession {
     i18n: I18n,
     character: enzo_core::entities::PlayableCharacter,
     profile: enzo_core::entities::VisualProfile,
+    shown_stage: Option<String>,
     tex_grass: Option<Texture2D>,
     tex_dirt: Option<Texture2D>,
     tex_water: Option<Texture2D>,
@@ -906,6 +907,7 @@ impl OverworldSession {
         };
 
         let draw_pos = vec2(cursor.0 as f32 * 32.0 + 16.0, cursor.1 as f32 * 32.0 + 16.0);
+        ui_bridge::set_overlay_state_json("{}".to_owned());
         Ok(Self {
             slot,
             save,
@@ -918,6 +920,7 @@ impl OverworldSession {
             i18n,
             character,
             profile,
+            shown_stage: None,
             tex_grass: load_tex("assets/overworld/tiles/grass.png").await,
             tex_dirt: load_tex("assets/overworld/tiles/dirt.png").await,
             tex_water: load_tex("assets/overworld/tiles/water.png").await,
@@ -940,6 +943,52 @@ impl OverworldSession {
         crate::save::store_overworld_slot(self.slot, &data);
     }
 
+    fn sync_stage_flash(&mut self) {
+        let stage = self.state.can_enter(&self.map).cloned();
+        let stage_id = stage.as_ref().map(|s| s.id.clone());
+        if stage_id != self.shown_stage {
+            self.shown_stage = stage_id.clone();
+        }
+
+        // Publish flash overlay (same DOM flash system as in-level messages).
+        let flash = if let Some(stage) = stage {
+            let title = if self.i18n.language().code() == "en" {
+                format!("Stage {}", stage.name)
+            } else {
+                format!("Fase {}", stage.name)
+            };
+            let text = if stage.description.trim().is_empty() {
+                stage.id.clone()
+            } else {
+                stage.description.clone()
+            };
+            let enter = if self.i18n.language().code() == "en" {
+                "Enter"
+            } else {
+                "Entrar"
+            };
+            serde_json::json!([{
+                "id": 1u32,
+                "title": title,
+                "text": text,
+                "actions": [{"id":"enter_stage","label": enter, "action":"enter_stage"}],
+                "dismissible": false,
+                "age": 0.0,
+                "ttl": 0.0
+            }])
+        } else {
+            serde_json::json!([])
+        };
+        let overlay = serde_json::json!({
+            "canvas_w": screen_width(),
+            "canvas_h": screen_height(),
+            "floating": [],
+            "conversations": [],
+            "flash": flash
+        });
+        ui_bridge::set_overlay_state_json(overlay.to_string());
+    }
+
     fn enter_current_stage(&self) -> Option<Transition> {
         let stage = self.state.can_enter(&self.map)?.clone();
         let mut ow = self.overworld_save.clone();
@@ -947,6 +996,7 @@ impl OverworldSession {
         ow.cursor_row = self.state.cursor.1 as u16;
         ow.last_stage = Some(stage.id.clone());
         crate::save::store_overworld_slot(self.slot, &ow);
+        ui_bridge::set_overlay_state_json("{}".to_owned());
         Some(Transition::EnterStage {
             slot: self.slot,
             save: self.save,
@@ -956,36 +1006,26 @@ impl OverworldSession {
         })
     }
 
-    fn enter_button_rect(&self) -> Option<Rect> {
-        let stage = self.state.can_enter(&self.map)?;
-        let _ = stage;
-        let origin = self.map_origin();
-        let px = origin.x + self.state.cursor.0 as f32 * 32.0;
-        let py = origin.y + self.state.cursor.1 as f32 * 32.0;
-        Some(Rect::new(px - 28.0, py - 44.0, 88.0, 28.0))
-    }
-
     fn update(&mut self, frame_dt: f32, _screen: (f32, f32), pointer: &Pointer) -> Transition {
         let actions = ui_bridge::drain_ui_actions();
         for action in actions {
-            if let ui_bridge::UiAction::HudOpenMenu = action {
-                return Transition::OpenMenu;
+            match action {
+                ui_bridge::UiAction::HudOpenMenu => return Transition::OpenMenu,
+                ui_bridge::UiAction::OverworldEnterStage => {
+                    if let Some(tr) = self.enter_current_stage() {
+                        return tr;
+                    }
+                }
+                _ => {}
             }
         }
 
         self.input.poll();
         let cmd = self.input.take_command();
 
-        // click/tap: enter button, then stage path.
+        // click/tap: stage path.
         if pointer.pressed {
             let pos = pointer.pos;
-            if let Some(rect) = self.enter_button_rect() {
-                if rect.contains(pos) {
-                    if let Some(tr) = self.enter_current_stage() {
-                        return tr;
-                    }
-                }
-            }
             let origin = self.map_origin();
             let tx = ((pos.x - origin.x) / 32.0).floor() as i32;
             let ty = ((pos.y - origin.y) / 32.0).floor() as i32;
@@ -1049,6 +1089,7 @@ impl OverworldSession {
             }
         }
 
+        self.sync_stage_flash();
         self.persist_overworld();
         Transition::None
     }
@@ -1214,23 +1255,6 @@ impl OverworldSession {
                     1,
                     0.0,
                 );
-            }
-        }
-
-        // Flash message + button to enter stage.
-        if let Some(stage) = self.state.can_enter(&self.map) {
-            if let Some(rect) = self.enter_button_rect() {
-                let pulse = (time * 3.0).sin() * 0.5 + 0.5;
-                let bg = Color::from_rgba(20, 20, 28, 220);
-                let border = Color::from_rgba(255, 220, 90, (180.0 + pulse * 60.0) as u8);
-                draw_rectangle(rect.x, rect.y, rect.w, rect.h, bg);
-                draw_rectangle_lines(rect.x, rect.y, rect.w, rect.h, 2.0, border);
-                let label = if self.i18n.language().code() == "en" {
-                    format!("Enter {}", stage.name)
-                } else {
-                    format!("Entrar {}", stage.name)
-                };
-                draw_text(&label, rect.x + 10.0, rect.y + 18.0, 20.0, WHITE);
             }
         }
     }
