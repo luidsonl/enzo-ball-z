@@ -218,10 +218,10 @@ function isSelectedColor(fieldKey, value) {
           <AppButton v-if="menu.has_background_game" variant="primary" @click.prevent.stop="act(UiAction.MenuResume)">
             {{ labels.resume }}
           </AppButton>
-          <AppButton v-if="menu.has_background_game && !menu.background_is_overworld && !menu.background_is_sandbox" variant="secondary" @click.prevent.stop="act(UiAction.MenuOpenOverworld)">
+          <AppButton v-if="menu.has_background_game && !menu.background_is_overworld && !menu.background_is_sandbox" variant="primary" @click.prevent.stop="act(UiAction.MenuOpenOverworld)">
             {{ labels.overworld || 'Overworld' }}
           </AppButton>
-          <AppButton variant="primary" @click.prevent.stop="act(UiAction.MenuOpenSaves)">
+          <AppButton :variant="menu.has_background_game ? 'secondary' : 'primary'" @click.prevent.stop="act(UiAction.MenuOpenSaves)">
             {{ labels.play }}
           </AppButton>
           <AppButton v-if="sandboxUnlocked" variant="secondary" @click.prevent.stop="act(UiAction.MenuOpenSandbox)">
