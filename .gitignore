@@ -15,6 +15,7 @@
 /assets/definitions/generated/
 /assets/overworld/tiles/
 /assets/overworld/blocks/
+/assets/audio/
 
 # pixel-forge local build cache
 /tools/pixel-forge/.build-cache.json

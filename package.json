@@ -5,6 +5,7 @@
   "description": "Plataforma 2D em Rust/WASM com farming de aura",
   "scripts": {
     "build:sprites": "bash scripts/build-sprites.sh",
+    "build:sounds": "bash scripts/build-sounds.sh",
     "build:wasm": "bash scripts/build-wasm.sh",
     "build": "bash scripts/build.sh",
     "build:dev": "cargo build -p enzo-wasm --target wasm32-unknown-unknown && node scripts/test-web.mjs --build-dev --no-browser",
