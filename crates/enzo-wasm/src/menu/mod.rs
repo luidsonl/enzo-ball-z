@@ -287,6 +287,18 @@ impl Menu {
                 let _ = save::store_screen_shake_percent(percent.min(100));
                 None
             }
+            UiAction::SetMusicVolume { percent } => {
+                let v = (percent.min(100) as f32) / 100.0;
+                let _ = save::store_music_volume(v);
+                crate::ui_bridge::set_audio_volumes(v, save::load_sfx_volume());
+                None
+            }
+            UiAction::SetSfxVolume { percent } => {
+                let v = (percent.min(100) as f32) / 100.0;
+                let _ = save::store_sfx_volume(v);
+                crate::ui_bridge::set_audio_volumes(save::load_music_volume(), v);
+                None
+            }
             UiAction::SetPlayableCharacter { character } => {
                 if let Some(c) = enzo_core::entities::PlayableCharacter::from_code(character) {
                     self.draft_character = c;

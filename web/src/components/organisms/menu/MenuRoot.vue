@@ -164,6 +164,15 @@ function toggleScreenShake() {
   act(UiAction.SetScreenShake, enabled ? 0 : 100);
 }
 
+function setMusicVolume(e) {
+  const pct = Math.max(0, Math.min(100, Number(e?.target?.value ?? 0)));
+  act(UiAction.SetMusicVolume, pct, 0);
+}
+function setSfxVolume(e) {
+  const pct = Math.max(0, Math.min(100, Number(e?.target?.value ?? 0)));
+  act(UiAction.SetSfxVolume, pct, 0);
+}
+
 const SKIN_COLORS = ["#f7ead6", "#f2d8ba", "#f0d4c8", "#f2e088", "#e6c9a8", "#d4a06a", "#b87a52", "#8a5a3a", "#6b422c", "#4a2d1e"];
 const HAIR_COLORS = ["#c7ccd9", "#d1ad4d", "#6bd16b", "#4d85e0", "#b861d1", "#ff2e38", "#9e3830", "#8a4b2a", "#5a3a22", "#1f1a1a"];
 const CLOTH_COLORS = ["#2b2b2c", "#f0f0f0", "#4f7cff", "#4dc773", "#f2b847", "#f28a4b", "#e6594d", "#8c73d9", "#f272b6", "#4dd4e3", "#8b5e3c", "#b8e84d"];
@@ -269,6 +278,14 @@ function isSelectedColor(fieldKey, value) {
             </label>
             <AppButton size="small" :disabled="!!settings.interface_scale_auto" @click.prevent.stop="setScale(-0.25)">-</AppButton>
             <AppButton size="small" :disabled="!!settings.interface_scale_auto" @click.prevent.stop="setScale(0.25)">+</AppButton>
+          </OptionRow>
+
+          <OptionRow :label="isEnglish ? `Music volume: ${settings.music_volume ?? 70}%` : `Volume da música: ${settings.music_volume ?? 70}%`">
+            <input type="range" min="0" max="100" :value="settings.music_volume ?? 70" @input.prevent.stop="setMusicVolume" style="width:180px; pointer-events:auto" />
+          </OptionRow>
+
+          <OptionRow :label="isEnglish ? `SFX volume: ${settings.sfx_volume ?? 80}%` : `Volume dos efeitos: ${settings.sfx_volume ?? 80}%`">
+            <input type="range" min="0" max="100" :value="settings.sfx_volume ?? 80" @input.prevent.stop="setSfxVolume" style="width:180px; pointer-events:auto" />
           </OptionRow>
 
           <OptionRow :label="isEnglish ? 'Screen shake' : 'Tremor de tela'">

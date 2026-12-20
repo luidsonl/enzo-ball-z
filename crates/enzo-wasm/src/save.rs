@@ -12,6 +12,8 @@ pub const LANGUAGE_KEY: &str = "enzoballz.language";
 pub const INTERFACE_SCALE_KEY: &str = "enzoballz.interface_scale";
 pub const INTERFACE_SCALE_AUTO_KEY: &str = "enzoballz.interface_scale_auto";
 pub const MOBILE_CONTROLS_KEY: &str = "enzoballz.mobile_controls";
+pub const MUSIC_VOLUME_KEY: &str = "enzoballz.music_volume";
+pub const SFX_VOLUME_KEY: &str = "enzoballz.sfx_volume";
 pub const SCREEN_SHAKE_KEY: &str = "enzoballz.screen_shake";
 pub const OVERWORLD_SLOT_KEY_PREFIX: &str = "enzoballz.overworld.slot";
 
@@ -175,6 +177,36 @@ pub fn load_mobile_controls_mode() -> MobileControlsMode {
 
 pub fn store_mobile_controls_mode(mode: MobileControlsMode) -> Result<(), String> {
     write_key(MOBILE_CONTROLS_KEY, mode.code())
+}
+
+fn clamp_volume(v: f32) -> f32 {
+    if v.is_finite() {
+        v.clamp(0.0, 1.0)
+    } else {
+        1.0
+    }
+}
+
+pub fn load_music_volume() -> f32 {
+    read_key(MUSIC_VOLUME_KEY)
+        .and_then(|raw| raw.trim().parse::<f32>().ok())
+        .map(clamp_volume)
+        .unwrap_or(0.7)
+}
+
+pub fn store_music_volume(volume: f32) -> Result<(), String> {
+    write_key(MUSIC_VOLUME_KEY, &clamp_volume(volume).to_string())
+}
+
+pub fn load_sfx_volume() -> f32 {
+    read_key(SFX_VOLUME_KEY)
+        .and_then(|raw| raw.trim().parse::<f32>().ok())
+        .map(clamp_volume)
+        .unwrap_or(0.8)
+}
+
+pub fn store_sfx_volume(volume: f32) -> Result<(), String> {
+    write_key(SFX_VOLUME_KEY, &clamp_volume(volume).to_string())
 }
 
 /// Screen shake intensity as percent (0..100). Defaults to 100 when unset.

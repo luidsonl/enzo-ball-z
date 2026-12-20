@@ -57,6 +57,12 @@ pub enum UiAction {
     SetInterfaceScaleAuto {
         enabled: bool,
     },
+    SetMusicVolume {
+        percent: u8,
+    },
+    SetSfxVolume {
+        percent: u8,
+    },
     /// Screen shake intensity percent (0..100).
     SetScreenShake {
         percent: u8,
@@ -152,6 +158,12 @@ impl UiAction {
                 percent: (a as u16) * 256 + b as u16,
             },
             28 => UiAction::SetInterfaceScaleAuto { enabled: a != 0 },
+            44 => UiAction::SetMusicVolume {
+                percent: a.min(100),
+            },
+            45 => UiAction::SetSfxVolume {
+                percent: a.min(100),
+            },
             41 => UiAction::SetScreenShake {
                 percent: a.min(100),
             },
@@ -195,12 +207,20 @@ pub struct BridgeState {
     pub preview_width: u16,
     pub preview_height: u16,
     pub preview_rgba: Vec<u8>,
+    pub audio_music_id: Option<String>,
+    pub audio_sfx_queue: Vec<String>,
+    pub audio_volume_music: f32,
+    pub audio_volume_sfx: f32,
+    pub audio_dirty: bool,
 }
 
 impl BridgeState {
     fn new() -> Self {
         Self {
             mobile_controls_mode: 2,
+            audio_volume_music: 0.7,
+            audio_volume_sfx: 0.8,
+            audio_dirty: true,
             ..Self::default()
         }
     }
@@ -436,6 +456,100 @@ pub fn set_character_preview(width: u16, height: u16, rgba: Vec<u8>) {
         b.preview_height = height;
         b.preview_rgba = rgba;
     });
+}
+
+pub fn push_audio_sfx(id: &str) {
+    with_bridge_mut(|b| {
+        b.audio_sfx_queue.push(id.to_owned());
+        b.audio_dirty = true;
+    });
+}
+
+pub fn set_audio_music(id: Option<&str>) {
+    with_bridge_mut(|b| {
+        let next = id.map(|s| s.to_owned());
+        if b.audio_music_id != next {
+            b.audio_music_id = next;
+            b.audio_dirty = true;
+        }
+    });
+}
+
+pub fn set_audio_volumes(music: f32, sfx: f32) {
+    with_bridge_mut(|b| {
+        b.audio_volume_music = music.clamp(0.0, 1.0);
+        b.audio_volume_sfx = sfx.clamp(0.0, 1.0);
+        b.audio_dirty = true;
+    });
+}
+
+pub fn audio_state_json() -> String {
+    with_bridge(|b| {
+        let music = match &b.audio_music_id {
+            Some(id) => format!("\"{}\"", id.replace('\\', "\\\\").replace('\"', "\\\"")),
+            None => "null".to_string(),
+        };
+        let mut events = String::new();
+        for (i, id) in b.audio_sfx_queue.iter().enumerate() {
+            if i > 0 {
+                events.push(',');
+            }
+            events.push_str(&format!(
+                "{{\"kind\":\"sfx\",\"id\":\"{}\"}}",
+                id.replace('\\', "\\\\").replace('\"', "\\\"")
+            ));
+        }
+        format!(
+            "{{\"music\":{},\"musicVolume\":{:.3},\"sfxVolume\":{:.3},\"events\":[{}]}}",
+            music, b.audio_volume_music, b.audio_volume_sfx, events
+        )
+    })
+}
+
+pub fn clear_audio_queue() {
+    with_bridge_mut(|b| {
+        b.audio_sfx_queue.clear();
+        // keep music/dirty as-is? dirty remains so JS can pick up music changes; but queue cleared.
+    });
+}
+
+thread_local! {
+    static AUDIO_BUF: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
+
+fn refresh_audio_buf() -> usize {
+    AUDIO_BUF.with(|buf| {
+        let mut buf = buf.borrow_mut();
+        buf.clear();
+        buf.extend_from_slice(audio_state_json().as_bytes());
+        buf.len()
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn enzo_audio_ptr() -> *const u8 {
+    refresh_audio_buf();
+    AUDIO_BUF.with(|buf| buf.borrow().as_ptr())
+}
+
+#[no_mangle]
+pub extern "C" fn enzo_audio_len() -> u32 {
+    AUDIO_BUF.with(|buf| buf.borrow().len() as u32)
+}
+
+#[no_mangle]
+pub extern "C" fn enzo_audio_clear() {
+    clear_audio_queue();
+}
+
+#[no_mangle]
+pub extern "C" fn enzo_audio_music_volume_x100() -> u8 {
+    with_bridge(|b| (b.audio_volume_music * 100.0).round().clamp(0.0, 100.0) as u8)
+}
+
+#[no_mangle]
+pub extern "C" fn enzo_audio_sfx_volume_x100() -> u8 {
+    with_bridge(|b| (b.audio_volume_sfx * 100.0).round().clamp(0.0, 100.0) as u8)
 }
 
 pub fn clear_character_preview() {

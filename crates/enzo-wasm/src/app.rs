@@ -94,6 +94,8 @@ impl App {
     pub async fn new() -> Self {
         let sprites = Sprites::new();
         let bindings = save::load_keybindings();
+        ui_bridge::set_audio_volumes(save::load_music_volume(), save::load_sfx_volume());
+        ui_bridge::set_audio_music(Some("menu_theme"));
         let mut menu = Menu::new();
         menu.bindings = bindings.clone();
         let app = Self {
@@ -332,7 +334,13 @@ impl App {
                 }
                 match OverworldSession::new(slot, save, self.i18n, self.bindings.clone()).await {
                     Ok(session) => {
+                        let music = session.map.metadata.music.clone();
                         self.scene = Scene::Overworld(Box::new(session));
+                        ui_bridge::set_audio_music(if music.trim().is_empty() {
+                            Some("overworld_theme")
+                        } else {
+                            Some(music.as_str())
+                        });
                     }
                     Err(err) => {
                         if let Scene::Menu(menu) = &mut self.scene {
@@ -360,7 +368,13 @@ impl App {
                     overworld,
                 ) {
                     Ok(session) => {
+                        let music = session.world.level().metadata.music.clone();
                         self.scene = Scene::Game(Box::new(session));
+                        ui_bridge::set_audio_music(if music.trim().is_empty() {
+                            Some("stage_theme")
+                        } else {
+                            Some(music.as_str())
+                        });
                     }
                     Err(err) => {
                         self.scene = Scene::Menu(Menu::new());
@@ -372,6 +386,7 @@ impl App {
             }
             Transition::StartSandbox => {
                 ui_bridge::set_overlay_state_json("{}".to_owned());
+                ui_bridge::set_audio_music(Some("stage_theme"));
                 let appearance = match &self.scene {
                     Scene::MenuOverGame { game, .. } => game
                         .world
@@ -396,7 +411,13 @@ impl App {
                     appearance,
                 ) {
                     Ok(session) => {
+                        let music = session.world.level().metadata.music.clone();
                         self.scene = Scene::Game(Box::new(session));
+                        ui_bridge::set_audio_music(if music.trim().is_empty() {
+                            Some("stage_theme")
+                        } else {
+                            Some(music.as_str())
+                        });
                     }
                     Err(err) => match &mut self.scene {
                         Scene::Menu(menu) => {
@@ -452,6 +473,12 @@ impl App {
                         game.input.bindings = self.bindings.clone();
                         game.paused = false;
                         game.i18n = self.i18n;
+                        let music = game.world.level().metadata.music.clone();
+                        ui_bridge::set_audio_music(if music.trim().is_empty() {
+                            Some("stage_theme")
+                        } else {
+                            Some(music.as_str())
+                        });
                         self.scene = Scene::Game(game);
                     }
                     Scene::MenuOverOverworld {
@@ -461,6 +488,12 @@ impl App {
                         self.bindings = menu.bindings.clone();
                         overworld.input.bindings = self.bindings.clone();
                         overworld.i18n = self.i18n;
+                        let music = overworld.map.metadata.music.clone();
+                        ui_bridge::set_audio_music(if music.trim().is_empty() {
+                            Some("overworld_theme")
+                        } else {
+                            Some(music.as_str())
+                        });
                         self.scene = Scene::Overworld(overworld);
                     }
                     other => {
@@ -647,6 +680,16 @@ impl App {
                         let _ = save::store_screen_shake_percent(percent);
                         session.camera.set_shake_intensity(percent as f32 / 100.0);
                     }
+                    UiAction::SetMusicVolume { percent } => {
+                        let v = (percent.min(100) as f32) / 100.0;
+                        let _ = save::store_music_volume(v);
+                        ui_bridge::set_audio_volumes(v, save::load_sfx_volume());
+                    }
+                    UiAction::SetSfxVolume { percent } => {
+                        let v = (percent.min(100) as f32) / 100.0;
+                        let _ = save::store_sfx_volume(v);
+                        ui_bridge::set_audio_volumes(save::load_music_volume(), v);
+                    }
                     _ => {}
                 },
                 Scene::MenuOverGame { menu, game } => match action {
@@ -721,6 +764,16 @@ impl App {
                         let percent = percent.min(100);
                         let _ = save::store_screen_shake_percent(percent);
                         game.camera.set_shake_intensity(percent as f32 / 100.0);
+                    }
+                    UiAction::SetMusicVolume { percent } => {
+                        let v = (percent.min(100) as f32) / 100.0;
+                        let _ = save::store_music_volume(v);
+                        ui_bridge::set_audio_volumes(v, save::load_sfx_volume());
+                    }
+                    UiAction::SetSfxVolume { percent } => {
+                        let v = (percent.min(100) as f32) / 100.0;
+                        let _ = save::store_sfx_volume(v);
+                        ui_bridge::set_audio_volumes(save::load_music_volume(), v);
                     }
                     _ => {
                         if let Some(menu_action) = menu.apply_ui_action(action, &mut self.i18n) {
@@ -2061,6 +2114,7 @@ impl GameSession {
                         combo: _combo,
                         ..
                     } => {
+                        ui_bridge::push_audio_sfx("hit");
                         if let Some(pos) = entity_center(&self.current, target) {
                             let color = match skill {
                                 SkillId::Melee => AURA,
@@ -2133,6 +2187,9 @@ impl GameSession {
                         }
                     }
                     GameEvent::SkillActivated { skill, .. } => {
+                        if let Some(sfx) = skill.def().assets.cast_sfx {
+                            ui_bridge::push_audio_sfx(sfx);
+                        }
                         if let Some(shake) = ScreenShakeEvent::for_successful_activation(skill) {
                             self.trigger_screen_shake(shake);
                         }
@@ -2141,6 +2198,7 @@ impl GameSession {
                     | GameEvent::BlockDamaged { .. }
                     | GameEvent::BlockDestroyed { .. } => {}
                     GameEvent::PlayerDamaged { player, damage, .. } => {
+                        ui_bridge::push_audio_sfx("hurt");
                         if let Some(pos) = entity_center(&self.current, player) {
                             self.effects.hurt(pos);
                             self.messages.spawn_floating(
@@ -2154,6 +2212,7 @@ impl GameSession {
                         self.trigger_screen_shake(ScreenShakeEvent::PlayerDamaged);
                     }
                     GameEvent::EnemyKilled { enemy, xp } => {
+                        ui_bridge::push_audio_sfx("death");
                         if let Some(pos) = entity_center(&self.current, enemy) {
                             self.effects.sparks(pos, GOLD, 14);
                         }
@@ -2211,6 +2270,7 @@ impl GameSession {
                         self.persist(Text::SaveReasonProgress);
                     }
                     GameEvent::PlayerDied { player } => {
+                        ui_bridge::push_audio_sfx("death");
                         if let Some(pos) = entity_center(&self.current, player) {
                             self.effects.sparks(pos, RED, 16);
                         }

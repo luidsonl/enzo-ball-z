@@ -15,11 +15,13 @@ import {
 import { syncInterfaceScale } from "./lib/mobile.js";
 import { startStatePolling } from "./state/uiState.js";
 import { startOverlayPolling } from "./state/overlayState.js";
+import { startAudioPolling } from "./bridge/audio.js";
 
 createApp(App).mount("#dom-ui");
 syncInterfaceScale();
 startStatePolling(150);
 startOverlayPolling();
+startAudioPolling(80);
 
 // Compatibility surface for web tests/debugging and external integrations.
 globalThis.EnzoBridge = {

@@ -357,6 +357,10 @@ pub struct UiSettings {
     pub interface_scale_auto: bool,
     /// Screen shake intensity percent (0..100).
     pub screen_shake: u8,
+    /// Music volume percent (0..100).
+    pub music_volume: u8,
+    /// SFX volume percent (0..100).
+    pub sfx_volume: u8,
 }
 
 impl UiSettings {
@@ -367,6 +371,10 @@ impl UiSettings {
             interface_scale: crate::ui::interface_scale(),
             interface_scale_auto: save::load_interface_scale_auto(),
             screen_shake: save::load_screen_shake_percent(),
+            music_volume: (save::load_music_volume() * 100.0)
+                .round()
+                .clamp(0.0, 100.0) as u8,
+            sfx_volume: (save::load_sfx_volume() * 100.0).round().clamp(0.0, 100.0) as u8,
         }
     }
 }
