@@ -89,6 +89,42 @@ impl World {
         self.sandbox_mode
     }
 
+    /// Clears all equipped items from a player (used on match exit/retry/loss).
+    pub fn clear_player_equipment(&mut self, player_id: PlayerId) {
+        let Some(entity) = self.store.player_mut(player_id) else {
+            return;
+        };
+        for slot in crate::entities::EquipSlot::ALL {
+            let _ = entity.unequip(slot);
+        }
+        let ctx = entity.skill_context();
+        for slot in crate::input::ActionSlot::ALL {
+            let Some(skill) = entity.skills.loadout.get(slot) else { continue; };
+            let blocked = skill.availability(ctx).is_err()
+                || (!skill.def().can_use_underwater && entity.locomotion.swimming);
+            if blocked {
+                entity.skills.loadout.clear(slot);
+            }
+        }
+    }
+
+    /// Removes blocked/unavailable skills from all player loadouts.
+    pub fn sanitize_player_loadouts(&mut self) {
+        let ids: Vec<_> = self.store.players().map(|e| e.id).collect();
+        for id in ids {
+            let Some(entity) = self.store.get_mut(id) else { continue; };
+            let ctx = entity.skill_context();
+            for slot in crate::input::ActionSlot::ALL {
+                let Some(skill) = entity.skills.loadout.get(slot) else { continue; };
+                let blocked = skill.availability(ctx).is_err()
+                    || (!skill.def().can_use_underwater && entity.locomotion.swimming);
+                if blocked {
+                    entity.skills.loadout.clear(slot);
+                }
+            }
+        }
+    }
+
     pub fn level(&self) -> &Level {
         &self.level
     }
@@ -1268,6 +1304,14 @@ impl World {
             }
             entity.locomotion = Locomotion::player();
             entity.skills.reset();
+            // On match loss/retry, equipped items are lost and blocked skills removed.
+            for slot in crate::entities::EquipSlot::ALL {
+                let _ = entity.unequip(slot);
+            }
+            let _ = entity
+                .skills
+                .loadout
+                .clear_unavailable(entity.skill_context());
             if let Some(controller) = entity.controller.player_controller_mut() {
                 *controller = Default::default();
             }
@@ -1305,6 +1349,10 @@ impl World {
         let mut rng =
             crate::rng::Rng::new(self.tick ^ (eid.0 as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
         let _ = progression::apply_death_level_loss(entity, &mut rng, events);
+        let _ = entity
+            .skills
+            .loadout
+            .clear_unavailable(entity.skill_context());
     }
 
     fn sandbox_handle_player_deaths(&mut self, _events: &mut Vec<GameEvent>) {
@@ -1351,6 +1399,14 @@ impl World {
         }
         entity.locomotion = Locomotion::player();
         entity.skills.reset();
+        // On match loss/retry, equipped items are lost and blocked skills removed.
+        for slot in crate::entities::EquipSlot::ALL {
+            let _ = entity.unequip(slot);
+        }
+        let _ = entity
+            .skills
+            .loadout
+            .clear_unavailable(entity.skill_context());
         if let Some(controller) = entity.controller.player_controller_mut() {
             *controller = Default::default();
         }

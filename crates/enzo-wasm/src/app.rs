@@ -1065,10 +1065,16 @@ impl OverworldSession {
             } else {
                 format!("Fase {}", stage.name)
             };
-            let text = if stage.description.trim().is_empty() {
-                stage.id.clone()
-            } else {
+            let level_name = enzo_core::levels::level_by_source(&stage.level)
+                .and_then(|src| enzo_core::map::Level::parse(src).ok())
+                .map(|l| l.metadata.name.clone())
+                .filter(|n| !n.trim().is_empty());
+            let text = if !stage.description.trim().is_empty() {
                 stage.description.clone()
+            } else if let Some(name) = level_name {
+                name
+            } else {
+                stage.id.clone()
             };
             let enter = if self.i18n.language().code() == "en" {
                 "Enter"
@@ -1625,6 +1631,8 @@ impl GameSession {
         let dp = save::load_draft_visual_profile(dc);
         let _ = world.set_playable_character(0, dc);
         let _ = world.set_visual_profile(0, dp);
+        // Stage start verifier: remove blocked/unavailable skills from slots.
+        world.sanitize_player_loadouts();
         let mut session = Self::from_world(slot, world, assets, i18n, bindings, false)?;
         session.stage_id = Some(stage_id);
         session.overworld_save = Some(overworld_save);
@@ -1649,6 +1657,7 @@ impl GameSession {
         });
         let _ = world.set_playable_character(0, dc);
         let _ = world.set_visual_profile(0, dp);
+        world.sanitize_player_loadouts();
         Self::from_world(0, world, assets, i18n, bindings, true)
     }
 
@@ -1954,6 +1963,8 @@ impl GameSession {
 
         if self.pending_return_overworld {
             self.pending_return_overworld = false;
+            // Exiting/retrying a match drops equipped items.
+            self.world.clear_player_equipment(0);
             self.persist(Text::SaveReasonProgress);
             let save = self.world.store().player(0).and_then(SaveData::from_entity);
             return Transition::Start {
