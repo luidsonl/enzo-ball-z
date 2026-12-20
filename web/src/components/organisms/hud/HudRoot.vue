@@ -287,6 +287,7 @@ function sandboxSelectBlock(blockCode, mode) {
             @reset-attrs="act(UiAction.SandboxResetAttrs)"
             @die="act(UiAction.SandboxDie)"
             @reset-sandbox="act(UiAction.SandboxReset)"
+            @load-level="(idx) => act(UiAction.SandboxLoadLevel, idx)"
           />
         </div>
       </div>

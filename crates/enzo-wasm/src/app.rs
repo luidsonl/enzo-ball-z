@@ -869,11 +869,12 @@ impl App {
 
 #[derive(Clone, Copy, Debug)]
 struct SandboxToolState {
-    tab: u8,        // 0 character, 1 blocks, 2 enemies, 3 items
+    tab: u8,        // 0 character, 1 blocks, 2 enemies, 3 items, 4 levels
     block_mode: u8, // 0 place, 1 remove
     selected_block: u8,
     selected_enemy: u8,
     selected_item: u8,
+    selected_level: u8,
 }
 
 impl Default for SandboxToolState {
@@ -884,6 +885,7 @@ impl Default for SandboxToolState {
             selected_block: enzo_core::map::BlockId::Block as u8,
             selected_enemy: 0,
             selected_item: enzo_core::entities::ItemKind::FlyingCape.code(),
+            selected_level: 0,
         }
     }
 }
@@ -1716,6 +1718,7 @@ impl GameSession {
         state.selected_block = self.sandbox_tool.selected_block;
         state.selected_enemy = self.sandbox_tool.selected_enemy;
         state.selected_item = self.sandbox_tool.selected_item;
+        state.selected_level = self.sandbox_tool.selected_level;
         state
     }
 
@@ -1777,7 +1780,23 @@ impl GameSession {
                 true
             }
             UiAction::SandboxSetTab { tab } => {
-                self.sandbox_tool.tab = tab.min(3);
+                self.sandbox_tool.tab = tab.min(4);
+                true
+            }
+            UiAction::SandboxLoadLevel { index } => {
+                let Some(id) = enzo_core::levels::LEVEL_IDS.get(index as usize).copied() else {
+                    return true;
+                };
+                if self.world.sandbox_load_level(id).is_ok() {
+                    self.tiles = TileRenderer::new(self.world.level(), self.assets.clone());
+                    self.background =
+                        Background::from_metadata(&self.world.level().metadata.background);
+                    self.previous = self.world.snapshot();
+                    self.current = self.previous.clone();
+                    self.effects.clear();
+                    self.camera.reset();
+                    self.sandbox_tool.selected_level = index;
+                }
                 true
             }
             UiAction::SandboxSetBlockTool { block_mode, block } => {

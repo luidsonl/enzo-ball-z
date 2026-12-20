@@ -534,16 +534,24 @@ pub struct UiSandboxItemOption {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct UiSandboxLevelOption {
+    pub index: u8,
+    pub id: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct UiSandboxState {
     pub active: bool,
-    pub tab: u8,        // 0=character,1=blocks,2=enemies,3=items
+    pub tab: u8,        // 0=character,1=blocks,2=enemies,3=items,4=levels
     pub block_mode: u8, // 0=place,1=remove
     pub selected_block: u8,
     pub selected_enemy: u8,
     pub selected_item: u8,
+    pub selected_level: u8,
     pub blocks: Vec<UiSandboxBlockOption>,
     pub enemies: Vec<UiSandboxEnemyOption>,
     pub items: Vec<UiSandboxItemOption>,
+    pub levels: Vec<UiSandboxLevelOption>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1020,6 +1028,14 @@ pub fn default_sandbox_ui_state() -> UiSandboxState {
             icon: k.icon_path().to_owned(),
         })
         .collect();
+    let levels = enzo_core::levels::LEVEL_IDS
+        .iter()
+        .enumerate()
+        .map(|(i, id)| UiSandboxLevelOption {
+            index: i as u8,
+            id: (*id).to_owned(),
+        })
+        .collect();
     UiSandboxState {
         active: true,
         tab: 0,
@@ -1027,9 +1043,11 @@ pub fn default_sandbox_ui_state() -> UiSandboxState {
         selected_block: enzo_core::map::BlockId::Block as u8,
         selected_enemy: 0,
         selected_item: enzo_core::entities::ItemKind::FlyingCape.code(),
+        selected_level: 0,
         blocks: sandbox_block_options(),
         enemies,
         items,
+        levels,
     }
 }
 

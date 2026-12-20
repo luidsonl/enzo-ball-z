@@ -67,6 +67,7 @@ export const UiAction = Object.freeze({
   SetScreenShake: 41,
   SetMusicVolume: 44,
   SetSfxVolume: 45,
+  SandboxLoadLevel: 46,
 });
 
 const pendingUi = [];

@@ -63,6 +63,9 @@ pub enum UiAction {
     SetSfxVolume {
         percent: u8,
     },
+    SandboxLoadLevel {
+        index: u8,
+    },
     /// Screen shake intensity percent (0..100).
     SetScreenShake {
         percent: u8,
@@ -164,6 +167,7 @@ impl UiAction {
             45 => UiAction::SetSfxVolume {
                 percent: a.min(100),
             },
+            46 => UiAction::SandboxLoadLevel { index: a },
             41 => UiAction::SetScreenShake {
                 percent: a.min(100),
             },

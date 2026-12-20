@@ -89,6 +89,60 @@ impl World {
         self.sandbox_mode
     }
 
+    /// Sandbox/debug: replace the current level with a registered/embedded level.
+    pub fn sandbox_load_level(&mut self, source: &str) -> Result<(), crate::map::LevelError> {
+        if !self.sandbox_mode {
+            return Err(crate::map::LevelError::Empty);
+        }
+        let src = crate::levels::level_by_source(source).ok_or(crate::map::LevelError::Empty)?;
+        let level = crate::map::Level::parse(src)?;
+        let spawn = level
+            .spawn_points(ENZO_SIZE)
+            .first()
+            .copied()
+            .unwrap_or(Vec2::ZERO);
+        self.level = level.clone();
+        self.initial_level = level;
+        // Keep player, reset position and transient state.
+        let player_ids: Vec<EntityId> = self.store.players().map(|e| e.id).collect();
+        for id in player_ids {
+            if let Some(entity) = self.store.get_mut(id) {
+                let max_aura = entity.stats.max_aura;
+                let max_health = entity.stats.max_health.max(1.0);
+                entity.body.pos = spawn;
+                entity.body.vel = Vec2::ZERO;
+                entity.body.on_ground = false;
+                entity.health.current = max_health;
+                if let Some(player) = entity.player_mut() {
+                    player.aura = max_aura;
+                    player.respawn = spawn;
+                }
+                entity.locomotion = crate::mechanics::Locomotion::player();
+                entity.skills.reset();
+            }
+        }
+        // Remove non-player entities and respawn map entities.
+        let removable: Vec<EntityId> = self
+            .store
+            .iter()
+            .filter(|entity| entity.is_enemy() || entity.is_projectile() || entity.is_item())
+            .map(|entity| entity.id)
+            .collect();
+        for id in removable {
+            self.store.despawn(id);
+        }
+        for spawn in &self.level.enemy_spawns {
+            let pos = enemy_anchor(spawn.tile, &spawn.kind);
+            spawn_enemy(&mut self.store, &spawn.kind, pos);
+        }
+        for spawn in &self.level.item_spawns {
+            spawn_map_item(&mut self.store, spawn.tile, &spawn.kind);
+        }
+        self.phase = GamePhase::Playing;
+        self.phase_timer = 0.0;
+        Ok(())
+    }
+
     /// Clears all equipped items from a player (used on match exit/retry/loss).
     pub fn clear_player_equipment(&mut self, player_id: PlayerId) {
         let Some(entity) = self.store.player_mut(player_id) else {

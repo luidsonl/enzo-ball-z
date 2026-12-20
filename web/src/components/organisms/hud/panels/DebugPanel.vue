@@ -21,12 +21,14 @@ const emit = defineEmits([
   "reset-attrs",
   "die",
   "reset-sandbox",
+  "load-level",
 ]);
 
 const sandboxTab = computed(() => props.sandbox?.tab ?? 0);
 const sandboxBlocks = computed(() => props.sandbox?.blocks || []);
 const sandboxEnemies = computed(() => props.sandbox?.enemies || []);
 const sandboxItems = computed(() => props.sandbox?.items || []);
+const sandboxLevels = computed(() => props.sandbox?.levels || []);
 function uiLang() {
   const lang = props.state?.settings?.language || "pt-BR";
   return String(lang).toLowerCase().startsWith("en") ? "en" : "pt";
@@ -45,6 +47,7 @@ function uiLang() {
       <AppButton size="small" variant="secondary" class="dom-slot-pick-btn" :selected="sandboxTab === 1" @click.prevent.stop="$emit('set-tab', 1)">{{ labels.tab_blocks || 'Blocks' }}</AppButton>
       <AppButton size="small" variant="secondary" class="dom-slot-pick-btn" :selected="sandboxTab === 2" @click.prevent.stop="$emit('set-tab', 2)">{{ labels.tab_enemies || 'Enemies' }}</AppButton>
       <AppButton size="small" variant="secondary" class="dom-slot-pick-btn" :selected="sandboxTab === 3" @click.prevent.stop="$emit('set-tab', 3)">{{ labels.tab_items || 'Items' }}</AppButton>
+      <AppButton size="small" variant="secondary" class="dom-slot-pick-btn" :selected="sandboxTab === 4" @click.prevent.stop="$emit('set-tab', 4)">{{ labels.tab_levels || 'Levels' }}</AppButton>
     </div>
 
     <template v-if="sandboxTab === 0">
@@ -133,6 +136,24 @@ function uiLang() {
           <img v-if="it.icon" class="dom-debug-slot-icon pixel" :src="it.icon" :alt="it.name" />
           <span v-else class="dom-debug-slot-fallback">?</span>
           <span class="dom-debug-slot-name">{{ it.name }}</span>
+        </button>
+      </div>
+    </template>
+
+    <template v-else-if="sandboxTab === 4">
+      <p class="muted" style="margin-bottom:8px">{{ uiLang() === 'pt' ? 'Carregue um nível para testar rapidamente (map-forge).' : 'Load a level for quick testing (map-forge).' }}</p>
+      <div class="dom-debug-grid">
+        <button
+          v-for="lv in sandboxLevels"
+          :key="'lv'+lv.index"
+          type="button"
+          class="dom-debug-slot"
+          :class="{ selected: sandbox.selected_level === lv.index }"
+          :title="lv.id"
+          @click.prevent.stop="$emit('load-level', lv.index)"
+        >
+          <span class="dom-debug-slot-fallback">{{ lv.id }}</span>
+          <span class="dom-debug-slot-name">{{ lv.id }}</span>
         </button>
       </div>
     </template>
