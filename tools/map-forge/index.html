@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EnzoBallZ Map Forge</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div>
+          <h1>EnzoBallZ Map Forge</h1>
+          <p class="muted">Edits source files in <code>assets/</code> and syncs <code>crates/enzo-core/src/levels.rs</code>.</p>
+        </div>
+        <div class="row">
+          <button id="mode-levels" class="btn active">Stage / Level</button>
+          <button id="mode-overworld" class="btn">World / Overworld</button>
+        </div>
+      </header>
+
+      <main class="layout">
+        <aside class="sidebar">
+          <section class="panel">
+            <div class="panel-head">
+              <h2 id="sidebar-title">Levels</h2>
+              <button id="refresh-btn" class="btn small">Refresh</button>
+            </div>
+            <div id="levels-list" class="list"></div>
+            <div id="overworld-side" class="hidden">
+              <p class="muted small">Overworld source: <code>assets/overworld/world1.txt</code></p>
+            </div>
+          </section>
+
+          <section class="panel" id="create-level-panel">
+            <div class="panel-head"><h2>Create level</h2></div>
+            <div class="form-grid">
+              <label>ID <input id="new-id" placeholder="1x9" /></label>
+              <label>Name <input id="new-name" placeholder="New Stage" /></label>
+              <label>World <input id="new-world" value="green_hills" /></label>
+              <label>Background <input id="new-bg" value="hills_day" /></label>
+              <label>Music <input id="new-music" value="stage_theme" /></label>
+              <label>Stage # <input id="new-stage" type="number" value="1" min="1" /></label>
+              <label>Width <input id="new-width" type="number" value="60" min="10" /></label>
+              <label>Height <input id="new-height" type="number" value="18" min="8" /></label>
+            </div>
+            <button id="create-level" class="btn primary">Create level</button>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head"><h2>Tracking</h2></div>
+            <div id="tracking" class="tracking"></div>
+          </section>
+        </aside>
+
+        <section class="editor">
+          <div class="panel">
+            <div class="panel-head row spread">
+              <div>
+                <h2 id="editor-title">No level loaded</h2>
+                <div id="editor-sub" class="muted small"></div>
+              </div>
+              <div class="row">
+                <button id="save-btn" class="btn primary">Save to source</button>
+                <button id="normalize-btn" class="btn">Normalize</button>
+              </div>
+            </div>
+
+            <div id="level-meta" class="form-grid meta-grid">
+              <label>Name <input id="meta-name" /></label>
+              <label>World <input id="meta-world" /></label>
+              <label>Background <input id="meta-background" /></label>
+              <label>Music <input id="meta-music" /></label>
+              <label>Stage <input id="meta-stage" type="number" min="1" /></label>
+            </div>
+            <div id="world-meta" class="form-grid meta-grid hidden">
+              <label>Name <input id="ow-meta-name" /></label>
+              <label>World <input id="ow-meta-world" /></label>
+              <label>Background <input id="ow-meta-background" /></label>
+              <label>Music <input id="ow-meta-music" /></label>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head row spread">
+              <h3>Definitions (declare before placing)</h3>
+              <span class="muted small">Select a definition to paint. Definitions are saved in the map source.</span>
+            </div>
+            <div id="def-editor" class="def-editor"></div>
+            <div class="row" style="margin-top:8px;">
+              <button id="add-def" class="btn small">Add definition</button>
+            </div>
+          </div>
+
+          <div class="panel" id="path-groups-panel">
+            <div class="panel-head row spread"><h3>Path groups</h3><button id="add-path-group" class="btn small">Add group</button></div>
+            <div id="path-groups"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head row spread">
+              <h3>Palette / Placement</h3>
+              <div class="row">
+                <label class="muted small">Selected: <strong id="selected-label"></strong></label>
+              </div>
+            </div>
+            <div id="palette" class="palette"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head row spread">
+              <h3>Map</h3>
+              <div class="row">
+                <label class="muted small">W <input id="map-width" type="number" min="1" style="width:84px" /></label>
+                <label class="muted small">H <input id="map-height" type="number" min="1" style="width:84px" /></label>
+                <button id="resize-map" class="btn small">Resize</button>
+                <div class="muted small" id="map-size"></div>
+              </div>
+            </div>
+            <div id="grid-wrap" class="grid-wrap">
+              <canvas id="grid-canvas" width="960" height="480"></canvas>
+            </div>
+            <p class="muted small" style="margin-top:8px;">Left click paints selected definition. Right click erases (empty/grass depending on mode).</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head"><h3>Source</h3></div>
+            <textarea id="source" spellcheck="false"></textarea>
+          </div>
+        </section>
+      </main>
+      <div id="status" class="status"></div>
+    </div>
+    <script type="module" src="/web/main.js"></script>
+  </body>
+</html>
