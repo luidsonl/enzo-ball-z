@@ -287,7 +287,7 @@ fn parse_stage_line(line: &str) -> Result<OverworldStageDef, OverworldError> {
     let mut level = String::new();
     let mut name = String::new();
     let mut unlock_requires: Vec<String> = Vec::new();
-    for part in rest.trim().split_whitespace() {
+    for part in rest.split_whitespace() {
         let Some((k, v)) = part.split_once('=') else {
             continue;
         };
