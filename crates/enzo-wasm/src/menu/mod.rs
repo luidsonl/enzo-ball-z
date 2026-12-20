@@ -57,6 +57,7 @@ pub struct Menu {
     pub(super) slots: [Option<SaveData>; save::SLOT_COUNT],
     pub(super) pending_delete: Option<usize>,
     pub has_background_game: bool,
+    pub background_is_overworld: bool,
     pub(super) toast: Option<(String, f32)>,
     time: f32,
     /// Draft character customization used when no saved game is active.
@@ -79,6 +80,7 @@ impl Menu {
             slots: save::load_slots(),
             pending_delete: None,
             has_background_game: false,
+            background_is_overworld: false,
             toast: None,
             time: 0.0,
             draft_character: save::load_draft_character(),
@@ -490,6 +492,7 @@ mod tests {
             slots: [None; save::SLOT_COUNT],
             pending_delete: None,
             has_background_game: false,
+            background_is_overworld: false,
             toast: None,
             time: 0.0,
             draft_character: Default::default(),

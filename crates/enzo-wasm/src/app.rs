@@ -417,6 +417,7 @@ impl App {
                         let mut menu = Menu::new();
                         menu.bindings = self.bindings.clone();
                         menu.has_background_game = true;
+                        menu.background_is_overworld = false;
                         game.paused = true;
                         self.scene = Scene::MenuOverGame { menu, game };
                     }
@@ -425,6 +426,7 @@ impl App {
                         let mut menu = Menu::new();
                         menu.bindings = self.bindings.clone();
                         menu.has_background_game = true;
+                        menu.background_is_overworld = true;
                         self.scene = Scene::MenuOverOverworld { menu, overworld };
                     }
                     other => {
@@ -760,7 +762,21 @@ impl App {
                         }
                     }
                 }
-                Scene::Overworld(_) => {}
+                Scene::Overworld(session) => match action {
+                    UiAction::HudOpenMenu => {
+                        session.persist_overworld();
+                        transition = Transition::OpenMenu;
+                    }
+                    UiAction::OverworldEnterStage => {
+                        if let Some(tr) = session.enter_current_stage() {
+                            // apply_transition will handle it after loop
+                            // store as transition by replacing scene later via direct return path
+                            // simplest: set a flag by using transition
+                            transition = tr;
+                        }
+                    }
+                    _ => {}
+                },
             }
             if !matches!(transition, Transition::None) {
                 break;

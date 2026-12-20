@@ -386,6 +386,7 @@ pub struct UiSlotSummary {
 pub struct UiMenuState {
     pub screen: String,
     pub has_background_game: bool,
+    pub background_is_overworld: bool,
     pub pending_delete: Option<u8>,
     pub slots: Vec<UiSlotSummary>,
     pub toast: Option<String>,
@@ -591,6 +592,7 @@ fn menu_state(menu: &Menu) -> UiMenuState {
     UiMenuState {
         screen: screen.to_owned(),
         has_background_game: menu.has_background_game,
+        background_is_overworld: menu.background_is_overworld,
         pending_delete: menu.pending_delete_slot().map(|s| s as u8),
         slots,
         toast: menu.toast_text().map(|s: &str| s.to_owned()),
