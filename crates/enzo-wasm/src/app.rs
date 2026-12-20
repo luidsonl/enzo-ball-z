@@ -94,9 +94,6 @@ impl App {
     pub async fn new() -> Self {
         let sprites = Sprites::new();
         let bindings = save::load_keybindings();
-        // Randomize character customization on app open.
-        let dp = random_visual_profile();
-        let _ = save::store_draft_visual_profile(dp);
         let mut menu = Menu::new();
         menu.bindings = bindings.clone();
         let app = Self {
@@ -632,10 +629,8 @@ impl App {
                             let _ = session.world.set_playable_character(0, c);
                             let profile = enzo_core::entities::VisualProfile::default_for(c);
                             let _ = session.world.set_visual_profile(0, profile);
-                            if !session.is_sandbox {
-                                let _ = save::store_draft_character(c);
-                                let _ = save::store_draft_visual_profile(profile);
-                            }
+                            let _ = save::store_draft_character(c);
+                            let _ = save::store_draft_visual_profile(profile);
                         }
                     }
                     UiAction::SetVisualProfileField { field, value } => {
@@ -643,9 +638,7 @@ impl App {
                             if let Some(player) = entity.player() {
                                 let profile = player.visual_profile.with_field(field, value);
                                 let _ = session.world.set_visual_profile(0, profile);
-                                if !session.is_sandbox {
-                                    let _ = save::store_draft_visual_profile(profile);
-                                }
+                                let _ = save::store_draft_visual_profile(profile);
                             }
                         }
                     }
@@ -707,12 +700,10 @@ impl App {
                             let profile = enzo_core::entities::VisualProfile::default_for(c);
                             let _ = game.world.set_visual_profile(0, profile);
                             game.world.write_snapshot(&mut game.current);
-                            if !game.is_sandbox {
-                                menu.draft_character = c;
-                                menu.draft_visual_profile = profile;
-                                let _ = save::store_draft_character(c);
-                                let _ = save::store_draft_visual_profile(profile);
-                            }
+                            menu.draft_character = c;
+                            menu.draft_visual_profile = profile;
+                            let _ = save::store_draft_character(c);
+                            let _ = save::store_draft_visual_profile(profile);
                         }
                     }
                     UiAction::SetVisualProfileField { field, value } => {
@@ -721,10 +712,8 @@ impl App {
                                 let profile = player.visual_profile.with_field(field, value);
                                 let _ = game.world.set_visual_profile(0, profile);
                                 game.world.write_snapshot(&mut game.current);
-                                if !game.is_sandbox {
-                                    menu.draft_visual_profile = profile;
-                                    let _ = save::store_draft_visual_profile(profile);
-                                }
+                                menu.draft_visual_profile = profile;
+                                let _ = save::store_draft_visual_profile(profile);
                             }
                         }
                     }
@@ -1558,21 +1547,6 @@ struct GameSession {
     assets: crate::assets::AssetStore,
 }
 
-fn random_visual_profile() -> enzo_core::entities::VisualProfile {
-    use macroquad::rand::{gen_range, srand};
-    srand(macroquad::miniquad::date::now().to_bits());
-    enzo_core::entities::VisualProfile {
-        skin_tone: gen_range(0u8, 10),
-        hair_style: gen_range(0u8, 8),
-        hair_color: gen_range(0u8, 10),
-        face: gen_range(0u8, 8),
-        outfit_top: gen_range(0u8, 12),
-        outfit_top_detail1: gen_range(0u8, 12),
-        outfit_top_detail2: gen_range(0u8, 12),
-        outfit_bottom: gen_range(0u8, 12),
-        shoes: gen_range(0u8, 12),
-    }
-}
 impl GameSession {
     fn resolve_level_source(level_source: &str) -> &'static str {
         enzo_core::levels::level_by_source(level_source).unwrap_or(LEVEL_1)

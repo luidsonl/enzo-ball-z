@@ -243,11 +243,41 @@ fn remove_key(key: &str) -> Result<(), String> {
 const DRAFT_CHARACTER_KEY: &str = "enzoballz.draft_character";
 const DRAFT_VISUAL_PROFILE_KEY: &str = "enzoballz.draft_visual_profile";
 
+fn random_visual_profile() -> enzo_core::entities::VisualProfile {
+    use macroquad::rand::{gen_range, srand};
+    srand(macroquad::miniquad::date::now().to_bits());
+    enzo_core::entities::VisualProfile {
+        skin_tone: gen_range(0u8, 10),
+        hair_style: gen_range(0u8, 8),
+        hair_color: gen_range(0u8, 10),
+        face: gen_range(0u8, 8),
+        outfit_top: gen_range(0u8, 12),
+        outfit_top_detail1: gen_range(0u8, 12),
+        outfit_top_detail2: gen_range(0u8, 12),
+        outfit_bottom: gen_range(0u8, 12),
+        shoes: gen_range(0u8, 12),
+    }
+}
+
+fn random_character() -> enzo_core::entities::PlayableCharacter {
+    use macroquad::rand::{gen_range, srand};
+    srand(macroquad::miniquad::date::now().to_bits());
+    match gen_range(0u8, 2) {
+        0 => enzo_core::entities::PlayableCharacter::Enzo,
+        _ => enzo_core::entities::PlayableCharacter::Valentina,
+    }
+}
+
 pub fn load_draft_character() -> enzo_core::entities::PlayableCharacter {
-    read_key(DRAFT_CHARACTER_KEY)
+    if let Some(character) = read_key(DRAFT_CHARACTER_KEY)
         .and_then(|raw| raw.trim().parse::<u8>().ok())
         .and_then(enzo_core::entities::PlayableCharacter::from_code)
-        .unwrap_or_default()
+    {
+        return character;
+    }
+    let character = random_character();
+    let _ = store_draft_character(character);
+    character
 }
 
 pub fn store_draft_character(
@@ -259,9 +289,15 @@ pub fn store_draft_character(
 pub fn load_draft_visual_profile(
     character: enzo_core::entities::PlayableCharacter,
 ) -> enzo_core::entities::VisualProfile {
-    read_key(DRAFT_VISUAL_PROFILE_KEY)
+    if let Some(profile) = read_key(DRAFT_VISUAL_PROFILE_KEY)
         .and_then(|raw| serde_json::from_str::<enzo_core::entities::VisualProfile>(&raw).ok())
-        .unwrap_or_else(|| enzo_core::entities::VisualProfile::default_for(character))
+    {
+        return profile;
+    }
+    let profile = random_visual_profile();
+    let _ = store_draft_visual_profile(profile);
+    let _ = character;
+    profile
 }
 
 pub fn store_draft_visual_profile(
