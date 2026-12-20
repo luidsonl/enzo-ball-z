@@ -4,11 +4,10 @@ export const BLOCKS = [
   { id: 'block', defaultSymbol: 'B', label: 'Brick block' },
   { id: 'platform', defaultSymbol: '=', label: 'Platform' },
   { id: 'crate', defaultSymbol: 'C', label: 'Crate' },
-  { id: 'breakable_stone', defaultSymbol: 'X', label: 'Breakable stone' },
-  { id: 'stone', defaultSymbol: 'O', label: 'Stone' },
+  { id: 'breakable_stone', defaultSymbol: 'S', label: 'Breakable stone' },
   { id: 'ladder', defaultSymbol: 'H', label: 'Ladder' },
-  { id: 'water', defaultSymbol: 'W', label: 'Water' },
-  { id: 'invisible', defaultSymbol: 'I', label: 'Invisible block' },
+  { id: 'water', defaultSymbol: '~', label: 'Water' },
+  { id: 'invisible_block', defaultSymbol: 'X', label: 'Invisible block' },
   { id: 'sign', defaultSymbol: '?', label: 'Sign' },
   { id: 'flag_top', defaultSymbol: '^', label: 'Flag top' },
   { id: 'flag_bottom', defaultSymbol: '|', label: 'Flag bottom' },
@@ -20,17 +19,27 @@ export const MARKERS = [
 ];
 
 export const ENEMIES = [
-  { id: 'slime', defaultSymbol: 'S', label: 'Slime' },
-  { id: 'betabot', defaultSymbol: 'R', label: 'Betabot' },
-  { id: 'enemy', defaultSymbol: 'E', label: 'Generic enemy' },
+  { id: 'slime', defaultSymbol: 'E', label: 'Slime' },
+  { id: 'giant_slime', defaultSymbol: 'G', label: 'Giant slime' },
+  { id: 'betabot_jumper', defaultSymbol: 'J', label: 'Betabot jumper' },
+  { id: 'betabot_puncher', defaultSymbol: 'N', label: 'Betabot puncher' },
+  { id: 'betabot_flyer', defaultSymbol: 'Y', label: 'Betabot flyer' },
+  { id: 'betabot_enzotella', defaultSymbol: 'U', label: 'Betabot Enzotella' },
+  { id: 'betabot_mogger', defaultSymbol: 'M', label: 'Betabot mogger' },
+  { id: 'betabot_screamer', defaultSymbol: 'R', label: 'Betabot screamer' },
 ];
 
 export const ITEMS = [
-  { id: 'nutella', defaultSymbol: 'N', label: 'Enzotella/Nutella big' },
-  { id: 'wine_cup', defaultSymbol: 'V', label: 'Wine cup' },
-  { id: 'smart_watch', defaultSymbol: 'K', label: 'Smart watch' },
-  { id: 'enzotella_gun', defaultSymbol: 'G', label: 'Enzotella gun' },
-  { id: 'flying_cape', defaultSymbol: 'M', label: 'Flying cape' },
+  { id: 'enzotella_gun', defaultSymbol: 'g', label: 'Enzotella Gun' },
+  { id: 'sneakers_67', defaultSymbol: 's', label: '67 Sneakers' },
+  { id: 'enzotella_big', defaultSymbol: 'Z', label: 'Big Enzotella' },
+  { id: 'enzotella_medium', defaultSymbol: 'z', label: 'Medium Enzotella' },
+  { id: 'enzotella_small', defaultSymbol: 'e', label: 'Small Enzotella' },
+  { id: 'headphone', defaultSymbol: 'h', label: 'Headphone' },
+  { id: 'flying_cape', defaultSymbol: 'c', label: 'Flying Cape' },
+  { id: 'smart_watch', defaultSymbol: 'K', label: 'Smart Watch' },
+  { id: 'mogger_gun', defaultSymbol: 'm', label: 'Mogger Gun' },
+  { id: 'wine_cup', defaultSymbol: 'W', label: 'Wine Cup' },
 ];
 
 export const ALL_ENTRIES = [
@@ -41,10 +50,10 @@ export const ALL_ENTRIES = [
 ];
 
 const SYMBOL_POOL = [
-  '.', '#', '=', 'B', 'C', 'X', 'O', 'H', 'W', 'I', '?', '^', '|',
-  'P', 'F', 'S', 'R', 'E', 'N', 'V', 'K', 'G', 'M',
-  'A','D','J','L','Q','T','U','Y','Z','a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z',
-  '0','1','2','3','4','5','6','7','8','9','!','@','$','%','&','*','+','-','~',
+  '.', '#', '=', 'B', 'C', 'X', 'O', 'H', '~', 'I', '?', '^', '|',
+  'P', 'F', 'S', 'R', 'E', 'N', 'V', 'K', 'G', 'M', 'J', 'U', 'Y', 'W', 'Z',
+  'A','D','L','Q','T','a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z',
+  '0','1','2','3','4','5','6','7','8','9','!','@','$','%','&','*','+','-',
 ];
 
 export function defaultSymbolFor(legendValue) {

@@ -750,6 +750,59 @@ function bind() {
   });
   $('create-level').onclick = () => run(createLevel);
   $('add-def').onclick = () => addDefinition();
+  $('dedupe-defs').onclick = () => {
+    const normalizeKey = (obj) => JSON.stringify(obj, Object.keys(obj || {}).sort());
+    const remapGrid = (grid, remap) => grid.map((line) => [...line].map((ch) => remap.get(ch) || ch).join(''));
+
+    if (state.mode === 'levels') {
+      if (!state.level) return;
+      pushHistory();
+      const before = state.level.legend.length;
+      const kept = [];
+      const remap = new Map();
+      const seen = new Map();
+      for (const entry of (state.level.legend || [])) {
+        const key = JSON.stringify({
+          value: entry.value || '',
+          texts: entry.texts || null,
+        });
+        if (seen.has(key)) {
+          remap.set(entry.symbol, seen.get(key));
+          continue;
+        }
+        seen.set(key, entry.symbol);
+        kept.push(entry);
+      }
+      state.level.legend = kept;
+      if (remap.size) state.level.grid = remapGrid(state.level.grid || [], remap);
+      if (remap.has(state.selected?.symbol)) state.selected.symbol = remap.get(state.selected.symbol);
+      state.level = normalizeLegend(state.level);
+      renderDefEditor(); renderPalette(); renderTracking(); updateSourceView(); drawGrid();
+      setStatus(`Merged ${before - state.level.legend.length} duplicate definition(s) and updated map placements`, 'ok');
+    } else {
+      if (!state.overworld) return;
+      pushHistory();
+      const before = state.overworld.legend.length;
+      const kept = [];
+      const remap = new Map();
+      const seen = new Map();
+      for (const entry of (state.overworld.legend || [])) {
+        const def = entry.def || {};
+        const key = normalizeKey(def);
+        if (seen.has(key)) {
+          remap.set(entry.symbol, seen.get(key));
+          continue;
+        }
+        seen.set(key, entry.symbol);
+        kept.push(entry);
+      }
+      state.overworld.legend = kept;
+      if (remap.size) state.overworld.grid = remapGrid(state.overworld.grid || [], remap);
+      if (remap.has(state.selected?.symbol)) state.selected.symbol = remap.get(state.selected.symbol);
+      renderDefEditor(); renderPalette(); renderTracking(); updateSourceView(); drawGrid();
+      setStatus(`Merged ${before - state.overworld.legend.length} duplicate definition(s) and updated map placements`, 'ok');
+    }
+  };
   $('add-path-group').onclick = () => { if (!state.overworld) return; pushHistory(); state.overworld.pathGroups.push({ name: 'new_group', props: { locked:'true', unlock_on_cleared:'1x1' } }); renderPathGroups(); updateSourceView(); };
   $('tool-paint').onclick = () => setTool('paint');
   $('tool-fill').onclick = () => setTool('fill');
