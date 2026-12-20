@@ -27,7 +27,7 @@ pub static DEF: SkillDef = SkillDef {
     base_skill_level: 0,
     min_skill_level: 1,
     progression: &[1, 2, 3, 4, 5],
-    aura_cost: 2.0,
+    aura_cost: 0.0,
     cooldown: DASH_COOLDOWN,
     timing: SkillTiming::PrePhysics,
     can_use_underwater: false,
