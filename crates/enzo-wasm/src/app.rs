@@ -1058,7 +1058,7 @@ impl OverworldSession {
         self.input.poll();
         let cmd = self.input.take_command();
 
-        // click/tap: stage path.
+        // click/tap: walk to any passable tile.
         if pointer.pressed {
             let pos = pointer.pos;
             let origin = self.map_origin();
@@ -1067,7 +1067,10 @@ impl OverworldSession {
             let ty = ((pos.y - origin.y) / ts).floor() as i32;
             if tx >= 0 && ty >= 0 {
                 let target = (tx as usize, ty as usize);
-                if self.map.stage_at(target.0, target.1).is_some() {
+                if self
+                    .map
+                    .is_walkable(target.0, target.1, &self.state.cleared_stages)
+                {
                     self.state.set_path_to(target, &self.map);
                 }
             }
