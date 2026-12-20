@@ -212,6 +212,9 @@ impl App {
                     );
                     overworld.draw(&self.sprites, self.time);
                     draw_pause_overlay();
+                    if menu.current() == crate::menu::MenuScreen::Customize {
+                        preview_req = Some((menu.draft_character, menu.draft_visual_profile));
+                    }
                     match menu.frame(self.pointer, &mut self.i18n, frame_dt) {
                         Some(MenuAction::Start { slot, save }) => Transition::Start { slot, save },
                         Some(MenuAction::StartSandbox) => Transition::StartSandbox,
@@ -433,6 +436,9 @@ impl App {
                         menu.bindings = self.bindings.clone();
                         menu.has_background_game = true;
                         menu.background_is_overworld = true;
+                        // Character editing is global: show current global draft.
+                        overworld.character = menu.draft_character;
+                        overworld.profile = menu.draft_visual_profile;
                         self.scene = Scene::MenuOverOverworld { menu, overworld };
                     }
                     other => {
@@ -749,25 +755,45 @@ impl App {
                         }
                     }
                 },
-                Scene::MenuOverOverworld { menu, overworld } => {
-                    // allow controls actions already handled above; handle menu actions
-                    if let Some(menu_action) = menu.apply_ui_action(action, &mut self.i18n) {
-                        match menu_action {
-                            MenuAction::Start { slot, save } => {
-                                transition = Transition::Start { slot, save };
-                            }
-                            MenuAction::StartSandbox => transition = Transition::StartSandbox,
-                            MenuAction::OpenOverworld => {
-                                overworld.persist_overworld();
-                                transition = Transition::Start {
-                                    slot: overworld.slot,
-                                    save: overworld.save,
-                                };
-                            }
-                            MenuAction::Resume => transition = Transition::Resume,
+                Scene::MenuOverOverworld { menu, overworld } => match action {
+                    UiAction::SetPlayableCharacter { character } => {
+                        if let Some(c) =
+                            enzo_core::entities::PlayableCharacter::from_code(character)
+                        {
+                            let profile = enzo_core::entities::VisualProfile::default_for(c);
+                            overworld.character = c;
+                            overworld.profile = profile;
+                            menu.draft_character = c;
+                            menu.draft_visual_profile = profile;
+                            let _ = save::store_draft_character(c);
+                            let _ = save::store_draft_visual_profile(profile);
                         }
                     }
-                }
+                    UiAction::SetVisualProfileField { field, value } => {
+                        let profile = overworld.profile.with_field(field, value);
+                        overworld.profile = profile;
+                        menu.draft_visual_profile = profile;
+                        let _ = save::store_draft_visual_profile(profile);
+                    }
+                    _ => {
+                        if let Some(menu_action) = menu.apply_ui_action(action, &mut self.i18n) {
+                            match menu_action {
+                                MenuAction::Start { slot, save } => {
+                                    transition = Transition::Start { slot, save };
+                                }
+                                MenuAction::StartSandbox => transition = Transition::StartSandbox,
+                                MenuAction::OpenOverworld => {
+                                    overworld.persist_overworld();
+                                    transition = Transition::Start {
+                                        slot: overworld.slot,
+                                        save: overworld.save,
+                                    };
+                                }
+                                MenuAction::Resume => transition = Transition::Resume,
+                            }
+                        }
+                    }
+                },
                 Scene::Overworld(session) => match action {
                     UiAction::HudOpenMenu => {
                         session.persist_overworld();
@@ -927,12 +953,9 @@ impl OverworldSession {
             Some(tex)
         }
 
-        let (character, profile) = if let Some(save) = &save {
-            (save.character, save.visual_profile)
-        } else {
-            let c = save::load_draft_character();
-            (c, save::load_draft_visual_profile(c))
-        };
+        // Character customization is global (not per-save).
+        let character = save::load_draft_character();
+        let profile = save::load_draft_visual_profile(character);
 
         let ts = 64.0f32;
         let draw_pos = vec2(
@@ -1430,7 +1453,6 @@ impl OverworldSession {
                                     };
                                     draw_rectangle(px + 4.0, py + 4.0, 24.0, 24.0, color);
                                 }
-                                draw_text(&stage.name, px + 11.0, py + 21.0, 16.0, BLACK);
                             }
                         }
                         enzo_core::overworld::OverworldTileId::Mountain => {
@@ -1481,7 +1503,6 @@ impl OverworldSession {
                                     };
                                     draw_rectangle(px + 4.0, py + 4.0, 24.0, 24.0, color);
                                 }
-                                draw_text(&stage.name, px + 11.0, py + 21.0, 16.0, BLACK);
                             }
                         }
                         _ => {}
@@ -1603,12 +1624,12 @@ impl GameSession {
         let mut world = World::new(Self::resolve_level_source(&level_source))?;
         if let Some(data) = save {
             world.load_save(&data);
-        } else {
-            let dc = save::load_draft_character();
-            let dp = save::load_draft_visual_profile(dc);
-            let _ = world.set_playable_character(0, dc);
-            let _ = world.set_visual_profile(0, dp);
         }
+        // Character customization is global (not per-save).
+        let dc = save::load_draft_character();
+        let dp = save::load_draft_visual_profile(dc);
+        let _ = world.set_playable_character(0, dc);
+        let _ = world.set_visual_profile(0, dp);
         let mut session = Self::from_world(slot, world, assets, i18n, bindings, false)?;
         session.stage_id = Some(stage_id);
         session.overworld_save = Some(overworld_save);
