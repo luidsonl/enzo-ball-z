@@ -2298,6 +2298,7 @@ impl GameSession {
                         self.persist(Text::SaveReasonDeath);
                     }
                     GameEvent::Victory { player } => {
+                        ui_bridge::push_audio_sfx("flag");
                         if let Some(pos) = entity_center(&self.current, player) {
                             self.effects.sparks(pos, GOLD, 24);
                         }

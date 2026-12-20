@@ -112,4 +112,14 @@ export const sfx = {
       { t: 0.16, tone: 'coin', note: 'E6', dur: 0.12 },
     ],
   },
+  flag: {
+    duration: 0.5,
+    events: [
+      { t: 0, tone: 'coin', note: 'C5', dur: 0.08 },
+      { t: 0.08, tone: 'coin', note: 'E5', dur: 0.08 },
+      { t: 0.16, tone: 'coin', note: 'G5', dur: 0.08 },
+      { t: 0.24, tone: 'coin', note: 'C6', dur: 0.12 },
+      { t: 0.36, tone: 'coin', note: 'E6', dur: 0.14 },
+    ],
+  },
 };
