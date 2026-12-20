@@ -87,4 +87,12 @@ export const sfx = {
       { t: 0.04, tone: 'jump', note: 'D5', dur: 0.12, slideTo: 'A3' },
     ],
   },
+  pickup: {
+    duration: 0.18,
+    events: [
+      { t: 0, tone: 'coin', note: 'E5', dur: 0.05 },
+      { t: 0.05, tone: 'coin', note: 'G5', dur: 0.05 },
+      { t: 0.1, tone: 'coin', note: 'C6', dur: 0.08 },
+    ],
+  },
 };

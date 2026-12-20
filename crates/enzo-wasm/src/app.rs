@@ -2082,6 +2082,7 @@ impl GameSession {
                     unlocked_skills,
                     ..
                 } => {
+                    ui_bridge::push_audio_sfx("pickup");
                     let name = self.i18n.item(*item);
                     let unlocked_names: Vec<String> = unlocked_skills
                         .iter()
