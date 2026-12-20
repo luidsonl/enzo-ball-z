@@ -323,6 +323,7 @@ impl App {
             Transition::None => {}
             Transition::Start { slot, save } => {
                 // Go to overworld (character state comes from save; overworld state from overworld save).
+                ui_bridge::set_overlay_state_json("{}".to_owned());
                 if save.is_none() {
                     crate::save::store_overworld_slot(
                         slot,
@@ -347,6 +348,7 @@ impl App {
                 level_source,
                 overworld,
             } => {
+                ui_bridge::set_overlay_state_json("{}".to_owned());
                 match GameSession::new_for_stage(
                     slot,
                     save,
@@ -369,6 +371,7 @@ impl App {
                 }
             }
             Transition::StartSandbox => {
+                ui_bridge::set_overlay_state_json("{}".to_owned());
                 let appearance = match &self.scene {
                     Scene::MenuOverGame { game, .. } => game
                         .world
@@ -411,6 +414,8 @@ impl App {
                 }
             }
             Transition::OpenMenu => {
+                // Hide all in-game/overworld messages while menu is open.
+                ui_bridge::set_overlay_state_json("{}".to_owned());
                 match std::mem::replace(&mut self.scene, Scene::Menu(Menu::new())) {
                     Scene::Game(mut game) => {
                         self.bindings = game.input.bindings.clone();
@@ -421,8 +426,9 @@ impl App {
                         game.paused = true;
                         self.scene = Scene::MenuOverGame { menu, game };
                     }
-                    Scene::Overworld(overworld) => {
+                    Scene::Overworld(mut overworld) => {
                         self.bindings = overworld.input.bindings.clone();
+                        overworld.shown_stage = None;
                         let mut menu = Menu::new();
                         menu.bindings = self.bindings.clone();
                         menu.has_background_game = true;
@@ -1045,7 +1051,11 @@ impl OverworldSession {
         let actions = ui_bridge::drain_ui_actions();
         for action in actions {
             match action {
-                ui_bridge::UiAction::HudOpenMenu => return Transition::OpenMenu,
+                ui_bridge::UiAction::HudOpenMenu => {
+                    ui_bridge::set_overlay_state_json("{}".to_owned());
+                    self.shown_stage = None;
+                    return Transition::OpenMenu;
+                }
                 ui_bridge::UiAction::OverworldEnterStage => {
                     if let Some(tr) = self.enter_current_stage() {
                         return tr;
