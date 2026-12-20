@@ -195,7 +195,109 @@ pub struct ParsedMapText {
     pub legend: Legend,
     pub grid: String,
     pub signs: Vec<SignTextDef>,
+    /// Sign translations declared on legend definitions (symbol -> lang -> text).
+    /// Applied to placed sign tiles when no coordinate sign exists for that tile.
+    pub legend_sign_texts: BTreeMap<char, BTreeMap<String, String>>,
     pub used_new_format: bool,
+}
+
+fn parse_lang_text_pairs(input: &str) -> BTreeMap<String, String> {
+    // Supports: en=Hello | pt=Ola
+    // and: en="Hello world" pt="Ola mundo"
+    let mut texts = BTreeMap::new();
+    let mut s = input.trim();
+
+    // Pipe-delimited legacy form.
+    if s.contains('|') {
+        for part in s.split('|') {
+            let part = part.trim();
+            if let Some((lang, text)) = part.split_once('=') {
+                let lang = lang.trim().to_ascii_lowercase();
+                let text = unquote(text.trim()).trim().to_owned();
+                if !lang.is_empty() && !text.is_empty() {
+                    texts.insert(lang, text);
+                }
+            }
+        }
+        return texts;
+    }
+
+    // Quoted/keyed form: key="..." key2="..."
+    while !s.is_empty() {
+        let Some(eq) = s.find('=') else {
+            break;
+        };
+        let lang = s[..eq].trim().to_ascii_lowercase();
+        let rest = s[eq + 1..].trim_start();
+        if lang.is_empty() {
+            break;
+        }
+        let (value, next) = if let Some(stripped) = rest.strip_prefix('"') {
+            let mut out = String::new();
+            let mut escaped = false;
+            let mut end = stripped.len();
+            for (i, ch) in stripped.char_indices() {
+                if escaped {
+                    out.push(ch);
+                    escaped = false;
+                    continue;
+                }
+                if ch == '\\' {
+                    escaped = true;
+                    continue;
+                }
+                if ch == '"' {
+                    end = i + ch.len_utf8();
+                    break;
+                }
+                out.push(ch);
+            }
+            let after = stripped[end..].trim_start();
+            (out, after)
+        } else {
+            // Unquoted single token/value until next whitespace+key= pattern.
+            // Fallback: take the rest.
+            let mut cut = rest.len();
+            // try to detect next " lang="
+            let bytes = rest.as_bytes();
+            let mut i = 0;
+            while i < bytes.len() {
+                if bytes[i] == b' ' {
+                    let tail = rest[i..].trim_start();
+                    if let Some(eq2) = tail.find('=') {
+                        let maybe_key = tail[..eq2].trim();
+                        if !maybe_key.is_empty()
+                            && maybe_key
+                                .chars()
+                                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+                        {
+                            cut = i;
+                            break;
+                        }
+                    }
+                }
+                i += 1;
+            }
+            (rest[..cut].trim().to_owned(), rest[cut..].trim_start())
+        };
+        let value = value.trim().to_owned();
+        if !value.is_empty() {
+            texts.insert(lang, value);
+        }
+        if next == s {
+            break;
+        }
+        s = next;
+    }
+    texts
+}
+
+fn unquote(s: &str) -> &str {
+    let s = s.trim();
+    if s.len() >= 2 && s.starts_with('"') && s.ends_with('"') {
+        return &s[1..s.len() - 1];
+    }
+    s
 }
 
 fn parse_sign_line(line: &str) -> Option<SignTextDef> {
@@ -204,20 +306,7 @@ fn parse_sign_line(line: &str) -> Option<SignTextDef> {
     let (x_s, y_s) = coord.trim().split_once(',')?;
     let col = x_s.trim().parse::<usize>().ok()?;
     let row = y_s.trim().parse::<usize>().ok()?;
-    let mut texts = BTreeMap::new();
-    for part in rest.split('|') {
-        let part = part.trim();
-        if part.is_empty() {
-            continue;
-        }
-        if let Some((lang, text)) = part.split_once('=') {
-            let lang = lang.trim().to_ascii_lowercase();
-            let text = text.trim().to_owned();
-            if !lang.is_empty() && !text.is_empty() {
-                texts.insert(lang, text);
-            }
-        }
-    }
+    let texts = parse_lang_text_pairs(rest);
     if texts.is_empty() {
         return None;
     }
@@ -236,6 +325,7 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
             legend: Legend::defaults(),
             grid: String::new(),
             signs: Vec::new(),
+            legend_sign_texts: BTreeMap::new(),
             used_new_format: false,
         };
     }
@@ -255,6 +345,7 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
             legend: Legend::defaults(),
             grid: trimmed.to_owned(),
             signs: Vec::new(),
+            legend_sign_texts: BTreeMap::new(),
             used_new_format: false,
         };
     }
@@ -264,6 +355,7 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
     let mut section = "metadata";
     let mut grid_lines: Vec<&str> = Vec::new();
     let mut signs: Vec<SignTextDef> = Vec::new();
+    let mut legend_sign_texts: BTreeMap<char, BTreeMap<String, String>> = BTreeMap::new();
     let mut saw_structured = false;
 
     for line in trimmed.lines() {
@@ -332,7 +424,37 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
                 if let Some((sym_s, val)) = t.split_once('=') {
                     let sym_s = sym_s.trim();
                     let symbol = sym_s.chars().next().unwrap_or('.');
-                    if let Some(target) = Legend::parse_value(symbol, val) {
+                    // Support definition metadata:
+                    // ? = block:sign en="Jump..." pt="Pule..."
+                    // ? = block:sign | en=Jump... | pt=Pule...
+                    let (target_part, meta_part) = if let Some((left, right)) = val.split_once('|')
+                    {
+                        (left.trim(), right.trim().to_owned())
+                    } else {
+                        // split target token from trailing key="..." metadata
+                        let v = val.trim();
+                        if let Some(idx) = v
+                            .find(" en=")
+                            .or_else(|| v.find("\ten="))
+                            .or_else(|| v.find(" pt="))
+                            .or_else(|| v.find("\tpt="))
+                        {
+                            (&v[..idx], v[idx..].trim().to_owned())
+                        } else {
+                            (v, String::new())
+                        }
+                    };
+                    if let Some(target) = Legend::parse_value(symbol, target_part) {
+                        let texts = if meta_part.is_empty() {
+                            BTreeMap::new()
+                        } else if val.contains('|') {
+                            parse_lang_text_pairs(val.split_once('|').map(|(_, r)| r).unwrap_or(""))
+                        } else {
+                            parse_lang_text_pairs(&meta_part)
+                        };
+                        if !texts.is_empty() {
+                            legend_sign_texts.insert(symbol, texts);
+                        }
                         legend.insert(symbol, target);
                     }
                 } else if looks_like_grid_line(t) {
@@ -360,6 +482,7 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
             legend: Legend::defaults(),
             grid: trimmed.to_owned(),
             signs: Vec::new(),
+            legend_sign_texts: BTreeMap::new(),
             used_new_format: false,
         };
     }
@@ -369,6 +492,7 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
         legend,
         grid: grid_lines.join("\n"),
         signs,
+        legend_sign_texts,
         used_new_format: true,
     }
 }
@@ -394,4 +518,35 @@ fn looks_like_metadata_header(source: &str) -> bool {
 fn looks_like_grid_line(line: &str) -> bool {
     let t = line.trim();
     !t.is_empty() && !t.contains(':') && !t.starts_with('[')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn legend_sign_definition_parses_translations() {
+        let src = r#"
+name: T
+world: w
+background: hills_day
+music: stage_theme
+stage: 1
+
+[legend]
+. = block:empty
+# = block:ground
+P = marker:player
+F = marker:flag
+? = block:sign en="Hello" pt="Ola"
+
+[map]
+P?F
+###
+"#;
+        let parsed = parse_map_text(src);
+        let texts = parsed.legend_sign_texts.get(&'?').expect("sign def texts");
+        assert_eq!(texts.get("en").map(String::as_str), Some("Hello"));
+        assert_eq!(texts.get("pt").map(String::as_str), Some("Ola"));
+    }
 }

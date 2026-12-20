@@ -115,6 +115,28 @@ impl Level {
             }
         }
 
+        let mut sign_texts = parsed.signs;
+        // Add definition-based sign texts for sign tiles that don't have coordinate overrides.
+        for (row, line) in lines.iter().enumerate() {
+            for (col, symbol) in line.chars().enumerate() {
+                let Some(target) = legend.get(symbol) else {
+                    continue;
+                };
+                if !matches!(target, LegendTarget::Block(BlockId::Sign)) {
+                    continue;
+                }
+                if sign_texts.iter().any(|s| s.tile == (col, row)) {
+                    continue;
+                }
+                if let Some(texts) = parsed.legend_sign_texts.get(&symbol) {
+                    sign_texts.push(SignTextDef {
+                        tile: (col, row),
+                        texts: texts.clone(),
+                    });
+                }
+            }
+        }
+
         if spawn_tiles.is_empty() {
             return Err(LevelError::NoSpawn);
         }
@@ -128,7 +150,7 @@ impl Level {
             spawn_tiles,
             enemy_spawns,
             item_spawns,
-            sign_texts: parsed.signs,
+            sign_texts,
             flag,
         })
     }
