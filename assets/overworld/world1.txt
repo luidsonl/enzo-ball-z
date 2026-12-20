@@ -4,24 +4,38 @@ world: green_hills
 [legend]
 . = ow:grass
 p = ow:path
+a = ow:path group=after_1x1
+b = ow:path group=after_1x2
+c = ow:path group=after_1x3
+d = ow:path group=after_1x4
+e = ow:path group=after_1x5
+f = ow:path group=after_1x6
+g = ow:path group=after_1x7
 r = ow:street
-d = ow:dirt
+D = ow:dirt
 w = ow:water
 o = ow:stone
 m = ow:mountain
 t = ow:tree
+H = ow:house spawn=true
 h = ow:house
-S = ow:stage
+1 = ow:stage id=1x1 level=assets/levels/1x1.txt name=1
+2 = ow:stage id=1x2 level=assets/levels/1x2.txt name=2
+3 = ow:stage id=1x3 level=assets/levels/1x3.txt name=3
+4 = ow:stage id=1x4 level=assets/levels/1x4.txt name=4
+5 = ow:stage id=1x5 level=assets/levels/1x5.txt name=5
+6 = ow:stage id=1x6 level=assets/levels/1x6.txt name=6
+7 = ow:stage id=1x7 level=assets/levels/1x7.txt name=7
+8 = ow:stage id=1x8 level=assets/levels/1x8.txt name=8
 
-[stages]
-2,5: id=level1 level=assets/levels/level1.txt name=1 unlock=
-4,5: id=level2 level=assets/levels/level2.txt name=2 unlock=level1
-6,5: id=level3 level=assets/levels/level3.txt name=3 unlock=level2
-8,5: id=level4 level=assets/levels/level4.txt name=4 unlock=level3
-10,5: id=level5 level=assets/levels/level5.txt name=5 unlock=level4
-12,5: id=level6 level=assets/levels/level6.txt name=6 unlock=level5
-14,5: id=level7 level=assets/levels/level7.txt name=7 unlock=level6
-16,5: id=level8 level=assets/levels/level8.txt name=8 unlock=level7
+[path_groups]
+after_1x1: locked=true unlock_on_cleared=1x1
+after_1x2: locked=true unlock_on_cleared=1x2
+after_1x3: locked=true unlock_on_cleared=1x3
+after_1x4: locked=true unlock_on_cleared=1x4
+after_1x5: locked=true unlock_on_cleared=1x5
+after_1x6: locked=true unlock_on_cleared=1x6
+after_1x7: locked=true unlock_on_cleared=1x7
 
 [map]
 ....................
@@ -29,11 +43,11 @@ S = ow:stage
 ...mmmmm..mmmmm.....
 ....mmm....mmm......
 ..t..............t..
-.hSpSpSpSpSpSpSpSh..
+.Hp1a2b3c4d5e6f7g8h.
 ..t..............t..
-.....d..rr..d.......
-..d..rrrrrrrr..d....
-..dd.rrrrrrrr.dd....
+.....D..rr..D.......
+..D..rrrrrrrr..D....
+..DD.rrrrrrrr.DD....
 .wwww........wwww...
 .wwww........wwww...
 ....................

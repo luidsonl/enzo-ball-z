@@ -33,8 +33,8 @@ function drawTile(name){
   else if (name==='path'){ c.rect(0,0,16,16,C.sand); c.rect(1,1,14,14,'#e9d79a'); c.rect(3,4,2,1,C.gold); c.rect(9,10,2,1,C.gold); }
   else if (name==='street'){ c.rect(0,0,16,16,C.stoneD); c.rect(1,1,14,14,C.stone); c.rect(2,7,3,1,C.gold); c.rect(9,7,3,1,C.gold); }
   else if (name==='stage'){ c.rect(0,0,16,16,C.sand); c.rect(2,2,12,12,C.gold); c.rect(4,4,8,8,'#ffe07a'); c.rect(7,7,2,2,C.white); }
-  else if (name==='stage_locked'){ c.rect(0,0,16,16,C.sand); c.rect(2,2,12,12,C.stone); c.rect(4,4,8,8,C.stoneD); }
-  else if (name==='stage_cleared'){ c.rect(0,0,16,16,C.sand); c.rect(2,2,12,12,C.green); c.rect(4,4,8,8,'#9be89b'); }
+  else if (name==='stage_locked'){ c.rect(0,0,16,16,C.sand); c.rect(2,2,12,12,'#d84a4a'); c.rect(4,4,8,8,'#f07a7a'); c.rect(7,7,2,2,C.white); }
+  else if (name==='stage_cleared'){ c.rect(0,0,16,16,C.sand); c.rect(2,2,12,12,'#4fbf5a'); c.rect(4,4,8,8,'#9be89b'); c.rect(7,7,2,2,C.white); }
   return c;
 }
 
