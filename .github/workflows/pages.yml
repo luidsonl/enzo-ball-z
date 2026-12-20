@@ -39,6 +39,16 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
+      - name: Generate sprite and audio assets
+        run: |
+          cargo run -p enzo-export
+          node tools/pixel-forge/cli.mjs build blocks --force
+          node tools/pixel-forge/cli.mjs build skills --force
+          node tools/pixel-forge/cli.mjs build items --force
+          node tools/pixel-forge/cli.mjs build entities --force
+          node tools/pixel-forge/cli.mjs build overworld --force
+          node tools/sound-forge/cli.mjs build
+
       - name: Build (sprites + wasm)
         run: bash scripts/build.sh
 
