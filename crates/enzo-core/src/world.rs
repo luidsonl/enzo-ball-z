@@ -1209,6 +1209,11 @@ impl World {
             };
             if applied {
                 self.store.despawn(item_eid);
+                self.pending_events.push(GameEvent::ItemPicked {
+                    player: player_eid,
+                    item: item_data.kind,
+                    unlocked_skills: Vec::new(),
+                });
                 self.pending_events.push(GameEvent::SaveRequested);
             }
             return;
@@ -1890,15 +1895,18 @@ mod tests {
     #[test]
     fn sandbox_death_reduces_unspent_first_and_takes_deficit_from_applied() {
         let mut world = World::new_sandbox(crate::levels::SANDBOX_LEVEL).unwrap();
-        assert!(world.sandbox_debug_set_level(0, 3)); // 6 points
+        assert!(world.sandbox_debug_set_level(0, 3)); // 10 points with POINTS_PER_LEVEL=5
         if let Some(entity) = world.store_mut().player_mut(0) {
-            // 4 applied, 2 unspent.
+            // 7 applied, 3 unspent.
             let mut events = Vec::new();
             for attr in [
                 crate::input::Attribute::Speed,
                 crate::input::Attribute::Speed,
                 crate::input::Attribute::Strength,
+                crate::input::Attribute::Strength,
                 crate::input::Attribute::Health,
+                crate::input::Attribute::Health,
+                crate::input::Attribute::Aura,
             ] {
                 progression::allocate_point(entity, attr, &mut events);
             }
@@ -1907,7 +1915,7 @@ mod tests {
         let player = world.store().player(0).unwrap();
         let pdata = player.player().unwrap();
         assert_eq!(pdata.level, 2);
-        // 3 points lost: 2 unspent consumed, 1 removed from applied status.
+        // 5 points lost: 3 unspent consumed, 2 removed from applied status.
         assert_eq!(pdata.points, 0);
         assert_eq!(pdata.xp, 0.0);
         let total = player.attributes.speed
@@ -1915,7 +1923,7 @@ mod tests {
             + player.attributes.health
             + player.attributes.aura
             + player.attributes.ego;
-        assert_eq!(total, 3);
+        assert_eq!(total, 5);
         assert!(player.health.is_alive());
         assert_ne!(world.phase(), GamePhase::Dead);
     }

@@ -2093,7 +2093,14 @@ impl GameSession {
                     unlocked_skills,
                     ..
                 } => {
-                    ui_bridge::push_audio_sfx("pickup");
+                    let sfx = match item {
+                        enzo_core::entities::item::ItemKind::EnzotellaBig
+                        | enzo_core::entities::item::ItemKind::EnzotellaMedium
+                        | enzo_core::entities::item::ItemKind::EnzotellaSmall => "heal",
+                        enzo_core::entities::item::ItemKind::WineCup => "aura_refill",
+                        _ => "pickup",
+                    };
+                    ui_bridge::push_audio_sfx(sfx);
                     let name = self.i18n.item(*item);
                     let unlocked_names: Vec<String> = unlocked_skills
                         .iter()

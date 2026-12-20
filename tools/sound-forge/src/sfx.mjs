@@ -95,4 +95,21 @@ export const sfx = {
       { t: 0.1, tone: 'coin', note: 'C6', dur: 0.08 },
     ],
   },
+  heal: {
+    duration: 0.28,
+    events: [
+      { t: 0, tone: 'coin', note: 'C5', dur: 0.06 },
+      { t: 0.06, tone: 'coin', note: 'E5', dur: 0.06 },
+      { t: 0.12, tone: 'coin', note: 'G5', dur: 0.08 },
+      { t: 0.2, tone: 'coin', note: 'C6', dur: 0.08 },
+    ],
+  },
+  aura_refill: {
+    duration: 0.3,
+    events: [
+      { t: 0, tone: 'jump', note: 'A4', dur: 0.06, slideTo: 'D5' },
+      { t: 0.08, tone: 'jump', note: 'D5', dur: 0.06, slideTo: 'A5' },
+      { t: 0.16, tone: 'coin', note: 'E6', dur: 0.12 },
+    ],
+  },
 };
