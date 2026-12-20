@@ -426,6 +426,7 @@ impl App {
                         menu.bindings = self.bindings.clone();
                         menu.has_background_game = true;
                         menu.background_is_overworld = false;
+                        menu.background_is_sandbox = game.is_sandbox;
                         game.paused = true;
                         self.scene = Scene::MenuOverGame { menu, game };
                     }
@@ -436,6 +437,7 @@ impl App {
                         menu.bindings = self.bindings.clone();
                         menu.has_background_game = true;
                         menu.background_is_overworld = true;
+                        menu.background_is_sandbox = false;
                         // Character editing is global: show current global draft.
                         overworld.character = menu.draft_character;
                         overworld.profile = menu.draft_visual_profile;
@@ -1300,38 +1302,6 @@ impl OverworldSession {
         m
     }
 
-    fn same_base_mask(
-        &self,
-        x: usize,
-        y: usize,
-        id: enzo_core::overworld::OverworldTileId,
-    ) -> usize {
-        let same = |xx: i32, yy: i32| -> bool {
-            if xx < 0 || yy < 0 {
-                return false;
-            }
-            let (ux, uy) = (xx as usize, yy as usize);
-            if ux >= self.map.width() || uy >= self.map.height() {
-                return false;
-            }
-            self.map.base_tile(ux, uy) == id
-        };
-        let mut m = 0usize;
-        if same(x as i32, y as i32 - 1) {
-            m |= 1;
-        }
-        if same(x as i32 + 1, y as i32) {
-            m |= 2;
-        }
-        if same(x as i32, y as i32 + 1) {
-            m |= 4;
-        }
-        if same(x as i32 - 1, y as i32) {
-            m |= 8;
-        }
-        m
-    }
-
     fn draw(&self, sprites: &Sprites, time: f32) {
         clear_background(Color::from_rgba(86, 168, 235, 255));
         let mut cam = crate::camera::GameCamera::new();
@@ -1350,21 +1320,19 @@ impl OverworldSession {
                 if id == enzo_core::overworld::OverworldTileId::Empty {
                     continue;
                 }
-                let mask = self.same_base_mask(x, y, id);
                 let drawn = match id {
                     enzo_core::overworld::OverworldTileId::Grass => {
-                        self.draw_sheet(&self.tex_grass, mask, 4, 32.0, px, py, ts, ts)
+                        self.draw_tex(&self.tex_grass, px, py, ts, ts)
                     }
                     enzo_core::overworld::OverworldTileId::Sand => {
-                        self.draw_sheet(&self.tex_sand, mask, 4, 32.0, px, py, ts, ts)
+                        self.draw_tex(&self.tex_sand, px, py, ts, ts)
                     }
                     enzo_core::overworld::OverworldTileId::Street => {
                         self.draw_tex(&self.tex_street, px, py, ts, ts)
                     }
                     enzo_core::overworld::OverworldTileId::Water => {
                         let frame = ((time * 3.0) as usize) % 4;
-                        let index = mask * 4 + frame;
-                        self.draw_sheet(&self.tex_water, index, 4, 32.0, px, py, ts, ts)
+                        self.draw_sheet(&self.tex_water, frame, 4, 32.0, px, py, ts, ts)
                     }
                     enzo_core::overworld::OverworldTileId::Dirt => {
                         self.draw_tex(&self.tex_dirt, px, py, ts, ts)

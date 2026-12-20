@@ -39,51 +39,49 @@ function sheet(canvases, cols){
 
 function grassBase(_mask=15){
   const c=canvas(); fill(c,C.grass);
-  for(let y=0;y<S;y++){ for(let x=0;x<S;x++){ const r=(x*7+y*13)%11; if(r===0) c.set(x,y,C.grassL); if(r===1) c.set(x,y,C.grassD); }}
+  for(let y=0;y<S;y+=2){ for(let x=0;x<S;x+=2){ const r=((x/2*7+y/2*13)|0)%7; if(r===0) c.rect(x,y,2,2,C.grassL); if(r===1) c.rect(x,y,2,2,C.grassD); }}
   return c;
 }
 function sandBase(_mask=15){
   const c=canvas(); fill(c,C.sand);
-  for(let y=0;y<S;y++){ for(let x=0;x<S;x++){ const r=(x*5+y*11)%13; if(r===0) c.set(x,y,C.sandL); if(r===1) c.set(x,y,C.sandD); }}
+  for(let y=0;y<S;y+=2){ for(let x=0;x<S;x+=2){ const r=((x/2*5+y/2*11)|0)%7; if(r===0) c.rect(x,y,2,2,C.sandL); if(r===1) c.rect(x,y,2,2,C.sandD); }}
   return c;
 }
-function dirtBase(){ const c=canvas(); fill(c,C.dirt); for(let y=0;y<S;y++){ for(let x=0;x<S;x++){ const r=(x*7+y*13)%11; if(r===0) c.set(x,y,C.dirtL); if(r===1) c.set(x,y,C.dirtD); }} return c; }
-function stoneBase(){ const c=canvas(); fill(c,C.stone); for(let y=0;y<S;y++){ for(let x=0;x<S;x++){ const r=(x*5+y*9)%9; if(r===0) c.set(x,y,C.stoneL); if(r===1) c.set(x,y,C.stoneD); }} return c; }
+function dirtBase(){ const c=canvas(); fill(c,C.dirt); for(let y=0;y<S;y+=2){ for(let x=0;x<S;x+=2){ const r=((x/2*7+y/2*13)|0)%7; if(r===0) c.rect(x,y,2,2,C.dirtL); if(r===1) c.rect(x,y,2,2,C.dirtD); }} return c; }
+function stoneBase(){ const c=canvas(); fill(c,C.stone); for(let y=0;y<S;y+=2){ for(let x=0;x<S;x+=2){ const r=((x/2*5+y/2*9)|0)%6; if(r===0) c.rect(x,y,2,2,C.stoneL); if(r===1) c.rect(x,y,2,2,C.stoneD); }} return c; }
 function mountainBase(){
   const c=canvas(); clear(c);
   // Transparent background; mountain silhouette only.
-  for(let y=8;y<30;y++){
-    for(let x=2;x<30;x++){
-      const dx = Math.abs(x - 15.5);
+  for(let y=8;y<30;y+=2){
+    for(let x=2;x<30;x+=2){
+      const dx = Math.abs((x+1) - 16);
       const top = 8 + Math.floor(dx * 0.85);
       if (y >= top && y < 30) {
-        const shade = (x + y) % 7 === 0 ? '#6a5a4a' : ((x*3+y*5)%11===0 ? '#a89a8a' : '#8a7a6a');
-        c.set(x,y,shade);
+        const shade = ((x/2 + y/2) % 4 === 0) ? '#6a5a4a' : ((((x/2*3+y/2*5)|0)%5===0) ? '#a89a8a' : '#8a7a6a');
+        c.rect(x,y,2,2,shade);
       }
     }
   }
   // snow cap
-  for(let y=8;y<16;y++){
-    for(let x=8;x<24;x++){
-      const dx = Math.abs(x - 15.5);
+  for(let y=8;y<16;y+=2){
+    for(let x=8;x<24;x+=2){
+      const dx = Math.abs((x+1) - 16);
       const top = 8 + Math.floor(dx * 0.9);
       const bot = 13 + Math.floor(dx * 0.2);
-      if (y >= top && y <= bot) c.set(x,y, (y<11 ? '#f2f2f2' : '#d8d8d8'));
+      if (y >= top && y <= bot) c.rect(x,y,2,2,(y<11 ? '#f2f2f2' : '#d8d8d8'));
     }
   }
-  // small highlight/shadow
-  for(let y=14;y<29;y++){ c.set(15-Math.floor((y-8)*0.7), y, '#6f5f52'); }
   return c;
 }
-function streetBase(){ const c=canvas(); fill(c,C.street); for(let y=0;y<S;y++){ for(let x=0;x<S;x++){ const r=(x*3+y*17)%9; if(r===0) c.set(x,y,C.streetD); if(r===1) c.set(x,y,C.streetL); }} c.rect(0,15,S,2,'#d8d8d8'); c.rect(0,16,S,1,'#f2d45a'); return c; }
+function streetBase(){ const c=canvas(); fill(c,C.street); for(let y=0;y<S;y+=2){ for(let x=0;x<S;x+=2){ const r=((x/2*3+y/2*5)|0)%6; if(r===0) c.rect(x,y,2,2,C.streetD); if(r===1) c.rect(x,y,2,2,C.streetL); }} c.rect(0,14,S,4,'#d8d8d8'); c.rect(0,16,S,2,'#f2d45a'); return c; }
 function waterFrame(frame, _mask=15){
   const c=canvas(); fill(c,C.water);
-  // waves (animated)
-  for(let y=0;y<S;y++){
-    for(let x=0;x<S;x++){
-      const wave=((x+frame*2 + ((y/4)|0)*3)%16);
-      if(wave<2) c.set(x,y,C.waterL);
-      if(wave===8) c.set(x,y,C.waterD);
+  // waves (animated), chunky pixels
+  for(let y=0;y<S;y+=2){
+    for(let x=0;x<S;x+=2){
+      const wave=(((x/2)+frame + (((y/4)|0)) )%8);
+      if(wave<2) c.rect(x,y,2,2,C.waterL);
+      if(wave===4 || wave===5) c.rect(x,y,2,2,C.waterD);
     }
   }
   return c;
@@ -251,13 +249,13 @@ export function buildOverworld(opts = {}){
   const scope = 'overworld-v2';
   const blocks = [
     { id:'empty', sheet: canvas(), cols:1, rows:1, variants:'single' },
-    { id:'grass', sheet: sheet(Array.from({length:16},(_,m)=>grassBase(m)), 4), cols:4, rows:4, variants:'mask4' },
-    { id:'sand', sheet: sheet(Array.from({length:16},(_,m)=>sandBase(m)), 4), cols:4, rows:4, variants:'mask4' },
+    { id:'grass', sheet: grassBase(), cols:1, rows:1, variants:'single' },
+    { id:'sand', sheet: sandBase(), cols:1, rows:1, variants:'single' },
     { id:'street', sheet: streetBase(), cols:1, rows:1, variants:'single' },
     { id:'dirt', sheet: dirtBase(), cols:1, rows:1, variants:'single' },
     { id:'stone', sheet: stoneBase(), cols:1, rows:1, variants:'single' },
     { id:'mountain', sheet: mountainBase(), cols:1, rows:1, variants:'single' },
-    { id:'water', sheet: (()=>{ const frames=[]; for(let m=0;m<16;m++) for(let f=0;f<4;f++) frames.push(waterFrame(f,m)); return sheet(frames,4); })(), cols:4, rows:16, variants:'mask4x4frames' },
+    { id:'water', sheet: sheet(Array.from({length:4},(_,f)=>waterFrame(f)), 4), cols:4, rows:1, variants:'frames4' },
     { id:'path', sheet: sheet(Array.from({length:16},(_,m)=>pathVariant(m)), 4), cols:4, rows:4, variants:'mask4' },
     { id:'tree', sheet: treeOverlay(), cols:1, rows:1, variants:'single' },
     { id:'palm', sheet: palmOverlay(), cols:1, rows:1, variants:'single' },
