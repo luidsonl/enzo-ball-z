@@ -2353,10 +2353,15 @@ impl GameSession {
     }
 
     fn update_pickup_prompt(&mut self) {
+        let short_width = screen_width() < 900.0;
         let (title, prompt) = if self.paused {
             (self.i18n.t(crate::i18n::Text::PickupFlashTitle), None)
         } else if let Some(text) = self.interactable_pickup_prompt() {
-            (self.i18n.t(crate::i18n::Text::PickupFlashTitle), Some(text))
+            if short_width {
+                (self.i18n.t(crate::i18n::Text::PickupFlashTitle), None)
+            } else {
+                (self.i18n.t(crate::i18n::Text::PickupFlashTitle), Some(text))
+            }
         } else if let Some(text) = self.nearby_sign_prompt() {
             ("", Some(text))
         } else {
@@ -2410,7 +2415,7 @@ impl GameSession {
     }
 
     fn pickup_available(&self) -> bool {
-        self.pickup_prompt_text.is_some()
+        self.interactable_pickup_prompt().is_some()
     }
 }
 
