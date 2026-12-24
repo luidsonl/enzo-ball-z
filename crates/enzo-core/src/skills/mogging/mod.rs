@@ -15,6 +15,7 @@ pub const MOGGING_COOLDOWN: f32 = 0.35;
 pub const MOGGING_SIZE: Vec2 = Vec2::new(24.0, 12.0);
 pub const MOGGING_SPEED: f32 = 620.0;
 pub const MOGGING_LIFETIME: f32 = 1.4;
+pub const MOGGING_RANGE: f32 = 480.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TierParams {
@@ -135,7 +136,7 @@ pub fn activate(
     };
     for vy in spreads {
         let projectile = store.spawn(
-            EntitySpec::projectile(
+            EntitySpec::projectile_with_range(
                 SkillId::Mogging,
                 act.entity_id,
                 Vec2::new(base_x, base_y),
@@ -145,6 +146,7 @@ pub fn activate(
                 MOGGING_SIZE,
                 params.speed,
                 params.lifetime,
+                MOGGING_RANGE,
             )
             .with_velocity(Vec2::new(facing as f32 * params.speed, vy)),
         );
@@ -211,11 +213,15 @@ pub fn update_projectiles(
             continue;
         }
 
+        let traveled = ((new_pos.x - pos.x) * (new_pos.x - pos.x)
+            + (new_pos.y - pos.y) * (new_pos.y - pos.y))
+            .sqrt();
         if let Some(entity) = store.get_mut(id) {
             entity.body.pos = new_pos;
             entity.body.vel = vel;
             if let Some(data) = entity.projectile_mut() {
                 data.lifetime = lifetime - dt;
+                data.remaining_range -= traveled;
             }
         }
 
@@ -227,6 +233,7 @@ pub fn update_projectiles(
             .filter(|target| !hits.contains(target))
             .collect();
 
+        let mut despawn_after_hit = false;
         for target_id in targets {
             let immune = store
                 .get(target_id)
@@ -260,14 +267,153 @@ pub fn update_projectiles(
                 damage: applied,
                 combo: 0,
             });
+            // Enzotella shot is a single-target projectile: it vanishes on first hit.
+            if skill == SkillId::EnzotellaShot {
+                despawn_after_hit = true;
+                break;
+            }
+        }
+
+        if despawn_after_hit {
+            store.despawn(id);
+            continue;
         }
 
         let expired = store
             .get(id)
             .and_then(|entity| entity.projectile())
-            .is_some_and(|data| data.lifetime <= 0.0);
+            .is_some_and(|data| data.lifetime <= 0.0 || data.remaining_range <= 0.0);
         if expired {
             store.despawn(id);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::entities::{EntitySpec, EntityStore, TeamId};
+    use crate::events::GameEvent;
+    use crate::map::Level;
+    use crate::math::Vec2;
+
+    fn level() -> Level {
+        Level::parse(
+            r#"
+name: test
+world: 1
+background: 1
+music: 1
+
+[legend]
+. = block:empty
+# = block:ground
+P = marker:player
+
+[map]
+P...................
+....................
+....................
+####################
+"#,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn mogging_projectile_despawns_after_range_limit() {
+        let mut store = EntityStore::new();
+        let owner = store.spawn(EntitySpec::player(0, Vec2::new(0.0, 0.0)));
+        let id = store.spawn(EntitySpec::projectile_with_range(
+            SkillId::Mogging,
+            owner,
+            Vec2::new(0.0, 10.0),
+            1,
+            10.0,
+            TeamId::PLAYERS,
+            MOGGING_SIZE,
+            100.0,
+            10.0,
+            50.0,
+        ));
+        let mut level = level();
+        let mut events = Vec::new();
+        // Move 0.5s at 100px/s = 50px, should hit range limit.
+        update_projectiles(&mut store, &mut level, 0.5, &mut events);
+        assert!(
+            store.get(id).is_none(),
+            "projectile should despawn at range limit"
+        );
+    }
+
+    #[test]
+    fn enzotella_shot_vanishes_after_first_enemy_hit() {
+        let mut store = EntityStore::new();
+        let owner = store.spawn(EntitySpec::player(0, Vec2::new(0.0, 100.0)));
+        let enemy1 = store.spawn(EntitySpec::slime(Vec2::new(20.0, 10.0)));
+        let enemy2 = store.spawn(EntitySpec::slime(Vec2::new(30.0, 10.0)));
+        let id = store.spawn(EntitySpec::projectile(
+            SkillId::EnzotellaShot,
+            owner,
+            Vec2::new(10.0, 10.0),
+            1,
+            10.0,
+            TeamId::PLAYERS,
+            Vec2::new(16.0, 10.0),
+            100.0,
+            10.0,
+        ));
+        let mut level = level();
+        let mut events = Vec::new();
+        update_projectiles(&mut store, &mut level, 0.2, &mut events); // moves 20px into enemies
+        assert!(
+            store.get(id).is_none(),
+            "enzotella shot should vanish after first hit"
+        );
+        let e1 = store.get(enemy1).unwrap();
+        let e2 = store.get(enemy2).unwrap();
+        let damaged_count = [e1, e2]
+            .iter()
+            .filter(|e| e.health.current < e.stats.max_health)
+            .count();
+        assert_eq!(damaged_count, 1, "only one enemy should be damaged");
+        assert_eq!(
+            events
+                .iter()
+                .filter(|e| matches!(e, GameEvent::SkillHit { .. }))
+                .count(),
+            1
+        );
+    }
+
+    #[test]
+    fn mogging_projectile_can_still_pierce_multiple_enemies() {
+        let mut store = EntityStore::new();
+        let owner = store.spawn(EntitySpec::player(0, Vec2::new(0.0, 100.0)));
+        let enemy1 = store.spawn(EntitySpec::slime(Vec2::new(20.0, 10.0)));
+        let enemy2 = store.spawn(EntitySpec::slime(Vec2::new(30.0, 10.0)));
+        let id = store.spawn(EntitySpec::projectile_with_range(
+            SkillId::Mogging,
+            owner,
+            Vec2::new(10.0, 10.0),
+            1,
+            10.0,
+            TeamId::PLAYERS,
+            MOGGING_SIZE,
+            100.0,
+            10.0,
+            500.0,
+        ));
+        let mut level = level();
+        let mut events = Vec::new();
+        update_projectiles(&mut store, &mut level, 0.3, &mut events); // moves 30px through both
+        assert!(
+            store.get(id).is_some(),
+            "mogging should pierce and keep flying"
+        );
+        let e1 = store.get(enemy1).unwrap();
+        let e2 = store.get(enemy2).unwrap();
+        assert!(e1.health.current < e1.stats.max_health);
+        assert!(e2.health.current < e2.stats.max_health);
     }
 }

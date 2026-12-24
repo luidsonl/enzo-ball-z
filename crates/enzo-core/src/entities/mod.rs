@@ -32,7 +32,7 @@ pub use base::store::EntityStore;
 pub use item::{
     EquipError, ItemCategory, ItemData, ItemKind, ItemRequirements, ItemUsage, ITEM_SIZE,
 };
-pub use mogging::{MOGGING_LIFETIME, MOGGING_SIZE, MOGGING_SPEED};
+pub use mogging::{MOGGING_LIFETIME, MOGGING_RANGE, MOGGING_SIZE, MOGGING_SPEED};
 pub use spec::EntitySpec;
 
 // Re-exports used by consumers.

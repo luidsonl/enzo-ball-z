@@ -15,6 +15,7 @@ use super::spec::EntitySpec;
 pub const MOGGING_SIZE: Vec2 = Vec2::new(24.0, 12.0);
 pub const MOGGING_SPEED: f32 = 620.0;
 pub const MOGGING_LIFETIME: f32 = 1.4;
+pub const MOGGING_RANGE: f32 = 480.0;
 
 impl Stats {
     /// Projétil não é ator: vida simbólica, sem movimento próprio.
@@ -43,6 +44,33 @@ impl EntitySpec {
         speed: f32,
         lifetime: f32,
     ) -> Self {
+        Self::projectile_with_range(
+            skill,
+            owner,
+            pos,
+            facing,
+            damage,
+            team,
+            size,
+            speed,
+            lifetime,
+            speed * lifetime,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn projectile_with_range(
+        skill: SkillId,
+        owner: EntityId,
+        pos: Vec2,
+        facing: i8,
+        damage: f32,
+        team: TeamId,
+        size: Vec2,
+        speed: f32,
+        lifetime: f32,
+        range: f32,
+    ) -> Self {
         let stats = Stats::projectile();
         let direction = if facing >= 0 { 1.0 } else { -1.0 };
         Self {
@@ -52,6 +80,7 @@ impl EntitySpec {
                 damage,
                 hits: Vec::new(),
                 lifetime,
+                remaining_range: range.max(0.0),
             }),
             controller: Controller::None,
             team,
@@ -73,7 +102,7 @@ impl EntitySpec {
 
     /// Compat: projétil Mogging com os números padrão.
     pub fn mogging(owner: EntityId, pos: Vec2, facing: i8, damage: f32, team: TeamId) -> Self {
-        Self::projectile(
+        Self::projectile_with_range(
             SkillId::Mogging,
             owner,
             pos,
@@ -83,6 +112,7 @@ impl EntitySpec {
             MOGGING_SIZE,
             MOGGING_SPEED,
             MOGGING_LIFETIME,
+            MOGGING_RANGE,
         )
     }
 }
