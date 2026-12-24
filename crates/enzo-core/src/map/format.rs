@@ -51,6 +51,8 @@ pub struct MapMetadata {
     /// Background music id (sound-forge/music id).
     pub music: String,
     pub stage: u32,
+    /// XP granted to players when this level is cleared.
+    pub clear_xp: u32,
 }
 
 impl Default for MapMetadata {
@@ -61,6 +63,7 @@ impl Default for MapMetadata {
             background: BackgroundMetadata::default(),
             music: String::new(),
             stage: 1,
+            clear_xp: 0,
         }
     }
 }
@@ -199,6 +202,24 @@ pub struct ParsedMapText {
     /// Applied to placed sign tiles when no coordinate sign exists for that tile.
     pub legend_sign_texts: BTreeMap<char, BTreeMap<String, String>>,
     pub used_new_format: bool,
+}
+
+fn parse_u32_meta(input: &str, key: &str) -> Option<u32> {
+    for part in input.split(|c: char| c.is_whitespace() || c == '|' || c == ',') {
+        let part = part.trim();
+        if part.is_empty() {
+            continue;
+        }
+        if let Some((k, v)) = part.split_once('=') {
+            if k.trim().eq_ignore_ascii_case(key) {
+                let v = v.trim().trim_matches('"').trim_matches('\'');
+                if let Ok(n) = v.parse::<u32>() {
+                    return Some(n);
+                }
+            }
+        }
+    }
+    None
 }
 
 fn parse_lang_text_pairs(input: &str) -> BTreeMap<String, String> {
@@ -413,6 +434,9 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
                         "background" | "bg" => metadata.background = BackgroundMetadata::new(v),
                         "music" | "bgm" | "song" => metadata.music = v,
                         "stage" | "level" => metadata.stage = v.parse().unwrap_or(1),
+                        "clear_xp" | "clearxp" | "completion_xp" => {
+                            metadata.clear_xp = v.parse().unwrap_or(0)
+                        }
                         _ => {}
                     }
                 } else if !saw_structured && looks_like_grid_line(t) {
@@ -431,29 +455,55 @@ pub fn parse_map_text(source: &str) -> ParsedMapText {
                     {
                         (left.trim(), right.trim().to_owned())
                     } else {
-                        // split target token from trailing key="..." metadata
+                        // split target token from trailing metadata (en=..., pt=..., clear_xp=..., etc.)
                         let v = val.trim();
-                        if let Some(idx) = v
-                            .find(" en=")
-                            .or_else(|| v.find("\ten="))
-                            .or_else(|| v.find(" pt="))
-                            .or_else(|| v.find("\tpt="))
-                        {
+                        let mut split_idx: Option<usize> = None;
+                        for (idx, _) in v.match_indices('=') {
+                            // find start of key token before '='
+                            let key_start = v[..idx]
+                                .rfind(|c: char| c.is_whitespace())
+                                .map(|i| i + 1)
+                                .unwrap_or(0);
+                            let key = &v[key_start..idx];
+                            if !key.is_empty()
+                                && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+                                && key_start > 0
+                            {
+                                // only treat as metadata if key is a known/metadata-like token
+                                let k = key.to_ascii_lowercase();
+                                if matches!(
+                                    k.as_str(),
+                                    "en" | "pt" | "clear_xp" | "clearxp" | "completion_xp"
+                                ) {
+                                    split_idx = Some(key_start - 1);
+                                    break;
+                                }
+                            }
+                        }
+                        if let Some(idx) = split_idx {
                             (&v[..idx], v[idx..].trim().to_owned())
                         } else {
                             (v, String::new())
                         }
                     };
                     if let Some(target) = Legend::parse_value(symbol, target_part) {
-                        let texts = if meta_part.is_empty() {
-                            BTreeMap::new()
-                        } else if val.contains('|') {
-                            parse_lang_text_pairs(val.split_once('|').map(|(_, r)| r).unwrap_or(""))
+                        let meta_src = if val.contains('|') {
+                            val.split_once('|').map(|(_, r)| r).unwrap_or("")
                         } else {
-                            parse_lang_text_pairs(&meta_part)
+                            &meta_part
+                        };
+                        let texts = if meta_src.trim().is_empty() {
+                            BTreeMap::new()
+                        } else {
+                            parse_lang_text_pairs(meta_src)
                         };
                         if !texts.is_empty() {
                             legend_sign_texts.insert(symbol, texts);
+                        }
+                        if matches!(target, LegendTarget::Flag) {
+                            if let Some(xp) = parse_u32_meta(meta_src, "clear_xp") {
+                                metadata.clear_xp = xp;
+                            }
                         }
                         legend.insert(symbol, target);
                     }

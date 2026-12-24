@@ -791,7 +791,7 @@ stage: 2
 # = block:ground
 P = marker:player
 S = enemy:slime
-F = marker:flag
+F = marker:flag clear_xp=250
 
 [map]
 .....
@@ -804,6 +804,7 @@ F = marker:flag
         assert_eq!(level.metadata.world, "grasslands");
         assert_eq!(level.metadata.background.kind, "hills");
         assert_eq!(level.metadata.stage, 2);
+        assert_eq!(level.metadata.clear_xp, 250);
         assert_eq!(level.spawn_tiles, vec![(1, 1)]);
         assert_eq!(level.enemy_spawns.len(), 1);
         assert_eq!(level.enemy_spawns[0].kind, "slime");

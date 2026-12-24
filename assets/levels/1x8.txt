@@ -1,7 +1,7 @@
 name: It's Over
 world: green_hills
 background: hills_day
-music: stage_theme
+music: stage_1x8_boss
 stage: 8
 
 [legend]
@@ -19,7 +19,7 @@ G = enemy:giant_slime
 J = enemy:betabot_jumper
 N = enemy:betabot_puncher
 R = enemy:betabot_screamer
-F = marker:flag
+F = marker:flag clear_xp=500
 W = item:wine_cup
 Z = item:enzotella_medium
 

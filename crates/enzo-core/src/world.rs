@@ -801,6 +801,16 @@ impl World {
                 .players()
                 .any(|entity| entity.health.is_alive() && entity.rect().overlaps(flag));
             if reached {
+                let clear_xp = self.level.metadata.clear_xp as f32;
+                if clear_xp > 0.0 {
+                    let player_ids: Vec<EntityId> =
+                        self.store.players().map(|entity| entity.id).collect();
+                    for player_id in player_ids {
+                        if let Some(entity) = self.store.get_mut(player_id) {
+                            progression::grant_xp(entity, clear_xp, events);
+                        }
+                    }
+                }
                 if let Some(player) = self.store.players().next().map(|entity| entity.id) {
                     events.push(GameEvent::Victory { player });
                 }
@@ -1413,7 +1423,7 @@ impl World {
         }
         let mut rng =
             crate::rng::Rng::new(self.tick ^ (eid.0 as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15));
-        let _ = progression::apply_death_level_loss(entity, &mut rng, events);
+        let _ = progression::apply_death_penalty(entity, &mut rng, events);
         let _ = entity
             .skills
             .loadout
@@ -2303,5 +2313,39 @@ mod tests {
             .collect();
         assert!(species.contains(&crate::entities::EnemySpecies::Slime));
         assert!(species.contains(&crate::entities::EnemySpecies::GiantSlime));
+    }
+
+    #[test]
+    fn level_clear_grants_clear_xp_metadata() {
+        let src = r#"
+name: clear xp
+world: 1
+background: 1
+music: 1
+stage: 1
+
+[legend]
+. = block:empty
+# = block:ground
+P = marker:player
+F = marker:flag clear_xp=120
+
+[map]
+P...F
+#####
+"#;
+        let mut world = World::new(src).unwrap();
+        let flag = world.level().flag_rect().unwrap();
+        if let Some(player) = world.store_mut().player_mut(0) {
+            player.body.pos = crate::math::Vec2::new(flag.x, flag.y);
+            player.body.size = crate::math::Vec2::new(flag.w, flag.h);
+            player.body.vel = crate::math::Vec2::ZERO;
+            player.body.on_ground = true;
+        }
+        let before_xp = world.store().player(0).unwrap().player().unwrap().xp;
+        world.step(crate::input::TickInput::default());
+        let after = world.store().player(0).unwrap().player().unwrap();
+        assert_eq!(world.phase(), GamePhase::Victory);
+        assert!((after.xp - (before_xp + 120.0)).abs() < 0.01);
     }
 }
