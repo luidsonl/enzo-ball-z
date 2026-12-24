@@ -5,10 +5,11 @@ import { sfx } from './src/sfx.mjs';
 import { music } from './src/music.mjs';
 import { validateAll } from './src/validate.mjs';
 
-const [, , cmd = 'help'] = process.argv;
+const [, , cmd = 'help', ...args] = process.argv;
+const force = args.includes('--force');
 
 if (cmd === 'build') {
-  buildAll();
+  buildAll({ force });
 } else if (cmd === 'validate') {
   const errors = validateAll({ tones, sfx, music });
   if (errors.length) {
@@ -20,7 +21,7 @@ if (cmd === 'build') {
   console.log(JSON.stringify({ tones: Object.keys(tones), sfx: Object.keys(sfx), music: Object.keys(music) }, null, 2));
 } else {
   console.log(`sound-forge commands:
-  node tools/sound-forge/cli.mjs build
+  node tools/sound-forge/cli.mjs build [--force]
   node tools/sound-forge/cli.mjs validate
   node tools/sound-forge/cli.mjs list`);
 }
