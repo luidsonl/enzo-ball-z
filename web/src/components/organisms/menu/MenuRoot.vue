@@ -284,8 +284,8 @@ function isSelectedColor(fieldKey, value) {
             <input type="range" min="0" max="100" :value="settings.music_volume ?? 70" @input.prevent.stop="setMusicVolume" style="width:180px; pointer-events:auto" />
           </OptionRow>
 
-          <OptionRow :label="isEnglish ? `SFX volume: ${settings.sfx_volume ?? 80}%` : `Volume dos efeitos: ${settings.sfx_volume ?? 80}%`">
-            <input type="range" min="0" max="100" :value="settings.sfx_volume ?? 80" @input.prevent.stop="setSfxVolume" style="width:180px; pointer-events:auto" />
+          <OptionRow :label="isEnglish ? `SFX volume: ${settings.sfx_volume ?? 70}%` : `Volume dos efeitos: ${settings.sfx_volume ?? 70}%`">
+            <input type="range" min="0" max="100" :value="settings.sfx_volume ?? 70" @input.prevent.stop="setSfxVolume" style="width:180px; pointer-events:auto" />
           </OptionRow>
 
           <OptionRow :label="isEnglish ? 'Screen shake' : 'Tremor de tela'">

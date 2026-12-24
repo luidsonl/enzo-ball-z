@@ -202,7 +202,7 @@ pub fn load_sfx_volume() -> f32 {
     read_key(SFX_VOLUME_KEY)
         .and_then(|raw| raw.trim().parse::<f32>().ok())
         .map(clamp_volume)
-        .unwrap_or(0.8)
+        .unwrap_or(0.7)
 }
 
 pub fn store_sfx_volume(volume: f32) -> Result<(), String> {
