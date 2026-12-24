@@ -205,7 +205,61 @@ pub fn debug_grant_levels(entity: &mut Entity, levels: u32) -> bool {
     true
 }
 
-/// Death/respawn progression penalty (level down event): lose one level (min 1) and `POINTS_PER_LEVEL` points from balance.
+/// Death progression penalty.
+/// Loses 25% of the current level XP bar. If current XP is not enough, the
+/// remaining penalty carries into the previous level (level down + point loss),
+/// keeping the remaining progress there.
+pub fn apply_death_penalty(
+    entity: &mut Entity,
+    rng: &mut crate::rng::Rng,
+    events: &mut Vec<GameEvent>,
+) -> bool {
+    if entity.player().is_none() {
+        return false;
+    }
+
+    let (xp, level) = entity
+        .player()
+        .map(|p| (p.xp.max(0.0), p.level.max(1)))
+        .unwrap_or((0.0, 1));
+
+    // No XP: lose one level and its points.
+    if xp <= 0.0 {
+        return apply_death_level_loss(entity, rng, events);
+    }
+
+    let level_xp = xp_to_next(level);
+    let penalty = level_xp * 0.25;
+    if xp >= penalty {
+        if let Some(player) = entity.player_mut() {
+            player.xp = xp - penalty;
+            player.pending_level_up = player.points > 0;
+        }
+        return true;
+    }
+
+    // Not enough XP in current level: drop one level and keep remaining progress
+    // on the previous level's bar (percentage-based carry).
+    let deficit_ratio = ((penalty - xp) / level_xp).clamp(0.0, 1.0);
+    if level <= 1 {
+        if let Some(player) = entity.player_mut() {
+            player.xp = 0.0;
+            player.pending_level_up = player.points > 0;
+        }
+        return true;
+    }
+
+    apply_death_level_loss(entity, rng, events);
+    let new_level = entity.player().map(|p| p.level.max(1)).unwrap_or(1);
+    let carried_xp = xp_to_next(new_level) * (1.0 - deficit_ratio);
+    if let Some(player) = entity.player_mut() {
+        player.xp = carried_xp.max(0.0);
+        player.pending_level_up = player.points > 0;
+    }
+    true
+}
+
+/// Level-down penalty: lose one level (min 1) and `POINTS_PER_LEVEL` points from balance.
 /// Unspent points are reduced first. If there are not enough unspent points, the
 /// remaining deficit is removed randomly (deterministically) from applied status points.
 /// Applied status points can be reduced down to 0.
@@ -661,6 +715,86 @@ mod tests {
         assert_eq!(entity.stats, Stats::player(Attributes::default()));
         assert_eq!(entity.health.current, entity.stats.max_health);
         assert_eq!(p.aura, entity.stats.max_aura);
+    }
+
+    #[test]
+    fn death_penalty_loses_25_percent_of_level_xp_bar() {
+        // Enough XP in current level: lose 25% of level bar, keep level.
+        let mut entity = player();
+        assert!(debug_set_level(&mut entity, 3));
+        let mut events = Vec::new();
+        if let Some(p) = entity.player_mut() {
+            p.xp = xp_to_next(3) * 0.60;
+            p.points = 0;
+            p.pending_level_up = false;
+        }
+        assert!(apply_death_penalty(
+            &mut entity,
+            &mut crate::rng::Rng::new(1),
+            &mut events
+        ));
+        let p = entity.player().unwrap();
+        assert_eq!(p.level, 3);
+        assert!((p.xp - xp_to_next(3) * 0.35).abs() < 0.01);
+        assert!(events
+            .iter()
+            .all(|e| !matches!(e, GameEvent::LevelDown { .. })));
+
+        // Not enough XP in current level: carry penalty to previous level.
+        // Example: 10% XP on level 4 -> death -> level 3 with 85% XP.
+        let mut entity = player();
+        assert!(debug_set_level(&mut entity, 4));
+        let mut events = Vec::new();
+        if let Some(p) = entity.player_mut() {
+            p.xp = xp_to_next(4) * 0.10;
+        }
+        assert!(apply_death_penalty(
+            &mut entity,
+            &mut crate::rng::Rng::new(1),
+            &mut events
+        ));
+        let p = entity.player().unwrap();
+        assert_eq!(p.level, 3);
+        assert!((p.xp - xp_to_next(3) * 0.85).abs() < 0.01);
+        assert!(events
+            .iter()
+            .any(|e| matches!(e, GameEvent::LevelDown { level: 3, .. })));
+
+        // At level 1 with small XP: clamp to 0.
+        let mut entity = player();
+        assert!(debug_set_level(&mut entity, 1));
+        if let Some(p) = entity.player_mut() {
+            p.xp = xp_to_next(1) * 0.10;
+        }
+        let mut events = Vec::new();
+        assert!(apply_death_penalty(
+            &mut entity,
+            &mut crate::rng::Rng::new(1),
+            &mut events
+        ));
+        assert_eq!(entity.player().unwrap().level, 1);
+        assert_eq!(entity.player().unwrap().xp, 0.0);
+    }
+
+    #[test]
+    fn death_penalty_loses_level_when_no_xp() {
+        let mut entity = player();
+        assert!(debug_set_level(&mut entity, 3));
+        let mut events = Vec::new();
+        if let Some(p) = entity.player_mut() {
+            p.xp = 0.0;
+        }
+        assert!(apply_death_penalty(
+            &mut entity,
+            &mut crate::rng::Rng::new(1),
+            &mut events
+        ));
+        let p = entity.player().unwrap();
+        assert_eq!(p.level, 2);
+        assert_eq!(p.xp, 0.0);
+        assert!(events
+            .iter()
+            .any(|e| matches!(e, GameEvent::LevelDown { level: 2, .. })));
     }
 
     #[test]
