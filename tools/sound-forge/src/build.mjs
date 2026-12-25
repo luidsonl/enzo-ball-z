@@ -35,23 +35,24 @@ export function buildAll(opts = {}) {
   ensureDir(OUT);
   const cache = loadCache();
   const stats = { rendered: 0, skipped: 0 };
-  const manifest = { version: 1, sampleRate: 44100, tones: Object.keys(tones), sfx: {}, music: {} };
+  const sampleRate = 22050;
+  const manifest = { version: 1, sampleRate, tones: Object.keys(tones), sfx: {}, music: {} };
 
   for (const [id, def] of Object.entries(sfx)) {
     const rel = `assets/audio/generated/sfx/${id}.wav`;
     const outPath = path.join(ROOT, rel);
-    const fp = fingerprint(['sfx', id, def, usedTonesFromSfx(def), 44100, 1]);
+    const fp = fingerprint(['sfx', id, def, usedTonesFromSfx(def), sampleRate, 1]);
     const outputs = [outPath];
     if (isCached(cache, `sfx:${id}`, fp, outputs, force)) {
       const meta = getCacheMeta(cache, `sfx:${id}`);
       const size = fs.statSync(outPath).size;
-      const duration = meta?.duration ?? Math.max(0, (size - 44) / 2 / 44100);
+      const duration = meta?.duration ?? Math.max(0, (size - 44) / 2 / sampleRate);
       manifest.sfx[id] = { id, file: rel, duration, loop: false };
       stats.skipped += 1;
       console.log(`sfx: ${id} (cache hit)`);
       continue;
     }
-    const rendered = renderSfx(def, tones);
+    const rendered = renderSfx(def, tones, { sampleRate });
     writeWav(outPath, rendered.samples, rendered.sampleRate, 1);
     const meta = { duration: rendered.samples.length / rendered.sampleRate, loop: false };
     updateCache(cache, `sfx:${id}`, fp, outputs, meta);
@@ -63,12 +64,12 @@ export function buildAll(opts = {}) {
   for (const [id, def] of Object.entries(music)) {
     const rel = `assets/audio/generated/music/${id}.wav`;
     const outPath = path.join(ROOT, rel);
-    const fp = fingerprint(['music', id, def, usedTonesFromMusic(def), 44100, 1]);
+    const fp = fingerprint(['music', id, def, usedTonesFromMusic(def), sampleRate, 1]);
     const outputs = [outPath];
     if (isCached(cache, `music:${id}`, fp, outputs, force)) {
       const meta = getCacheMeta(cache, `music:${id}`);
       const size = fs.statSync(outPath).size;
-      const duration = meta?.duration ?? Math.max(0, (size - 44) / 2 / 44100);
+      const duration = meta?.duration ?? Math.max(0, (size - 44) / 2 / sampleRate);
       manifest.music[id] = {
         id,
         file: rel,
@@ -81,7 +82,7 @@ export function buildAll(opts = {}) {
       console.log(`music: ${id} (cache hit)`);
       continue;
     }
-    const rendered = renderMusic(def, tones);
+    const rendered = renderMusic(def, tones, { sampleRate });
     writeWav(outPath, rendered.samples, rendered.sampleRate, 1);
     const meta = {
       duration: rendered.samples.length / rendered.sampleRate,
